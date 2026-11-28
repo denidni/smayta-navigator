@@ -665,6 +665,20 @@
             "removeTitle": "¿Quitar esta foto?",
             "remove": "Quitar",
             "kindChangeHint": "Si cambias de vehículo, Smayta vuelve a revisar tu alta y puede pedirte otros documentos."
+        },
+        "score": {
+            "title": "Mis puntos",
+            "value": "{{score}} de 100",
+            "hint": "Los transportistas con más puntos reciben antes los viajes. Los puntos salen de las valoraciones de clientes y tiendas, de llegar a tiempo y de aceptar los viajes que te ofrecen.",
+            "rating": "Valoración media",
+            "ratingValue": "{{average}} ★ ({{count}})",
+            "noRatings": "Aún sin valoraciones",
+            "punctuality": "A tiempo",
+            "acceptance": "Viajes aceptados",
+            "noData": "Sin datos todavía",
+            "delivered": "Entregas (últimos 6 meses)",
+            "newDriver": "Mientras tengas menos de 10 entregas, tienes como mínimo 60 puntos.",
+            "exclusive": "Cuando te llegue un viaje solo para ti, tienes 2 minutos para aceptarlo. Si lo dejas pasar, se ofrece al siguiente."
         }
     }
 }

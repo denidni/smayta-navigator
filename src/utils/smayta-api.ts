@@ -113,6 +113,20 @@ export type MiTransportista = {
     vehicle_photos?: { id: string; url: string }[];
     identity: IdentityState;
     identity_required: boolean;
+    /** Puntos de 0 a 100 para el reparto (servidores antiguos no los mandan). */
+    score?: DriverScore;
+};
+
+/** Puntos del transportista: valoraciones, puntualidad y aceptación (de 0 a 1), últimos 6 meses. */
+export type DriverScore = {
+    score: number;
+    rating_avg: number | null;
+    ratings: number;
+    punctuality: number | null;
+    acceptance: number | null;
+    delivered: number;
+    is_new: boolean;
+    at: string | null;
 };
 
 export type TransportistaInput = Partial<{

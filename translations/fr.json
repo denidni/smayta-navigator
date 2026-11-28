@@ -665,6 +665,20 @@
             "removeTitle": "Supprimer cette photo ?",
             "remove": "Supprimer",
             "kindChangeHint": "Si vous changez de véhicule, Smayta revérifie votre inscription et peut demander d’autres documents."
+        },
+        "score": {
+            "title": "Mes points",
+            "value": "{{score}} sur 100",
+            "hint": "Les livreurs qui ont le plus de points reçoivent les courses en premier. Les points viennent des avis des clients et des boutiques, de la ponctualité et des courses acceptées.",
+            "rating": "Note moyenne",
+            "ratingValue": "{{average}} ★ ({{count}})",
+            "noRatings": "Pas encore d'avis",
+            "punctuality": "À l'heure",
+            "acceptance": "Courses acceptées",
+            "noData": "Pas encore de données",
+            "delivered": "Livraisons (6 derniers mois)",
+            "newDriver": "Tant que vous avez moins de 10 livraisons, vous gardez au moins 60 points.",
+            "exclusive": "Quand une course vous est proposée à vous seul, vous avez 2 minutes pour l'accepter. Si vous la laissez passer, elle va au livreur suivant."
         }
     }
 }

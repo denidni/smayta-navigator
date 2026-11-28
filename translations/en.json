@@ -665,6 +665,20 @@
             "removeTitle": "Remove this photo?",
             "remove": "Remove",
             "kindChangeHint": "If you change vehicle, Smayta reviews your sign-up again and may ask for other documents."
+        },
+        "score": {
+            "title": "My points",
+            "value": "{{score}} of 100",
+            "hint": "Drivers with more points are offered jobs first. Points come from the ratings of customers and stores, arriving on time and accepting the jobs you are offered.",
+            "rating": "Average rating",
+            "ratingValue": "{{average}} ★ ({{count}})",
+            "noRatings": "No ratings yet",
+            "punctuality": "On time",
+            "acceptance": "Jobs accepted",
+            "noData": "No data yet",
+            "delivered": "Deliveries (last 6 months)",
+            "newDriver": "While you have fewer than 10 deliveries you keep at least 60 points.",
+            "exclusive": "When a job is offered only to you, you have 2 minutes to accept it. If you let it pass, it goes to the next driver."
         }
     }
 }
