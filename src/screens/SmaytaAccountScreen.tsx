@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Button, Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebUrl, type MiTransportista, type Cartera } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, smaytaWebUrl, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
 import { BigButton, Card, Field, smaytaErrorMessage } from '../components/SmaytaUi';
 
@@ -86,6 +86,8 @@ const SmaytaAccountScreen = ({ route }) => {
                     <BigButton tone='info' title={translate(driver ? 'Smayta.account.openDriver' : 'Smayta.account.startSignup')} onPress={() => navigation.navigate('SmaytaDriver')} />
                 </Card>
 
+                {driver?.score && <ScoreCard score={driver.score} />}
+
                 <Card>
                     <Text color='$textPrimary' fontSize='$5' fontWeight='bold'>
                         {translate('Smayta.wallet.title')}
@@ -121,6 +123,48 @@ const SmaytaAccountScreen = ({ route }) => {
                 </Button>
             </YStack>
         </ScrollView>
+    );
+};
+
+const percent = (n: number | null) => (n === null ? translate('Smayta.score.noData') : `${Math.round(n * 100)} %`);
+
+/** Mis puntos: los que deciden a quién se ofrece antes cada viaje. */
+const ScoreCard = ({ score }: { score: DriverScore }) => {
+    const rows: [string, string][] = [
+        [
+            translate('Smayta.score.rating'),
+            score.rating_avg === null ? translate('Smayta.score.noRatings') : translate('Smayta.score.ratingValue', { average: score.rating_avg.toFixed(1), count: score.ratings }),
+        ],
+        [translate('Smayta.score.punctuality'), percent(score.punctuality)],
+        [translate('Smayta.score.acceptance'), percent(score.acceptance)],
+        [translate('Smayta.score.delivered'), String(score.delivered)],
+    ];
+    return (
+        <Card tone={score.score >= 70 ? 'success' : score.score >= 50 ? 'info' : 'warning'}>
+            <Text color='$textPrimary' fontSize='$5' fontWeight='bold'>
+                {translate('Smayta.score.title')}
+            </Text>
+            <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
+                {translate('Smayta.score.value', { score: Math.round(score.score) })}
+            </Text>
+            {rows.map(([label, value]) => (
+                <XStack key={label} justifyContent='space-between' space='$2'>
+                    <Text color='$textSecondary' flexShrink={1}>
+                        {label}
+                    </Text>
+                    <Text color='$textPrimary' fontWeight='bold'>
+                        {value}
+                    </Text>
+                </XStack>
+            ))}
+            {score.is_new && <Text color='$textPrimary'>{translate('Smayta.score.newDriver')}</Text>}
+            <Text color='$textSecondary' fontSize='$3'>
+                {translate('Smayta.score.hint')}
+            </Text>
+            <Text color='$textSecondary' fontSize='$3'>
+                {translate('Smayta.score.exclusive')}
+            </Text>
+        </Card>
     );
 };
 
