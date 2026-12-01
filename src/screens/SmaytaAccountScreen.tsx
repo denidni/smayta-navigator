@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Button, Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebUrl, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, smaytaWebUrl, smaytaWebCountry, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
 import { BigButton, Card, Field, smaytaErrorMessage } from '../components/SmaytaUi';
 
@@ -236,7 +236,7 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
                     </Button.Text>
                 </Button>
                 {!isRegister && (
-                    <Button bg='transparent' onPress={() => Linking.openURL(`${smaytaWebUrl()}/es/reset-password`)}>
+                    <Button bg='transparent' onPress={() => Linking.openURL(`${smaytaWebUrl()}/${smaytaWebCountry()}/reset-password`)}>
                         <Button.Text color='$textSecondary'>{translate('Smayta.account.forgotPassword')}</Button.Text>
                     </Button>
                 )}
