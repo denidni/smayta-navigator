@@ -7,6 +7,7 @@ import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, smaytaWebUrl, smaytaWebCountry, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
 import { BigButton, Card, Field, smaytaErrorMessage } from '../components/SmaytaUi';
+import SmaytaSocialLogin from '../components/SmaytaSocialLogin';
 
 /**
  * «Mi cuenta Smayta» en la app del conductor: entrar o crear la cuenta (la
@@ -242,6 +243,7 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
                     </Button>
                 )}
                 {busy && <Spinner />}
+                <SmaytaSocialLogin onDone={onDone} />
             </YStack>
         </ScrollView>
     );

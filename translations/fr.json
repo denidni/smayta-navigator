@@ -695,6 +695,20 @@
                 "cerrada": "Smayta a fermé la conversation",
                 "abierta": "Smayta a rouvert la conversation"
             }
+        },
+        "social": {
+            "or": "ou",
+            "continueWith": "Continuer avec {{provider}}",
+            "sameAccount": "C’est le même compte Smayta. Nous recevons seulement votre nom et votre e-mail.",
+            "errors": {
+                "apagado": "Ce mode de connexion n’est pas disponible pour le moment. Connectez-vous avec votre e-mail et votre mot de passe.",
+                "caducado": "La connexion a pris trop de temps. Réessayez.",
+                "sin_correo": "Nous avons besoin de votre e-mail. Autorisez l’accès à votre e-mail, ou connectez-vous avec votre e-mail et votre mot de passe.",
+                "conectar": "Un compte existe déjà avec cet e-mail. Connectez-vous avec votre mot de passe et reliez-le sur le site, dans Paramètres.",
+                "ya_conectada": "Ce compte est déjà relié à un autre compte Smayta.",
+                "menor": "Un profil de mineur ne peut pas changer la façon de se connecter au compte.",
+                "fallo": "Connexion impossible. Réessayez."
+            }
         }
     }
 }

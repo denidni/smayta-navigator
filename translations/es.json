@@ -695,6 +695,20 @@
                 "cerrada": "Smayta ha cerrado la conversación",
                 "abierta": "Smayta ha vuelto a abrir la conversación"
             }
+        },
+        "social": {
+            "or": "o",
+            "continueWith": "Continuar con {{provider}}",
+            "sameAccount": "Es la misma cuenta de Smayta. Solo recibimos tu nombre y tu correo.",
+            "errors": {
+                "apagado": "Esta forma de entrar no está disponible ahora. Entra con tu correo y contraseña.",
+                "caducado": "Has tardado demasiado. Vuelve a intentarlo.",
+                "sin_correo": "Necesitamos tu correo. Permite el acceso a tu correo, o entra con tu correo y contraseña.",
+                "conectar": "Ya hay una cuenta con este correo. Entra con tu contraseña y conéctala en la web, en Ajustes.",
+                "ya_conectada": "Esa cuenta ya está conectada a otra cuenta de Smayta.",
+                "menor": "Un perfil de menor no puede cambiar cómo se entra en la cuenta.",
+                "fallo": "No se ha podido entrar. Vuelve a intentarlo."
+            }
         }
     }
 }
