@@ -210,6 +210,19 @@ export const smayta = {
         setSmaytaToken(token);
     },
 
+    /** Botones de «Continuar con Google/Apple/Facebook» que tiene encendidos el servidor del país. */
+    async socialProviders(): Promise<string[]> {
+        const r = await request<{ proveedores?: string[] }>('/store/entrar-social/proveedores', { token: null });
+        return Array.isArray(r?.proveedores) ? r.proveedores : [];
+    },
+
+    /** Cambia el código de la vuelta (con el verificador PKCE) por la sesión de la cuenta Smayta. */
+    async socialExchange(codigo: string, verificador: string): Promise<void> {
+        const { token } = await request<{ token: string }>('/store/entrar-social/canjear', { method: 'POST', body: { codigo, verificador }, token: null });
+        if (!token) throw new SmaytaApiError(400, 'fallo');
+        setSmaytaToken(token);
+    },
+
     /** Crea la cuenta de Smayta (la misma que en la web) y entra con ella. */
     async register(input: { email: string; password: string; first_name: string; last_name: string; phone: string }): Promise<void> {
         const email = input.email.trim();

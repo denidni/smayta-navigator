@@ -695,6 +695,20 @@
                 "cerrada": "Smayta closed the conversation",
                 "abierta": "Smayta reopened the conversation"
             }
+        },
+        "social": {
+            "or": "or",
+            "continueWith": "Continue with {{provider}}",
+            "sameAccount": "It is the same Smayta account. We only receive your name and email.",
+            "errors": {
+                "apagado": "This way of signing in is not available right now. Sign in with your email and password.",
+                "caducado": "Signing in took too long. Try again.",
+                "sin_correo": "We need your email. Allow access to your email, or sign in with your email and password.",
+                "conectar": "There is already an account with this email. Sign in with your password and connect it on the website, in Settings.",
+                "ya_conectada": "That account is already connected to another Smayta account.",
+                "menor": "A child profile cannot change how the account signs in.",
+                "fallo": "Could not sign in. Try again."
+            }
         }
     }
 }
