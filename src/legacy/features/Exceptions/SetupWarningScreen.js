@@ -30,7 +30,7 @@ const SetupWarningScreen = (props) => {
                             <View style={tailwind('rounded-md px-3 py-2 bg-red-50 flex flex-row items-center mb-2')}>
                                 <FontAwesomeIcon icon={faExclamation} size={12} style={tailwind('text-red-900 mr-2')} />
                                 <Text style={tailwind('text-red-900')}>
-                                    <Text style={tailwind('font-semibold')}>Fleetbase API Key</Text> {translate('Exceptions.SetupWarningScreen.envMissingText')}
+                                    <Text style={tailwind('font-semibold')}>API Key</Text> {translate('Exceptions.SetupWarningScreen.envMissingText')}
                                 </Text>
                             </View>
                         )}

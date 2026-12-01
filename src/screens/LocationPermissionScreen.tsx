@@ -6,12 +6,13 @@ import { request, check, PERMISSIONS, RESULTS } from 'react-native-permissions';
 import { Button, Text, YStack, Image, XStack, AlertDialog } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faMapMarkerAlt } from '@fortawesome/free-solid-svg-icons';
+import { config } from '../utils';
 import { requestWebGeolocationPermission } from '../utils/location';
 import { useLanguage } from '../contexts/LanguageContext';
 import useDimensions from '../hooks/use-dimensions';
 
 const LocationPermissionScreen: React.FC = () => {
-    const privacyPolicyUrl = 'https://www.fleetbase.io/privacy-policy';
+    const privacyPolicyUrl = config('PRIVACY_URL', 'https://smayta.es/info/privacidad');
     const navigation = useNavigation();
     const insets = useSafeAreaInsets();
     const { screenWidth } = useDimensions();
