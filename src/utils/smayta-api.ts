@@ -39,13 +39,14 @@ export const getSmaytaToken = (): string | null => getString(TOKEN_KEY) || null;
 export const setSmaytaToken = (token: string) => setString(TOKEN_KEY, token);
 export const clearSmaytaToken = () => remove(TOKEN_KEY);
 
-type RequestInit = { method?: string; body?: unknown; form?: FormData; token?: string | null };
+type RequestInit = { method?: string; body?: unknown; form?: FormData; token?: string | null; headers?: Record<string, string> };
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const token = init.token !== undefined ? init.token : getSmaytaToken();
     const headers: Record<string, string> = {
         'x-publishable-api-key': publishableKey(),
         'accept-language': getLocale(),
+        ...(init.headers ?? {}),
     };
     if (token) headers.authorization = `Bearer ${token}`;
     if (init.body !== undefined) headers['content-type'] = 'application/json';
@@ -224,7 +225,7 @@ export const smayta = {
     },
 
     /** Crea la cuenta de Smayta (la misma que en la web) y entra con ella. */
-    async register(input: { email: string; password: string; first_name: string; last_name: string; phone: string }): Promise<void> {
+    async register(input: { email: string; password: string; first_name: string; last_name: string; phone: string; privacy?: boolean }): Promise<void> {
         const email = input.email.trim();
         const { token } = await request<{ token: string }>('/auth/customer/emailpass/register', { method: 'POST', body: { email, password: input.password }, token: null });
         await request('/store/customers', {
@@ -232,6 +233,8 @@ export const smayta = {
             // El idioma de la app: el correo de bienvenida de Smayta sale en él.
             body: { email, first_name: input.first_name.trim(), last_name: input.last_name.trim(), phone: input.phone.trim(), metadata: { language: getLocale() } },
             token,
+            // Casilla de la política de datos (obligatoria en Argelia, ley 18-07): el servidor guarda fecha y versión.
+            headers: { 'x-smayta-origen': 'transporte', ...(input.privacy ? { 'x-smayta-privacidad': 'acepto' } : {}) },
         });
         await this.login(email, input.password);
     },

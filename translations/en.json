@@ -511,7 +511,10 @@
             "register": "Create account",
             "haveAccount": "I already have an account: sign in",
             "noAccount": "I don’t have an account: create one",
-            "forgotPassword": "I forgot my password"
+            "forgotPassword": "I forgot my password",
+            "privacyAccept": "I have read and accept the",
+            "privacyPolicy": "personal data protection policy",
+            "privacyLaw": "(Law 18-07)."
         },
         "driver": {
             "signupTitle": "Become a Smayta driver",
