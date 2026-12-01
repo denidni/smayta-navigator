@@ -1,13 +1,14 @@
 import SmaytaAccountScreen from '../../screens/SmaytaAccountScreen';
 import SmaytaDriverScreen from '../../screens/SmaytaDriverScreen';
 import SmaytaIdentityScreen from '../../screens/SmaytaIdentityScreen';
+import SmaytaMessagesScreen from '../../screens/SmaytaMessagesScreen';
 import SmaytaWalletScreen from '../../screens/SmaytaWalletScreen';
 import { translate } from '../../utils/localize';
 import { getTheme } from '../../utils';
 
 /**
  * Smayta Transporte: la cuenta de Smayta del conductor (alta, documentos,
- * identidad y saldo). Se puede abrir sin haber entrado como conductor, para
+ * identidad, saldo y mensajes de Smayta). Se puede abrir sin haber entrado como conductor, para
  * darse de alta, y desde «Cuenta» una vez dentro.
  */
 const options = (title: string) => () => ({
@@ -23,5 +24,6 @@ export const SmaytaAccount = { screen: SmaytaAccountScreen, options: options('Sm
 export const SmaytaDriver = { screen: SmaytaDriverScreen, options: options('Smayta.titles.driver') };
 export const SmaytaIdentity = { screen: SmaytaIdentityScreen, options: options('Smayta.titles.identity') };
 export const SmaytaWallet = { screen: SmaytaWalletScreen, options: options('Smayta.titles.wallet') };
+export const SmaytaMessages = { screen: SmaytaMessagesScreen, options: options('Smayta.titles.messages') };
 
-export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet };
+export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet, SmaytaMessages };

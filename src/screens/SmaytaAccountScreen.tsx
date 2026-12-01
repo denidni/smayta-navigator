@@ -50,6 +50,7 @@ const SmaytaAccountScreen = ({ route }) => {
         await load();
         if (goal === 'wallet') navigation.navigate('SmaytaWallet');
         if (goal === 'signup') navigation.navigate('SmaytaDriver');
+        if (goal === 'messages') navigation.navigate('SmaytaMessages');
     };
 
     if (!token) return <SignIn onDone={onLoggedIn} />;

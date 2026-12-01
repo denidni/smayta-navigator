@@ -10,6 +10,7 @@
  * - `/store/identidad` (documento y selfie).
  * - `/store/cartera` (cartera única; si el servidor aún no la tiene, la app usa `/saldo`).
  * - `/store/sesion-web` (pase para abrir la web ya con la cuenta, p. ej. para recargar la cartera).
+ * - `/store/chat-smayta` (mensajes que Smayta abre con el conductor; solo los contesta).
  *
  * La clave publicable de Smayta es pública (la misma que la tienda web).
  * El token de la sesión se guarda en el móvil y no sale de él.
@@ -323,7 +324,35 @@ export const smayta = {
     async redeemGiftCard(code: string): Promise<void> {
         await request('/store/tarjetas-regalo/mi-saldo/canjear', { method: 'POST', body: { code: code.trim() } });
     },
+
+    /** Mensajes de Smayta (solo Smayta los empieza; el conductor contesta mientras estén abiertos). */
+    async smaytaChats(): Promise<{ chats: SmaytaChat[] }> {
+        return request('/store/chat-smayta?limit=50');
+    },
+    async smaytaChatsUnread(): Promise<number> {
+        const r = await request<{ conversaciones: number }>('/store/chat-smayta/sin-leer');
+        return r.conversaciones;
+    },
+    async smaytaChat(id: string): Promise<SmaytaChatOpen> {
+        return request(`/store/chat-smayta/${encodeURIComponent(id)}`);
+    },
+    async smaytaChatReply(id: string, texto: string): Promise<SmaytaChatOpen> {
+        return request(`/store/chat-smayta/${encodeURIComponent(id)}/mensajes`, { method: 'POST', body: { texto } });
+    },
 };
+
+// Mensajes de Smayta (docs/chat-smayta.md en el repo de Smayta).
+export type SmaytaChat = { id: string; asunto: string; estado: 'abierta' | 'cerrada'; ultimo_at: string; sin_leer: number };
+export type SmaytaChatMessage = {
+    id: string;
+    de: 'smayta' | 'ellos' | 'sistema';
+    nombre: string | null;
+    mio: boolean;
+    texto: string;
+    created_at: string;
+    adjuntos: { id: string; name: string; mime: string; size: number }[];
+};
+export type SmaytaChatOpen = { chat: SmaytaChat; mensajes: SmaytaChatMessage[]; mas?: boolean };
 
 /** País de la web de Smayta (es o dz), el de la app. */
 export const smaytaWebCountry = () => (String(config('DEFAULT_COUNTRY', 'ES')).toUpperCase() === 'DZ' ? 'dz' : 'es');

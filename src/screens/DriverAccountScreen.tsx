@@ -15,6 +15,7 @@ import DeviceInfo from 'react-native-device-info';
 import storage from '../utils/storage';
 
 import { translate } from '../utils/localize';
+import { getSmaytaToken, smayta } from '../utils/smayta-api';
 const DriverAccountScreen = () => {
     const theme = useTheme();
     const navigation = useNavigation();
@@ -22,6 +23,15 @@ const DriverAccountScreen = () => {
     const { userColorScheme, appTheme, changeScheme, schemes, isDarkMode } = useAppTheme();
     const { driver, logout, isSigningOut, updateDriver } = useAuth();
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+    // Mensajes de Smayta sin leer (docs/chat-smayta.md en el repo de Smayta), si tiene la cuenta de Smayta en la app.
+    const [smaytaUnread, setSmaytaUnread] = useState(0);
+    useEffect(() => {
+        if (!getSmaytaToken()) return;
+        smayta
+            .smaytaChatsUnread()
+            .then(setSmaytaUnread)
+            .catch(() => undefined);
+    }, []);
 
     const handleClearCache = () => {
         storage.clearStore();
@@ -257,6 +267,11 @@ const DriverAccountScreen = () => {
             title: t('Smayta.titles.wallet'),
             rightComponent: null,
             onPress: () => navigation.navigate('SmaytaWallet'),
+        },
+        {
+            title: t('Smayta.titles.messages'),
+            rightComponent: smaytaUnread > 0 ? <Text color='$infoText' fontWeight='bold'>{smaytaUnread}</Text> : null,
+            onPress: () => navigation.navigate('SmaytaMessages'),
         },
         {
             title: t('Smayta.titles.driver'),

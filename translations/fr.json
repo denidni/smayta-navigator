@@ -470,7 +470,8 @@
             "account": "Mon compte Smayta",
             "driver": "Inscription et documents",
             "identity": "Vérifier l’identité",
-            "wallet": "Mon solde"
+            "wallet": "Mon solde",
+            "messages": "Messages de Smayta"
         },
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
@@ -679,6 +680,21 @@
             "delivered": "Livraisons (6 derniers mois)",
             "newDriver": "Tant que vous avez moins de 10 livraisons, vous gardez au moins 60 points.",
             "exclusive": "Quand une course vous est proposée à vous seul, vous avez 2 minutes pour l'accepter. Si vous la laissez passer, elle va au livreur suivant."
+        },
+        "messages": {
+            "hint": "L'équipe Smayta vous écrit ici. Vous pouvez répondre tant que la conversation est ouverte. Pour poser vous-même une question, utilisez Aide sur le site.",
+            "empty": "Smayta ne vous a pas encore écrit.",
+            "closed": "fermée",
+            "closedHint": "Smayta a fermé cette conversation.",
+            "back": "Tous les messages",
+            "you": "Vous",
+            "reply": "Répondre à Smayta…",
+            "send": "Envoyer",
+            "filesOnWeb": "Ouvrez les fichiers dans « Mes messages » sur le site.",
+            "system": {
+                "cerrada": "Smayta a fermé la conversation",
+                "abierta": "Smayta a rouvert la conversation"
+            }
         }
     }
 }
