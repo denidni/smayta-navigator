@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebUrl, type Cartera, type MyCash } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, smaytaWebSignedInUrl, type Cartera, type MyCash } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
@@ -26,6 +26,7 @@ const SmaytaWalletScreen = () => {
     const [code, setCode] = useState('');
     const [redeeming, setRedeeming] = useState(false);
     const [uploading, setUploading] = useState<string | null>(null);
+    const [opening, setOpening] = useState(false);
 
     const load = useCallback(async () => {
         if (!getSmaytaToken()) {
@@ -81,6 +82,16 @@ const SmaytaWalletScreen = () => {
             toast.error(smaytaErrorMessage(err));
         } finally {
             setRedeeming(false);
+        }
+    };
+
+    // Recargar la cartera en la web de Smayta con la misma cuenta, sin volver a entrar.
+    const topup = async () => {
+        setOpening(true);
+        try {
+            await Linking.openURL(await smaytaWebSignedInUrl('cartera', '/user/balance'));
+        } finally {
+            setOpening(false);
         }
     };
 
@@ -244,7 +255,7 @@ const SmaytaWalletScreen = () => {
                     </Text>
                     <Field label={translate('Smayta.wallet.giftCode')} value={code} onChangeText={setCode} autoCapitalize='characters' autoCorrect={false} />
                     <BigButton tone='info' title={translate('Smayta.wallet.redeem')} onPress={redeem} loading={redeeming} disabled={code.trim().length < 6} />
-                    <BigButton tone='info' title={translate('Smayta.wallet.topup')} onPress={() => Linking.openURL(`${smaytaWebUrl()}/es/user/balance`)} />
+                    <BigButton tone='info' title={translate('Smayta.wallet.topup')} onPress={topup} loading={opening} />
                 </YStack>
             </YStack>
         </ScrollView>

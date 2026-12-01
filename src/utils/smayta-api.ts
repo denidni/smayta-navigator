@@ -9,6 +9,7 @@
  * - `/store/transporte/transportista` (alta), `/documentos`, `/saldo` y `/efectivo`.
  * - `/store/identidad` (documento y selfie).
  * - `/store/cartera` (cartera única; si el servidor aún no la tiene, la app usa `/saldo`).
+ * - `/store/sesion-web` (pase para abrir la web ya con la cuenta, p. ej. para recargar la cartera).
  *
  * La clave publicable de Smayta es pública (la misma que la tienda web).
  * El token de la sesión se guarda en el móvil y no sale de él.
@@ -214,7 +215,8 @@ export const smayta = {
         const { token } = await request<{ token: string }>('/auth/customer/emailpass/register', { method: 'POST', body: { email, password: input.password }, token: null });
         await request('/store/customers', {
             method: 'POST',
-            body: { email, first_name: input.first_name.trim(), last_name: input.last_name.trim(), phone: input.phone.trim() },
+            // El idioma de la app: el correo de bienvenida de Smayta sale en él.
+            body: { email, first_name: input.first_name.trim(), last_name: input.last_name.trim(), phone: input.phone.trim(), metadata: { language: getLocale() } },
             token,
         });
         await this.login(email, input.password);
@@ -307,8 +309,36 @@ export const smayta = {
         await request(`/store/transporte/transportista/efectivo/${encodeURIComponent(depositId)}/justificante`, { method: 'POST', form });
     },
 
+    /**
+     * Pase de un solo uso (2 minutos) para abrir la web de Smayta con esta
+     * misma cuenta, sin volver a escribir la contraseña (docs/cuenta-unica.md
+     * en el repo de Smayta).
+     */
+    async webSession(): Promise<string> {
+        const { token } = await request<{ token: string }>('/store/sesion-web', { method: 'POST', body: {} });
+        return token;
+    },
+
     /** Canjear una tarjeta regalo en la cartera. */
     async redeemGiftCard(code: string): Promise<void> {
         await request('/store/tarjetas-regalo/mi-saldo/canjear', { method: 'POST', body: { code: code.trim() } });
     },
 };
+
+/** País de la web de Smayta (es o dz), el de la app. */
+export const smaytaWebCountry = () => (String(config('DEFAULT_COUNTRY', 'ES')).toUpperCase() === 'DZ' ? 'dz' : 'es');
+
+/**
+ * Abre la web de Smayta ya con la cuenta de la app: la web enseña la cuenta y,
+ * al pulsar «Continuar», lleva al destino (la cartera para recargarla). Si el
+ * servidor aún no da pases, abre la página de siempre y la web pide entrar.
+ */
+export async function smaytaWebSignedInUrl(destino: 'cartera' | 'transporte' | 'transportista', fallbackPath: string): Promise<string> {
+    const base = `${smaytaWebUrl()}/${smaytaWebCountry()}`;
+    try {
+        const token = await smayta.webSession();
+        return `${base}/app/entrar?t=${encodeURIComponent(token)}&a=${destino}`;
+    } catch {
+        return `${base}${fallbackPath}`;
+    }
+}

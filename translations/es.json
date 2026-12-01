@@ -640,7 +640,7 @@
             "giftCode": "Código de la tarjeta",
             "redeem": "Cargar en mi cartera",
             "redeemed": "Tarjeta cargada en tu cartera.",
-            "topup": "Recargar la cartera en smayta.es",
+            "topup": "Recargar la cartera en la web de Smayta",
             "source": {
                 "driver_earnings": "Ganancias de viajes",
                 "transport": "Transporte",
