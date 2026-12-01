@@ -548,11 +548,11 @@
             "postalCode": "Código postal",
             "city": "Ciudad",
             "province": "Provincia",
-            "holder": "Titular de la cuenta",
-            "iban": "Cuenta bancaria (IBAN o RIB)",
-            "ibanSaved": "Guardada la que termina en {{last}}. Escribe otra solo si quieres cambiarla.",
             "save": "Guardar",
-            "saved": "Datos guardados."
+            "saved": "Datos guardados.",
+            "bankAccounts": "Cuentas bancarias",
+            "bankAccountsHint": "Tu cuenta bancaria se añade en la web de Smayta: eliges tu banco, escribes el número, confirmas un código del correo y Smayta la revisa.",
+            "bankAccountsSaved": "Cobras en la cuenta que termina en {{last}}. Para añadir otra o cambiarla, entra en la web de Smayta."
         },
         "vehicles": {
             "bicycle": "Bici",

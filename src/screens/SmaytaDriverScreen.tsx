@@ -8,7 +8,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { config } from '../utils';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, type DocumentKind, type MiTransportista, type VehicleKind } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, smaytaWebSignedInUrl, type DocumentKind, type MiTransportista, type VehicleKind } from '../utils/smayta-api';
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
@@ -382,9 +382,17 @@ const PayoutData = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiTr
     const [postalCode, setPostalCode] = useState(me.postal_code ?? '');
     const [city, setCity] = useState(me.city ?? '');
     const [province, setProvince] = useState(me.province ?? '');
-    const [holder, setHolder] = useState(me.holder_name ?? '');
-    const [iban, setIban] = useState('');
     const [busy, setBusy] = useState(false);
+
+    const [opening, setOpening] = useState(false);
+    const openBankAccounts = async () => {
+        setOpening(true);
+        try {
+            await Linking.openURL(await smaytaWebSignedInUrl('transportista', '/user/transportista'));
+        } finally {
+            setOpening(false);
+        }
+    };
 
     const save = async () => {
         setBusy(true);
@@ -397,11 +405,8 @@ const PayoutData = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiTr
                     postal_code: postalCode.trim() || null,
                     city: city.trim() || null,
                     province: province.trim() || null,
-                    holder_name: holder.trim() || null,
-                    ...(iban.trim() ? { iban: iban.replace(/\s+/g, '').toUpperCase() } : {}),
                 })
             );
-            setIban('');
             toast.success(translate('Smayta.driver.saved'));
         } catch (err) {
             toast.error(smaytaErrorMessage(err));
@@ -430,16 +435,12 @@ const PayoutData = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiTr
                 </YStack>
             </XStack>
             <Field label={translate('Smayta.driver.province')} value={province} onChangeText={setProvince} />
-            <Field label={translate('Smayta.driver.holder')} value={holder} onChangeText={setHolder} />
-            <Field
-                label={translate('Smayta.driver.iban')}
-                hint={me.iban_hint ? translate('Smayta.driver.ibanSaved', { last: me.iban_hint }) : undefined}
-                value={iban}
-                onChangeText={setIban}
-                autoCapitalize='characters'
-                placeholder={me.country === 'DZ' ? 'RIB' : 'ES00 0000 0000 0000 0000 0000'}
-            />
             <BigButton title={translate('Smayta.driver.save')} onPress={save} loading={busy} />
+            {/* La cuenta bancaria se añade y se cambia en la web, con código por correo, justificante y revisión de Smayta. */}
+            <Text color='$textSecondary' fontSize='$3'>
+                {me.iban_hint ? translate('Smayta.driver.bankAccountsSaved', { last: me.iban_hint }) : translate('Smayta.driver.bankAccountsHint')}
+            </Text>
+            <BigButton title={translate('Smayta.driver.bankAccounts')} onPress={openBankAccounts} loading={opening} />
         </YStack>
     );
 };
