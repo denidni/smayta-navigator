@@ -470,7 +470,8 @@
             "account": "My Smayta account",
             "driver": "Sign-up and documents",
             "identity": "Verify identity",
-            "wallet": "My balance"
+            "wallet": "My balance",
+            "messages": "Messages from Smayta"
         },
         "errors": {
             "network": "No connection to Smayta. Check your internet and try again.",
@@ -679,6 +680,21 @@
             "delivered": "Deliveries (last 6 months)",
             "newDriver": "While you have fewer than 10 deliveries you keep at least 60 points.",
             "exclusive": "When a job is offered only to you, you have 2 minutes to accept it. If you let it pass, it goes to the next driver."
+        },
+        "messages": {
+            "hint": "The Smayta team writes to you here. You can reply while the conversation is open. To start a question yourself, use Help on the website.",
+            "empty": "Smayta has not written to you yet.",
+            "closed": "closed",
+            "closedHint": "Smayta has closed this conversation.",
+            "back": "All messages",
+            "you": "You",
+            "reply": "Reply to Smayta…",
+            "send": "Send",
+            "filesOnWeb": "Open the files in “My messages” on the website.",
+            "system": {
+                "cerrada": "Smayta closed the conversation",
+                "abierta": "Smayta reopened the conversation"
+            }
         }
     }
 }

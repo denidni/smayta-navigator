@@ -470,7 +470,8 @@
             "account": "Mi cuenta Smayta",
             "driver": "Alta y documentos",
             "identity": "Verificar identidad",
-            "wallet": "Mi saldo"
+            "wallet": "Mi saldo",
+            "messages": "Mensajes de Smayta"
         },
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
@@ -679,6 +680,21 @@
             "delivered": "Entregas (últimos 6 meses)",
             "newDriver": "Mientras tengas menos de 10 entregas, tienes como mínimo 60 puntos.",
             "exclusive": "Cuando te llegue un viaje solo para ti, tienes 2 minutos para aceptarlo. Si lo dejas pasar, se ofrece al siguiente."
+        },
+        "messages": {
+            "hint": "Aquí te escribe el equipo de Smayta. Puedes contestar mientras la conversación esté abierta. Para empezar tú una consulta, usa Ayuda en la web.",
+            "empty": "Smayta aún no te ha escrito.",
+            "closed": "cerrada",
+            "closedHint": "Smayta ha cerrado esta conversación.",
+            "back": "Todos los mensajes",
+            "you": "Tú",
+            "reply": "Contesta a Smayta…",
+            "send": "Enviar",
+            "filesOnWeb": "Abre los archivos en «Mis mensajes» de la web.",
+            "system": {
+                "cerrada": "Smayta ha cerrado la conversación",
+                "abierta": "Smayta ha vuelto a abrir la conversación"
+            }
         }
     }
 }
