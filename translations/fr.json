@@ -548,11 +548,11 @@
             "postalCode": "Code postal",
             "city": "Ville",
             "province": "Wilaya / province",
-            "holder": "Titulaire du compte",
-            "iban": "Compte bancaire (IBAN ou RIB)",
-            "ibanSaved": "Compte enregistré se terminant par {{last}}. Saisissez-en un autre seulement pour le changer.",
             "save": "Enregistrer",
-            "saved": "Données enregistrées."
+            "saved": "Données enregistrées.",
+            "bankAccounts": "Comptes bancaires",
+            "bankAccountsHint": "Votre compte bancaire s’ajoute sur le site de Smayta : choisissez votre banque, saisissez le numéro, confirmez un code reçu par e-mail et Smayta le vérifie.",
+            "bankAccountsSaved": "Vous êtes payé sur le compte qui se termine par {{last}}. Pour en ajouter ou en changer, allez sur le site de Smayta."
         },
         "vehicles": {
             "bicycle": "Vélo",
