@@ -1,7 +1,7 @@
 {
     "common": {
-        "fleetbase": "Fleetbase",
-        "navigator": "Navigator",
+        "fleetbase": "Smayta",
+        "navigator": "Smayta Transporte",
         "apiKey": "API Key",
         "cancel": "Cancel",
         "new": "New",
@@ -346,17 +346,17 @@
         "confirmDeletion": "Confirm Deletion"
     },
     "InstanceLinkScreen": {
-        "fleetbaseHost": "FLEETBASE HOST",
-        "fleetbaseKey": "FLEETBASE KEY",
+        "fleetbaseHost": "SERVER",
+        "fleetbaseKey": "KEY",
         "socketclusterHost": "SOCKETCLUSTER HOST",
         "socketclusterPort": "SOCKETCLUSTER PORT",
         "socketclusterSecure": "SOCKETCLUSTER SECURE",
         "saveChanges": "Save Changes",
         "reset": "Reset",
-        "inputHostOfFleetbaseInstance": "Input host of Fleetbase instance...",
-        "inputApiKeyForFleetbaseInstance": "Input API Key for Fleetbase instance...",
-        "inputSocketclusterHostForFleetbaseInstance": "Input SocketCluster host for Fleetbase instance...",
-        "inputSocketclusterPortForFleetbaseInstance": "Input SocketCluster port for Fleetbase instance...",
+        "inputHostOfFleetbaseInstance": "Server address...",
+        "inputApiKeyForFleetbaseInstance": "Server API key...",
+        "inputSocketclusterHostForFleetbaseInstance": "Notification server...",
+        "inputSocketclusterPortForFleetbaseInstance": "Notification port...",
         "instanceConnectionConfigSavedSuccessfully": "Instance connection config saved successfully.",
         "instanceConnectionConfigResetSuccessfully": "Instance connection config reset successfully."
     },

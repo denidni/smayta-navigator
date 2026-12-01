@@ -34,7 +34,7 @@ function getOrderDestination(order) {
     return destination;
 }
 
-const OrderMapPicker = ({ title = 'Select Navigator', wrapperStyle, order, buttonStyle }) => {
+const OrderMapPicker = ({ title = 'Select map app', wrapperStyle, order, buttonStyle }) => {
     const actionSheetRef = createRef();
     const destinationWaypoint = getOrderDestination(order);
     const destination = [...deepGet(destinationWaypoint, 'location.coordinates', [])].reverse();
