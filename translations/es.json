@@ -514,7 +514,10 @@
             "forgotPassword": "He olvidado la contraseña",
             "privacyAccept": "He leído y acepto la",
             "privacyPolicy": "política de protección de datos personales",
-            "privacyLaw": "(Ley 18-07)."
+            "privacyLaw": "(Ley 18-07).",
+            "privacyTitle": "Protección de datos personales",
+            "privacyText": "Para seguir usando tu cuenta, lee y acepta cómo tratamos tus datos personales, como exige la Ley 18-07.",
+            "privacyContinue": "Aceptar y continuar"
         },
         "driver": {
             "signupTitle": "Hazte conductor de Smayta",

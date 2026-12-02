@@ -224,6 +224,16 @@ export const smayta = {
         setSmaytaToken(token);
     },
 
+    /** ¿Tiene que aceptar la política de datos? (Argelia, ley 18-07; docs/privacidad.md de Smayta). */
+    async privacyStatus(): Promise<{ country: 'es' | 'dz'; version: string; pendiente: boolean }> {
+        return request('/store/privacidad');
+    },
+
+    /** Acepta la política (al entrar con Google, Facebook… o si cambió la versión). */
+    async acceptPrivacy(version: string): Promise<{ pendiente: boolean }> {
+        return request('/store/privacidad/aceptar', { method: 'POST', body: { version, source: 'transporte' } });
+    },
+
     /** Crea la cuenta de Smayta (la misma que en la web) y entra con ella. */
     async register(input: { email: string; password: string; first_name: string; last_name: string; phone: string; privacy?: boolean }): Promise<void> {
         const email = input.email.trim();
