@@ -22,11 +22,30 @@ const SmaytaAccountScreen = ({ route }) => {
     const [me, setMe] = useState<any>(null);
     const [driver, setDriver] = useState<MiTransportista | null>(null);
     const [cartera, setCartera] = useState<Cartera | null>(null);
+    // Argelia: versión de la política que falta aceptar (entró con Google o la política cambió).
+    const [privacidad, setPrivacidad] = useState<string | null>(null);
+    const [pendingGoal, setPendingGoal] = useState<string | null>(null);
+
+    const checkPrivacy = useCallback(async () => {
+        if (smaytaWebCountry() !== 'dz' || !getSmaytaToken()) {
+            setPrivacidad(null);
+            return null;
+        }
+        try {
+            const e = await smayta.privacyStatus();
+            const v = e.pendiente ? e.version : null;
+            setPrivacidad(v);
+            return v;
+        } catch {
+            return null;
+        }
+    }, []);
 
     const load = useCallback(async () => {
         if (!getSmaytaToken()) return;
         setLoading(true);
         try {
+            checkPrivacy();
             const [customer, transportista] = await Promise.all([smayta.me(), smayta.transportista()]);
             setMe(customer);
             setDriver(transportista);
@@ -37,7 +56,7 @@ const SmaytaAccountScreen = ({ route }) => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [checkPrivacy]);
 
     useFocusEffect(
         useCallback(() => {
@@ -46,15 +65,44 @@ const SmaytaAccountScreen = ({ route }) => {
         }, [load])
     );
 
+    const goTo = (g: string | null | undefined) => {
+        if (g === 'wallet') navigation.navigate('SmaytaWallet');
+        if (g === 'signup') navigation.navigate('SmaytaDriver');
+        if (g === 'messages') navigation.navigate('SmaytaMessages');
+    };
+
     const onLoggedIn = async () => {
         setToken(getSmaytaToken());
         await load();
-        if (goal === 'wallet') navigation.navigate('SmaytaWallet');
-        if (goal === 'signup') navigation.navigate('SmaytaDriver');
-        if (goal === 'messages') navigation.navigate('SmaytaMessages');
+        // Con la política sin aceptar, primero el aviso; después, adonde iba.
+        if (await checkPrivacy()) setPendingGoal(goal ?? null);
+        else goTo(goal);
+    };
+
+    const signOut = () => {
+        smayta.logout();
+        setToken(null);
+        setMe(null);
+        setDriver(null);
+        setCartera(null);
+        setPrivacidad(null);
     };
 
     if (!token) return <SignIn onDone={onLoggedIn} />;
+
+    if (privacidad) {
+        return (
+            <PrivacyNotice
+                version={privacidad}
+                onAccepted={() => {
+                    setPrivacidad(null);
+                    goTo(pendingGoal);
+                    setPendingGoal(null);
+                }}
+                onSignOut={signOut}
+            />
+        );
+    }
 
     const wallet = cartera?.wallet;
     const balances = cartera?.driver?.balances ?? [];
@@ -113,13 +161,7 @@ const SmaytaAccountScreen = ({ route }) => {
                 <Separator />
                 <Button
                     bg='transparent'
-                    onPress={() => {
-                        smayta.logout();
-                        setToken(null);
-                        setMe(null);
-                        setDriver(null);
-                        setCartera(null);
-                    }}
+                    onPress={signOut}
                 >
                     <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
                 </Button>
@@ -167,6 +209,53 @@ const ScoreCard = ({ score }: { score: DriverScore }) => {
                 {translate('Smayta.score.exclusive')}
             </Text>
         </Card>
+    );
+};
+
+/** Argelia (ley 18-07): aceptar la política de datos antes de seguir con la cuenta. */
+const PrivacyNotice = ({ version, onAccepted, onSignOut }: { version: string; onAccepted: () => void; onSignOut: () => void }) => {
+    const [marcada, setMarcada] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const aceptar = async () => {
+        setBusy(true);
+        try {
+            const r = await smayta.acceptPrivacy(version);
+            if (!r.pendiente) onAccepted();
+        } catch (err) {
+            toast.error(smaytaErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <ScrollView style={{ flex: 1 }}>
+            <YStack p='$4' space='$4' testID='smayta-privacy-notice'>
+                <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>
+                    {translate('Smayta.account.privacyTitle')}
+                </Text>
+                <Text color='$textPrimary' fontSize='$4'>
+                    {translate('Smayta.account.privacyText')}
+                </Text>
+                <XStack space='$3' alignItems='center'>
+                    <Switch value={marcada} onValueChange={setMarcada} testID='smayta-privacy-notice-switch' />
+                    <Text color='$textPrimary' fontSize='$4' flex={1}>
+                        {translate('Smayta.account.privacyAccept')}{' '}
+                        <Text
+                            color='$textPrimary'
+                            textDecorationLine='underline'
+                            onPress={() => Linking.openURL(`${smaytaWebUrl()}/${smaytaWebCountry()}/info/donnees-personnelles`)}
+                        >
+                            {translate('Smayta.account.privacyPolicy')}
+                        </Text>{' '}
+                        {translate('Smayta.account.privacyLaw')}
+                    </Text>
+                </XStack>
+                <BigButton title={translate('Smayta.account.privacyContinue')} onPress={aceptar} loading={busy} disabled={!marcada} />
+                <Button bg='transparent' onPress={onSignOut}>
+                    <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
+                </Button>
+            </YStack>
+        </ScrollView>
     );
 };
 

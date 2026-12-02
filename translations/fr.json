@@ -514,7 +514,10 @@
             "forgotPassword": "J’ai oublié mon mot de passe",
             "privacyAccept": "J’ai lu et j’accepte la",
             "privacyPolicy": "politique de protection des données personnelles",
-            "privacyLaw": "(loi n° 18-07)."
+            "privacyLaw": "(loi n° 18-07).",
+            "privacyTitle": "Protection des données personnelles",
+            "privacyText": "Pour continuer à utiliser votre compte, lisez et acceptez la façon dont nous traitons vos données personnelles, comme l’exige la loi n° 18-07.",
+            "privacyContinue": "Accepter et continuer"
         },
         "driver": {
             "signupTitle": "Devenez chauffeur Smayta",
