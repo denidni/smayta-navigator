@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Linking, RefreshControl, ScrollView } from 'react-native';
+import { Linking, RefreshControl, ScrollView, Switch } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Button, Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate } from '../utils/localize';
@@ -177,16 +177,19 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [phone, setPhone] = useState('');
+    const [privacy, setPrivacy] = useState(false);
     const [busy, setBusy] = useState(false);
     const isRegister = mode === 'register';
+    // Argelia (ley 18-07): la casilla de la política de datos es obligatoria para crear la cuenta.
+    const privacyRequired = smaytaWebCountry() === 'dz';
     const ready =
-        /\S+@\S+\.\S+/.test(email.trim()) && password.length >= (isRegister ? 8 : 1) && (!isRegister || (firstName.trim() && lastName.trim() && /^\+?[0-9 ]{6,20}$/.test(phone.trim())));
+        /\S+@\S+\.\S+/.test(email.trim()) && password.length >= (isRegister ? 8 : 1) && (!isRegister || (firstName.trim() && lastName.trim() && /^\+?[0-9 ]{6,20}$/.test(phone.trim()) && (privacy || !privacyRequired)));
 
     const submit = async () => {
         setBusy(true);
         try {
             if (isRegister) {
-                await smayta.register({ email, password, first_name: firstName, last_name: lastName, phone });
+                await smayta.register({ email, password, first_name: firstName, last_name: lastName, phone, privacy: privacyRequired && privacy });
             } else {
                 await smayta.login(email, password);
             }
@@ -231,6 +234,22 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
                     secureTextEntry
                     autoCapitalize='none'
                 />
+                {isRegister && privacyRequired && (
+                    <XStack space='$3' alignItems='center'>
+                        <Switch value={privacy} onValueChange={setPrivacy} testID='smayta-privacy-switch' />
+                        <Text color='$textPrimary' fontSize='$4' flex={1}>
+                            {translate('Smayta.account.privacyAccept')}{' '}
+                            <Text
+                                color='$textPrimary'
+                                textDecorationLine='underline'
+                                onPress={() => Linking.openURL(`${smaytaWebUrl()}/${smaytaWebCountry()}/info/donnees-personnelles`)}
+                            >
+                                {translate('Smayta.account.privacyPolicy')}
+                            </Text>{' '}
+                            {translate('Smayta.account.privacyLaw')}
+                        </Text>
+                    </XStack>
+                )}
                 <BigButton title={translate(isRegister ? 'Smayta.account.register' : 'Smayta.account.login')} onPress={submit} loading={busy} disabled={!ready} />
                 <Button bg='transparent' onPress={() => setMode(isRegister ? 'login' : 'register')}>
                     <Button.Text color='$textPrimary' textDecorationLine='underline'>

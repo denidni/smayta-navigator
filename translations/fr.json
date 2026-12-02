@@ -511,7 +511,10 @@
             "register": "Créer le compte",
             "haveAccount": "J’ai déjà un compte : me connecter",
             "noAccount": "Je n’ai pas de compte : le créer",
-            "forgotPassword": "J’ai oublié mon mot de passe"
+            "forgotPassword": "J’ai oublié mon mot de passe",
+            "privacyAccept": "J’ai lu et j’accepte la",
+            "privacyPolicy": "politique de protection des données personnelles",
+            "privacyLaw": "(loi n° 18-07)."
         },
         "driver": {
             "signupTitle": "Devenez chauffeur Smayta",

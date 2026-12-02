@@ -511,7 +511,10 @@
             "register": "Crear cuenta",
             "haveAccount": "Ya tengo cuenta: entrar",
             "noAccount": "No tengo cuenta: crearla",
-            "forgotPassword": "He olvidado la contraseña"
+            "forgotPassword": "He olvidado la contraseña",
+            "privacyAccept": "He leído y acepto la",
+            "privacyPolicy": "política de protección de datos personales",
+            "privacyLaw": "(Ley 18-07)."
         },
         "driver": {
             "signupTitle": "Hazte conductor de Smayta",

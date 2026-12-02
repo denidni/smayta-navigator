@@ -511,7 +511,10 @@
             "register": "إنشاء الحساب",
             "haveAccount": "لدي حساب: الدخول",
             "noAccount": "ليس لدي حساب: إنشاؤه",
-            "forgotPassword": "نسيت كلمة المرور"
+            "forgotPassword": "نسيت كلمة المرور",
+            "privacyAccept": "قرأت وأوافق على",
+            "privacyPolicy": "سياسة حماية المعطيات الشخصية",
+            "privacyLaw": "(القانون رقم 18-07)."
         },
         "driver": {
             "signupTitle": "كن سائقاً في Smayta",
