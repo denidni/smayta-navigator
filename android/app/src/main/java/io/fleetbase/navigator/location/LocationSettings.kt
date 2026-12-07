@@ -1,4 +1,4 @@
-// Smayta Transporte: GPS en segundo plano propio y libre (sustituye al plugin de pago de Transistorsoft en Android).
+// SmaytaGo: GPS en segundo plano propio y libre (sustituye al plugin de pago de Transistorsoft en Android).
 package io.fleetbase.navigator.location
 
 import android.content.Context
@@ -39,7 +39,7 @@ class LocationSettings(context: Context) {
         set(value) = prefs.edit().putBoolean("enabled", value).apply()
 
     var notificationTitle: String
-        get() = prefs.getString("notification_title", "Smayta Transporte") ?: "Smayta Transporte"
+        get() = prefs.getString("notification_title", "SmaytaGo") ?: "SmaytaGo"
         set(value) = prefs.edit().putString("notification_title", value).apply()
 
     var notificationText: String
@@ -47,7 +47,7 @@ class LocationSettings(context: Context) {
         set(value) = prefs.edit().putString("notification_text", value).apply()
 
     var channelName: String
-        get() = prefs.getString("channel_name", "Smayta Transporte") ?: "Smayta Transporte"
+        get() = prefs.getString("channel_name", "SmaytaGo") ?: "SmaytaGo"
         set(value) = prefs.edit().putString("channel_name", value).apply()
 
     /** Posiciones que no se pudieron enviar (sin cobertura). Se guardan las últimas [MAX_PENDING]. */

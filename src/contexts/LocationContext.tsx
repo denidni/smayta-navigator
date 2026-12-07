@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect, useCallback, useContext, useMemo } from 'react';
 import { AppState, Platform } from 'react-native';
-// Smayta Transporte: en Android es el GPS propio y libre; en iOS, el plugin de Transistorsoft (gratuito allí).
+// SmaytaGo: en Android es el GPS propio y libre; en iOS, el plugin de Transistorsoft (gratuito allí).
 import BackgroundGeolocation from '../utils/background-location';
 import BackgroundFetch from 'react-native-background-fetch';
 import { check, PERMISSIONS, RESULTS } from 'react-native-permissions';
@@ -188,7 +188,7 @@ export const LocationProvider = ({ children }) => {
                 notification: {
                     title: translate('LocationContext.trackingNotificationTitle'),
                     text: translate('LocationContext.trackingNotificationText'),
-                    channelName: 'Smayta Transporte',
+                    channelName: 'SmaytaGo',
                 },
                 ...getHttpConfig(),
             },

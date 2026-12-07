@@ -282,7 +282,7 @@ export const themes = {
         primaryText: colors.orange[100],
     }),
 
-    // Smayta Transporte (APP_THEME=smayta)
+    // SmaytaGo (APP_THEME=smayta)
     lightSmayta: createTheme({
         ...lightBase,
         primary: colors.smayta[600],

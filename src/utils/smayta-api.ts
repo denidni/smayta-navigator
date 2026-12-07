@@ -1,5 +1,5 @@
 /**
- * Smayta Transporte: la cuenta de Smayta del conductor dentro de la app.
+ * SmaytaGo: la cuenta de Smayta del conductor dentro de la app.
  *
  * Es la misma cuenta que en smayta.es (correo y contraseña): con ella el
  * conductor se da de alta, sube sus documentos y su verificación de identidad,

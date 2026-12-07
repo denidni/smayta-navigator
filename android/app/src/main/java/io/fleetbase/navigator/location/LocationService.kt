@@ -1,4 +1,4 @@
-// Smayta Transporte: GPS en segundo plano propio y libre (sustituye al plugin de pago de Transistorsoft en Android).
+// SmaytaGo: GPS en segundo plano propio y libre (sustituye al plugin de pago de Transistorsoft en Android).
 package io.fleetbase.navigator.location
 
 import android.Manifest

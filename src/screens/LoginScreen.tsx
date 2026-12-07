@@ -60,7 +60,7 @@ const LoginScreen = () => {
             <YStack justifyContent='center' alignItems='center' paddingTop={insets.top} marginTop={windowHeight / 3}>
                 <Image source={require('../../assets/navigator-icon-transparent.png')} style={{ width: 88, height: 88 }} />
                 <Text color='white' fontSize='$8' fontWeight='bold' mt='$3'>
-                    {config('APP_NAME', 'Smayta Transporte')}
+                    {config('APP_NAME', 'SmaytaGo')}
                 </Text>
             </YStack>
             <SafeAreaView style={{ flex: 1 }}>

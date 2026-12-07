@@ -1,7 +1,7 @@
 {
     "common": {
         "fleetbase": "Smayta",
-        "navigator": "Smayta Transporte",
+        "navigator": "SmaytaGo",
         "apiKey": "مفتاح API",
         "cancel": "إلغاء",
         "new": "جديد",
@@ -80,7 +80,7 @@
     },
     "LocationPermissionScreen": {
         "enableLocationServices": "استخدام بيانات الموقع",
-        "enableLocationPrompt": "يستخدم Smayta Transporte موقعك الدقيق ليتمكن فريق Smayta والعملاء من تتبع الرحلة مباشرة، حتى عند إغلاق التطبيق أو تشغيله في الخلفية. لا يُجمع الموقع إلا أثناء اتصالك ويُرسل بأمان إلى Smayta.",
+        "enableLocationPrompt": "يستخدم SmaytaGo موقعك الدقيق ليتمكن فريق Smayta والعملاء من تتبع الرحلة مباشرة، حتى عند إغلاق التطبيق أو تشغيله في الخلفية. لا يُجمع الموقع إلا أثناء اتصالك ويُرسل بأمان إلى Smayta.",
         "shareAndContinue": "السماح بالموقع والمتابعة",
         "privacyPolicy": "سياسة الخصوصية",
         "permissionNeededTitle": "مطلوب إذن الموقع",
@@ -219,17 +219,17 @@
         "searchUnit": "ابحث عن وحدة"
     },
     "LocationContext": {
-        "allowFleetbaseNavigatorToAccessYour": "اسمح لـ Smayta Transporte بالوصول إلى موقعك",
-        "fleetbaseNavigatorCollectsPreciseLocationData": "يستخدم Smayta Transporte موقعك الدقيق ليتمكن فريق Smayta والعملاء من تتبع الرحلة مباشرة، حتى عند إغلاق التطبيق أو تشغيله في الخلفية. لا يُجمع الموقع إلا أثناء اتصالك ويُرسل بأمان إلى Smayta.",
+        "allowFleetbaseNavigatorToAccessYour": "اسمح لـ SmaytaGo بالوصول إلى موقعك",
+        "fleetbaseNavigatorCollectsPreciseLocationData": "يستخدم SmaytaGo موقعك الدقيق ليتمكن فريق Smayta والعملاء من تتبع الرحلة مباشرة، حتى عند إغلاق التطبيق أو تشغيله في الخلفية. لا يُجمع الموقع إلا أثناء اتصالك ويُرسل بأمان إلى Smayta.",
         "trackingNotificationTitle": "الموقع قيد الاستخدام",
-        "trackingNotificationText": "يشارك Smayta Transporte موقعك أثناء اتصالك."
+        "trackingNotificationText": "يشارك SmaytaGo موقعك أثناء اتصالك."
     },
     "Useoauth": {
         "appleSignInIsNotSupported": "تسجيل الدخول عبر Apple غير مدعوم على هذا الجهاز",
         "appleSignInFailedMissingToken": "فشل تسجيل الدخول عبر Apple: الرمز أو رمز التفويض مفقود."
     },
     "DriverNavigator": {
-        "navigator": "Smayta Transporte",
+        "navigator": "SmaytaGo",
         "createANewFuelReport": "تقرير وقود جديد",
         "createANewIssue": "مشكلة جديدة",
         "dashboardTab": "الرئيسية",
@@ -488,7 +488,7 @@
         },
         "account": {
             "signedInAs": "مسجل الدخول باسم",
-            "driverTitle": "سائق Smayta Transporte",
+            "driverTitle": "سائق SmaytaGo",
             "driverNone": "لم تسجّل بعد كسائق.",
             "driverPending": "تراجع Smayta تسجيلك. الوثائق الناقصة: {{count}}.",
             "driverActive": "أنت مفعَّل: تصلك المشاوير في هذا التطبيق.",
@@ -534,7 +534,7 @@
             "countryDZ": "الجزائر",
             "vehicle": "المركبة",
             "plate": "رقم اللوحة",
-            "acceptConditions": "أوافق على شروط التعاون مع Smayta Transporte.",
+            "acceptConditions": "أوافق على شروط التعاون مع SmaytaGo.",
             "readConditions": "قراءة الشروط",
             "signupButton": "التسجيل",
             "signedUp": "تم إرسال التسجيل. ارفع وثائقك الآن.",

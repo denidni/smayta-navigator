@@ -1,4 +1,4 @@
-// Smayta Transporte: GPS en segundo plano propio y libre.
+// SmaytaGo: GPS en segundo plano propio y libre.
 package io.fleetbase.navigator.location
 
 import android.content.Context
