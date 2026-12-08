@@ -23,7 +23,7 @@ type Props = {
 };
 
 /**
- * Smayta Transporte: la parada a la que va el conductor, grande y clara,
+ * SmaytaGo: la parada a la que va el conductor, grande y clara,
  * con los botones que usa en la calle (navegar, llamar, escanear) y lo que
  * tiene que cobrar en efectivo.
  */

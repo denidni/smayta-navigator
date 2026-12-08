@@ -1,4 +1,4 @@
-// Smayta Transporte: GPS en segundo plano propio y libre (sustituye al plugin de pago de Transistorsoft en Android).
+// SmaytaGo: GPS en segundo plano propio y libre (sustituye al plugin de pago de Transistorsoft en Android).
 package io.fleetbase.navigator.location
 
 import android.annotation.SuppressLint
@@ -45,9 +45,9 @@ class LocationModule(private val reactContext: ReactApplicationContext) : ReactC
         if (config.hasKey("interval")) settings.intervalMs = config.getDouble("interval").toLong()
         if (config.hasKey("heartbeatInterval")) settings.heartbeatMs = config.getDouble("heartbeatInterval").toLong().coerceAtLeast(15_000L)
         if (config.hasKey("startOnBoot")) settings.startOnBoot = config.getBoolean("startOnBoot")
-        if (config.hasKey("notificationTitle")) settings.notificationTitle = config.getString("notificationTitle") ?: "Smayta Transporte"
+        if (config.hasKey("notificationTitle")) settings.notificationTitle = config.getString("notificationTitle") ?: "SmaytaGo"
         if (config.hasKey("notificationText")) settings.notificationText = config.getString("notificationText") ?: ""
-        if (config.hasKey("channelName")) settings.channelName = config.getString("channelName") ?: "Smayta Transporte"
+        if (config.hasKey("channelName")) settings.channelName = config.getString("channelName") ?: "SmaytaGo"
         promise.resolve(state())
     }
 

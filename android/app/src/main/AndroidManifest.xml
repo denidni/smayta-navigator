@@ -10,7 +10,7 @@
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-  <!-- Smayta Transporte: GPS en segundo plano propio (servicio con aviso fijo) -->
+  <!-- SmaytaGo: GPS en segundo plano propio (servicio con aviso fijo) -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
   <application 
@@ -44,7 +44,7 @@
     </activity>
     <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/colorAccent" />
-    <!-- Smayta Transporte: GPS en segundo plano propio y libre, sin el plugin de pago de Transistorsoft -->
+    <!-- SmaytaGo: GPS en segundo plano propio y libre, sin el plugin de pago de Transistorsoft -->
     <service
       android:name=".location.LocationService"
       android:exported="false"

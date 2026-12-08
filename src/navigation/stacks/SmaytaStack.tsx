@@ -7,7 +7,7 @@ import { translate } from '../../utils/localize';
 import { getTheme } from '../../utils';
 
 /**
- * Smayta Transporte: la cuenta de Smayta del conductor (alta, documentos,
+ * SmaytaGo: la cuenta de Smayta del conductor (alta, documentos,
  * identidad, saldo y mensajes de Smayta). Se puede abrir sin haber entrado como conductor, para
  * darse de alta, y desde «Cuenta» una vez dentro.
  */

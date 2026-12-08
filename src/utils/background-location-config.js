@@ -1,4 +1,4 @@
-// Smayta Transporte: traduce la configuración que usa LocationContext (la del plugin de Transistorsoft)
+// SmaytaGo: traduce la configuración que usa LocationContext (la del plugin de Transistorsoft)
 // a la del módulo nativo propio de Android (SmaytaLocation).
 
 const number = (value, fallback) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);

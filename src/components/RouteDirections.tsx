@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Polyline } from 'react-native-maps';
 import axios from 'axios';
 
-// Smayta Transporte: ruta con la Routes API de Google.
+// SmaytaGo: ruta con la Routes API de Google.
 // Sustituye a react-native-maps-directions, que usa la Directions API antigua:
 // Google ya no deja activarla en proyectos nuevos de Google Cloud.
 

@@ -1,4 +1,4 @@
-// Smayta Transporte: GPS en segundo plano propio y libre para Android.
+// SmaytaGo: GPS en segundo plano propio y libre para Android.
 // Mismo uso que el plugin de Transistorsoft (ready, start, stop, getCurrentPosition, onLocation,
 // onMotionChange), pero con el módulo nativo SmaytaLocation
 // (android/app/src/main/java/io/fleetbase/navigator/location): sin licencia de pago.

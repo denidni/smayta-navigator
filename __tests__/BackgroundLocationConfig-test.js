@@ -7,7 +7,7 @@ describe('GPS propio de Android: configuración', () => {
             startOnBoot: true,
             url: 'https://api-transporte.example/int/v1/drivers/d1/track',
             headers: { Authorization: 'Bearer x', 'Content-Type': 'application/json', Empty: undefined },
-            notification: { title: 'Ubicación en uso', text: 'Texto', channelName: 'Smayta Transporte' },
+            notification: { title: 'Ubicación en uso', text: 'Texto', channelName: 'SmaytaGo' },
         });
         expect(native).toEqual({
             distanceFilter: 10,
@@ -18,7 +18,7 @@ describe('GPS propio de Android: configuración', () => {
             headers: { Authorization: 'Bearer x', 'Content-Type': 'application/json' },
             notificationTitle: 'Ubicación en uso',
             notificationText: 'Texto',
-            channelName: 'Smayta Transporte',
+            channelName: 'SmaytaGo',
         });
     });
 

@@ -1,6 +1,6 @@
-# Smayta Transporte · app del conductor
+# SmaytaGo · app del conductor
 
-App para los transportistas de **Smayta Transporte**, el servicio de entregas
+App para los transportistas de **SmaytaGo**, el servicio de entregas
 de [Smayta](https://smayta.com) en España y Argelia. El conductor ve los
 viajes que le ofrecen cerca, los acepta, navega a la recogida y a la entrega,
 y confirma con firma y fotos.
@@ -14,7 +14,7 @@ está en [README.fleetbase.md](README.fleetbase.md).
 
 ## Qué cambia respecto a Navigator
 
-- Nombre, logo, colores e identificador de Smayta Transporte.
+- Nombre, logo, colores e identificador de SmaytaGo.
 - La conexión con el servidor de Fleetbase de Smayta ya viene puesta: el
   conductor no tiene que configurar nada.
 - Idiomas: español, francés y árabe (además del inglés).

@@ -1,5 +1,5 @@
 /**
- * Smayta Transporte: lo que el conductor necesita ver de un viaje de Smayta.
+ * SmaytaGo: lo que el conductor necesita ver de un viaje de Smayta.
  *
  * Smayta crea los viajes en Fleetbase con datos propios en `meta`
  * (packages/api/src/workflows/transporte/servicios.ts del repo de Smayta):

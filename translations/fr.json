@@ -1,7 +1,7 @@
 {
     "common": {
         "fleetbase": "Smayta",
-        "navigator": "Smayta Transporte",
+        "navigator": "SmaytaGo",
         "apiKey": "Clé API",
         "cancel": "Annuler",
         "new": "Nouveau",
@@ -80,7 +80,7 @@
     },
     "LocationPermissionScreen": {
         "enableLocationServices": "Utilisation de votre position",
-        "enableLocationPrompt": "Smayta Transporte utilise votre position précise pour que l'équipe de Smayta et les clients suivent la course en temps réel, même lorsque l'application est fermée ou en arrière-plan. Elle n'est collectée que lorsque vous êtes en ligne et est envoyée de manière sécurisée à Smayta.",
+        "enableLocationPrompt": "SmaytaGo utilise votre position précise pour que l'équipe de Smayta et les clients suivent la course en temps réel, même lorsque l'application est fermée ou en arrière-plan. Elle n'est collectée que lorsque vous êtes en ligne et est envoyée de manière sécurisée à Smayta.",
         "shareAndContinue": "Autoriser la localisation et continuer",
         "privacyPolicy": "Politique de confidentialité",
         "permissionNeededTitle": "Autorisation de localisation requise",
@@ -219,17 +219,17 @@
         "searchUnit": "Rechercher une unité"
     },
     "LocationContext": {
-        "allowFleetbaseNavigatorToAccessYour": "Autorisez Smayta Transporte à accéder à votre position",
-        "fleetbaseNavigatorCollectsPreciseLocationData": "Smayta Transporte utilise votre position précise pour que l'équipe de Smayta et les clients suivent la course en temps réel, même lorsque l'application est fermée ou en arrière-plan. Elle n'est collectée que lorsque vous êtes en ligne et est envoyée de manière sécurisée à Smayta.",
+        "allowFleetbaseNavigatorToAccessYour": "Autorisez SmaytaGo à accéder à votre position",
+        "fleetbaseNavigatorCollectsPreciseLocationData": "SmaytaGo utilise votre position précise pour que l'équipe de Smayta et les clients suivent la course en temps réel, même lorsque l'application est fermée ou en arrière-plan. Elle n'est collectée que lorsque vous êtes en ligne et est envoyée de manière sécurisée à Smayta.",
         "trackingNotificationTitle": "Position utilisée",
-        "trackingNotificationText": "Smayta Transporte partage votre position pendant que vous êtes connecté."
+        "trackingNotificationText": "SmaytaGo partage votre position pendant que vous êtes connecté."
     },
     "Useoauth": {
         "appleSignInIsNotSupported": "La connexion avec Apple n'est pas prise en charge sur cet appareil",
         "appleSignInFailedMissingToken": "Échec de la connexion avec Apple : jeton ou code d'autorisation manquant."
     },
     "DriverNavigator": {
-        "navigator": "Smayta Transporte",
+        "navigator": "SmaytaGo",
         "createANewFuelReport": "Nouveau plein",
         "createANewIssue": "Nouvel incident",
         "dashboardTab": "Accueil",
@@ -488,7 +488,7 @@
         },
         "account": {
             "signedInAs": "Connecté en tant que",
-            "driverTitle": "Chauffeur Smayta Transporte",
+            "driverTitle": "Chauffeur SmaytaGo",
             "driverNone": "Vous n’êtes pas encore inscrit comme chauffeur.",
             "driverPending": "Smayta examine votre inscription. Documents manquants : {{count}}.",
             "driverActive": "Vous êtes actif : vous recevez des trajets dans cette application.",
@@ -534,7 +534,7 @@
             "countryDZ": "Algérie",
             "vehicle": "Véhicule",
             "plate": "Immatriculation",
-            "acceptConditions": "J’accepte les conditions de collaboration de Smayta Transporte.",
+            "acceptConditions": "J’accepte les conditions de collaboration de SmaytaGo.",
             "readConditions": "Lire les conditions",
             "signupButton": "M’inscrire",
             "signedUp": "Inscription envoyée. Envoyez maintenant vos documents.",
