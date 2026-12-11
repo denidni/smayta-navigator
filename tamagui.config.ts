@@ -285,7 +285,7 @@ export const themes = {
     // SmaytaGo (APP_THEME=smayta)
     lightSmayta: createTheme({
         ...lightBase,
-        primary: colors.smayta[600],
+        primary: colors.smayta[500],
         primaryBorder: colors.smayta[700],
         primaryText: 'white',
     }),
