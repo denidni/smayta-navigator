@@ -5,6 +5,8 @@ import { check, request, PERMISSIONS, RESULTS } from 'react-native-permissions';
 import LocationPermissionScreen from '../src/screens/LocationPermissionScreen';
 
 const mockNavigation = { reset: jest.fn() };
+let mockPrivacyUrl = 'https://smayta.es/info/privacidad';
+jest.mock('../src/utils', () => ({ config: (key, fallback) => key === 'PRIVACY_URL' ? mockPrivacyUrl : fallback }));
 
 jest.mock('@react-navigation/native', () => ({
     useNavigation: () => mockNavigation,
@@ -37,21 +39,7 @@ jest.mock('../src/hooks/use-dimensions', () => () => ({ screenWidth: 400 }));
 jest.mock('../src/utils/location', () => ({ requestWebGeolocationPermission: jest.fn() }));
 jest.mock('../src/contexts/LanguageContext', () => ({
     useLanguage: () => ({
-        t: (key) =>
-            ({
-                'LocationPermissionScreen.enableLocationServices': 'Location Data Disclosure',
-                'LocationPermissionScreen.enableLocationPrompt':
-                    'Fleetbase Navigator collects precise location data to enable real-time driver tracking and order progress updates for your organization’s dispatchers and operations team, even when the app is closed or not in use. Location is collected while you are online and is sent securely to Fleetbase.',
-                'LocationPermissionScreen.shareAndContinue': 'Allow location and continue',
-                'LocationPermissionScreen.privacyPolicy': 'Privacy Policy',
-                'LocationPermissionScreen.permissionNeededTitle': 'Location Permission Needed',
-                'LocationPermissionScreen.enableInSettingsTitle': 'Enable Location in Settings',
-                'LocationPermissionScreen.permissionDeniedPrompt': 'Location access is required before you can sign in.',
-                'LocationPermissionScreen.locationBlockedPrompt': 'Location access has been blocked.',
-                'LocationPermissionScreen.goToSettings': 'Go to Settings',
-                'common.cancel': 'Cancel',
-                'common.tryAgain': 'Try Again',
-            })[key] ?? key,
+        t: (key) => key.split('.').reduce((value, part) => value?.[part], require('../translations/en.json')) ?? key,
     }),
 }));
 
@@ -86,6 +74,7 @@ const findButton = (root, label) => root.findAll((node) => typeof node.props.onP
 describe('LocationPermissionScreen', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        mockPrivacyUrl = 'https://smayta.es/info/privacidad';
         Object.defineProperty(require('react-native').Platform, 'OS', { configurable: true, value: 'android' });
         check.mockResolvedValue(RESULTS.DENIED);
         request.mockResolvedValue(RESULTS.DENIED);
@@ -124,7 +113,8 @@ describe('LocationPermissionScreen', () => {
         expect(mockNavigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Boot' }] });
     });
 
-    test('opens the public privacy policy directly from the disclosure', async () => {
+    test.each(['https://smayta.es/info/privacidad', 'https://smayta.dz/info/privacidad'])('opens the configured national privacy policy: %s', async (url) => {
+        mockPrivacyUrl = url;
         jest.spyOn(Linking, 'openURL').mockResolvedValue();
         let renderer;
         await ReactTestRenderer.act(async () => {
@@ -136,6 +126,6 @@ describe('LocationPermissionScreen', () => {
             await privacyButton.props.onPress();
         });
 
-        expect(Linking.openURL).toHaveBeenCalledWith('https://www.fleetbase.io/privacy-policy');
+        expect(Linking.openURL).toHaveBeenCalledWith(url);
     });
 });
