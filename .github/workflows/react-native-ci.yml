@@ -17,10 +17,7 @@ permissions:
     contents: read
 
 env:
-    FLEETBASE_KEY: ${{ secrets.FLEETBASE_KEY }}
-    GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
-    TRANSISTORSOFT_LICENSE_KEY_ANDROID: ${{ secrets.TRANSISTORSOFT_LICENSE_KEY }}
-    TRANSISTORSOFT_LICENSE_KEY_IOS: ${{ secrets.TRANSISTORSOFT_LICENSE_KEY }}
+    SMAYTA_PAIS_PREVIEW: es
 
 jobs:
     install_and_test:
@@ -59,17 +56,10 @@ jobs:
             - name: Install dependencies
               run: yarn install --immutable
 
-            - name: Create .env file
+            - name: Preparar perfil nacional sin credenciales
               run: |
-                  echo "APP_NAME=Navigator" > .env
-                  echo "APP_IDENTIFIER=io.fleetbase.navigator" >> .env
-                  echo "APP_LINK_PREFIX=flbnavigator" >> .env
-                  echo "FLEETBASE_KEY=${{ secrets.FLEETBASE_KEY }}" >> .env
-                  echo "GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}" >> .env
-                  echo "GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}" >> .env
-                  echo "GOOGLE_IOS_CLIENT_ID=${{ secrets.GOOGLE_IOS_CLIENT_ID }}" >> .env
-                  echo "TRANSISTORSOFT_LICENSE_KEY_ANDROID=$TRANSISTORSOFT_LICENSE_KEY_ANDROID" >> .env
-                  echo "TRANSISTORSOFT_LICENSE_KEY_IOS=$TRANSISTORSOFT_LICENSE_KEY_IOS" >> .env
+                  node scripts/configurar-pruebas.cjs "$SMAYTA_PAIS_PREVIEW"
+                  echo "ENVFILE=.env.pruebas-$SMAYTA_PAIS_PREVIEW" >> "$GITHUB_ENV"
 
             - name: Generate cache key
               id: cache-key
@@ -81,6 +71,11 @@ jobs:
     android_build:
         runs-on: ubuntu-latest
         needs: install_and_test
+        strategy:
+            matrix:
+                pais: [es, dz]
+        env:
+            SMAYTA_PAIS_PREVIEW: ${{ matrix.pais }}
         steps:
             - name: Checkout code
               uses: actions/checkout@v6
@@ -113,53 +108,10 @@ jobs:
             - name: Configure Node binary for Gradle
               run: echo "NODE_BINARY=$(command -v node)" >> $GITHUB_ENV
 
-            - name: Create .env file
+            - name: Preparar perfil nacional sin credenciales
               run: |
-                  echo "APP_NAME=Navigator" > .env
-                  echo "APP_IDENTIFIER=io.fleetbase.navigator" >> .env
-                  echo "APP_LINK_PREFIX=flbnavigator" >> .env
-                  echo "FLEETBASE_KEY=${{ secrets.FLEETBASE_KEY }}" >> .env
-                  echo "GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}" >> .env
-                  echo "GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}" >> .env
-                  echo "GOOGLE_IOS_CLIENT_ID=${{ secrets.GOOGLE_IOS_CLIENT_ID }}" >> .env
-                  echo "TRANSISTORSOFT_LICENSE_KEY_ANDROID=$TRANSISTORSOFT_LICENSE_KEY_ANDROID" >> .env
-                  echo "ANDROID_VERSION_CODE=1" >> .env
-                  echo "ANDROID_VERSION_NAME=ci" >> .env
-
-            - name: Generate google-services.json
-              env:
-                  GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-              run: |
-                  if printf '%s' "$GOOGLE_SERVICES_JSON" | jq -e '.client | length > 0' >/dev/null 2>&1; then
-                      printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-                  else
-                      echo "Using a non-production Firebase placeholder for the fork debug build."
-                      jq -n '{
-                          project_info: {
-                              project_number: "123456789012",
-                              project_id: "navigator-ci",
-                              storage_bucket: "navigator-ci.appspot.com"
-                          },
-                          client: [{
-                              client_info: {
-                                  mobilesdk_app_id: "1:123456789012:android:0123456789abcdef",
-                                  android_client_info: {
-                                      package_name: "io.fleetbase.navigator"
-                                  }
-                              },
-                              oauth_client: [],
-                              api_key: [{
-                                  current_key: "ci-placeholder-not-for-runtime-use"
-                              }],
-                              services: {
-                                  appinvite_service: {
-                                      other_platform_oauth_client: []
-                                  }
-                              }
-                          }],
-                          configuration_version: "1"
-                      }' > android/app/google-services.json
-                  fi
+                  node scripts/configurar-pruebas.cjs "$SMAYTA_PAIS_PREVIEW"
+                  echo "ENVFILE=.env.pruebas-$SMAYTA_PAIS_PREVIEW" >> "$GITHUB_ENV"
 
             # Use JDK 21 to match your local environment
             - name: Set up JDK 21
@@ -195,21 +147,26 @@ jobs:
             - name: Make Gradlew Executable
               run: cd android && chmod +x ./gradlew
 
-            - name: Build Android Debug APK
+            - name: Compilar Android de pruebas
               run: |
                   cd android
-                  ./gradlew assembleDebug --no-daemon --stacktrace
+                  ./gradlew assemblePreview --no-daemon --max-workers=2 --stacktrace -PreactNativeArchitectures=arm64-v8a
 
             - name: Upload Android APK
               uses: actions/upload-artifact@v6
               with:
-                  name: android-debug-apk
-                  path: android/app/build/outputs/apk/debug/app-debug.apk
+                  name: smaytago-android-${{ matrix.pais }}-pruebas
+                  path: android/app/build/outputs/apk/preview/app-preview.apk
                   retention-days: 30
 
     ios_build:
         runs-on: macos-latest
         needs: install_and_test
+        strategy:
+            matrix:
+                pais: [es, dz]
+        env:
+            SMAYTA_PAIS_PREVIEW: ${{ matrix.pais }}
         steps:
             - name: Checkout code
               uses: actions/checkout@v6
@@ -253,16 +210,10 @@ jobs:
             - name: Configure Node binary for native build
               run: echo "NODE_BINARY=$(command -v node)" >> $GITHUB_ENV
 
-            - name: Create .env file
+            - name: Preparar perfil nacional sin credenciales
               run: |
-                  echo "APP_NAME=Navigator" > .env
-                  echo "APP_IDENTIFIER=io.fleetbase.navigator" >> .env
-                  echo "APP_LINK_PREFIX=flbnavigator" >> .env
-                  echo "FLEETBASE_KEY=${{ secrets.FLEETBASE_KEY }}" >> .env
-                  echo "GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}" >> .env
-                  echo "GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}" >> .env
-                  echo "GOOGLE_IOS_CLIENT_ID=${{ secrets.GOOGLE_IOS_CLIENT_ID }}" >> .env
-                  echo "TRANSISTORSOFT_LICENSE_KEY_IOS=$TRANSISTORSOFT_LICENSE_KEY_IOS" >> .env
+                  node scripts/configurar-pruebas.cjs "$SMAYTA_PAIS_PREVIEW"
+                  echo "ENVFILE=.env.pruebas-$SMAYTA_PAIS_PREVIEW" >> "$GITHUB_ENV"
 
             - name: Cache CocoaPods
               uses: actions/cache@v5
@@ -310,12 +261,22 @@ jobs:
                     -sdk iphonesimulator \
                     -destination "$DESTINATION" \
                     -derivedDataPath build \
-                    -allowProvisioningUpdates \
+                    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
                     build
+
+            - name: Verificar identidad nacional del simulador
+              run: |
+                  APP="ios/build/Build/Products/Debug-iphonesimulator/NavigatorApp.app"
+                  EXPECTED_ID=$(node -p "require('./config/paises-pruebas.json')[process.env.SMAYTA_PAIS_PREVIEW].APP_IDENTIFIER")
+                  EXPECTED_SCHEME=$(node -p "require('./config/paises-pruebas.json')[process.env.SMAYTA_PAIS_PREVIEW].APP_LINK_PREFIX")
+                  EXPECTED_NAME=$(node -p "require('./config/paises-pruebas.json')[process.env.SMAYTA_PAIS_PREVIEW].APP_NAME")
+                  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "$EXPECTED_ID"
+                  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$APP/Info.plist")" = "$EXPECTED_SCHEME"
+                  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "$EXPECTED_NAME"
 
             - name: Upload iOS build artifacts
               uses: actions/upload-artifact@v6
               with:
-                  name: ios-debug-build
+                  name: smaytago-ios-${{ matrix.pais }}-simulador
                   path: ios/build/Build/Products/Debug-iphonesimulator/
                   retention-days: 30

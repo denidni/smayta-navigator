@@ -1,0 +1,24 @@
+{
+  "es": {
+    "APP_NAME": "SmaytaGo",
+    "APP_IDENTIFIER": "com.smayta.transporte",
+    "APP_LINK_PREFIX": "smaytatransporte",
+    "DEFAULT_COUNTRY": "ES",
+    "DEFAULT_LOCALE": "es",
+    "DEFAULT_COORDINATES": "39.986,-0.0513",
+    "SMAYTA_API_URL": "https://api.2-29-220-121.sslip.io",
+    "SMAYTA_WEB_URL": "https://tienda.2-29-220-121.sslip.io",
+    "PRIVACY_URL": "https://tienda.2-29-220-121.sslip.io/es/info/privacidad"
+  },
+  "dz": {
+    "APP_NAME": "SmaytaGo DZ",
+    "APP_IDENTIFIER": "com.smayta.transporte.dz",
+    "APP_LINK_PREFIX": "smaytatransporte-dz",
+    "DEFAULT_COUNTRY": "DZ",
+    "DEFAULT_LOCALE": "fr",
+    "DEFAULT_COORDINATES": "36.753,3.0588",
+    "SMAYTA_API_URL": "https://api.2-31-208-62.sslip.io",
+    "SMAYTA_WEB_URL": "https://tienda.2-31-208-62.sslip.io",
+    "PRIVACY_URL": "https://tienda.2-31-208-62.sslip.io/dz/info/donnees-personnelles"
+  }
+}

@@ -28,8 +28,9 @@ no lleva código de Smayta ni Smayta lleva código de Fleetbase.
 ## Configuración
 
 1. Copia `.env.example` a `.env`.
-2. Pon en `FLEETBASE_KEY` la clave pública «Navigator» de la consola de
-   Fleetbase (Desarrolladores → Claves de API). El `.env` no se sube a Git.
+2. Verifica con el administrador de Fleetbase las credenciales y permisos
+   necesarios para el alta del conductor. No incluyas una clave secreta de
+   servidor en la app ni en sus artefactos. El `.env` no se sube a Git.
 3. Para el mapa, `GOOGLE_MAPS_API_KEY`.
 
 Antes de publicar, cambia `FLEETBASE_HOST` y `SOCKETCLUSTER_HOST` al servidor
@@ -72,3 +73,22 @@ Store, una de Apple.
 GNU Affero General Public License v3.0 o posterior ([LICENSE.md](LICENSE.md)).
 Copyright © Fleetbase Pte Ltd por Navigator; los cambios de Smayta, con la
 misma licencia.
+
+## Perfiles nacionales de pruebas
+
+`node scripts/configurar-pruebas.cjs es` (o `dz`) genera `.env.pruebas-es` o `.env.pruebas-dz` y un Firebase ficticio. No lee credenciales ni sobrescribe una configuración Firebase ajena. Compila en un checkout de pruebas separado:
+
+```bash
+ENVFILE=.env.pruebas-es ./android/gradlew --project-dir android assemblePreview
+```
+
+Android añade `.pruebas` al identificador; la variante lleva JavaScript incluido y firma local de depuración. No es una versión para las tiendas. iOS toma el identificador nacional desde el perfil; CI solo prepara simuladores sin firma.
+
+| País | Identificador base | Esquema de retorno |
+| --- | --- | --- |
+| España | com.smayta.transporte | smaytatransporte |
+| Argelia | com.smayta.transporte.dz | smaytatransporte-dz |
+
+Estos perfiles usan los servidores de pruebas y dejan vacía la clave Fleetbase; mapas y Firebase son ficticios. Compilar no demuestra acceso del conductor, entregas, GPS, notificaciones ni pagos. Estas funciones necesitan su ensayo con dispositivos y una configuración de servicio aprobada. El cliente rechaza una API Smayta del otro país o un identificador incoherente.
+
+La marca mantiene la S existente y usa `#C0571A`. Los SVG en `assets/brand` son las fuentes; `node scripts/exportar-marca.cjs` exporta los PNG de Android, iOS y las fichas. Conserva los iconos monocromos de notificación.

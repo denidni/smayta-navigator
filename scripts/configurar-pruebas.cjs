@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// Configuración local de pruebas: nunca lee .env ni copia claves de servicio o de firma.
+const fs = require('fs');
+const path = require('path');
+const profiles = require('../config/paises-pruebas.json');
+const root = path.resolve(__dirname, '..');
+const marker = '# SmaytaGo: pruebas locales sin credenciales';
+
+function configuration(country) {
+    if (!Object.hasOwn(profiles, country)) throw Error('País obligatorio: es o dz');
+    const p = profiles[country];
+    return {
+        ...p, APP_THEME: 'smayta', SMAYTA_ENTORNO: 'pruebas',
+        FLEETBASE_HOST: 'https://api-transporte.178-104-19-215.sslip.io',
+        FLEETBASE_KEY: '', SOCKETCLUSTER_HOST: 'socket-transporte.178-104-19-215.sslip.io',
+        SOCKETCLUSTER_PORT: '443', SOCKETCLUSTER_SECURE: 'true',
+        GOOGLE_MAPS_API_KEY: 'preview-placeholder-not-for-runtime-use',
+        GOOGLE_CLIENT_ID: '', GOOGLE_IOS_CLIENT_ID: '',
+        ANDROID_VERSION_CODE: '1', ANDROID_VERSION_NAME: '2.0.12-preview-' + country,
+    };
+}
+function prepare(country, directory = root) {
+    const env = configuration(country);
+    const file = path.join(directory, '.env.pruebas-' + country);
+    const google = path.join(directory, 'android/app/google-services.json');
+    if (fs.existsSync(file) && !fs.readFileSync(file, 'utf8').startsWith(marker)) throw Error('Existe un perfil ajeno: usa un sandbox nuevo');
+    if (fs.existsSync(google) && JSON.parse(fs.readFileSync(google, 'utf8')).project_info?.project_id !== 'smaytago-pruebas') throw Error('Existe configuración Firebase ajena: usa un sandbox nuevo');
+    fs.mkdirSync(path.dirname(google), {recursive: true});
+    fs.writeFileSync(file, marker + '\n' + Object.entries(env).map(([k,v]) => k + '=' + v).join('\n') + '\n');
+    fs.writeFileSync(google, JSON.stringify({
+        project_info: {project_number: '123456789012', project_id: 'smaytago-pruebas', storage_bucket: 'smaytago-pruebas.invalid'},
+        client: [{client_info: {mobilesdk_app_id: '1:123456789012:android:0123456789abcdef', android_client_info: {package_name: env.APP_IDENTIFIER + '.pruebas'}}, oauth_client: [], api_key: [{current_key: 'preview-placeholder-not-for-runtime-use'}], services: {appinvite_service: {other_platform_oauth_client: []}}}], configuration_version: '1',
+    }, null, 2) + '\n');
+    return path.basename(file);
+}
+module.exports = {configuration, prepare};
+if (require.main === module) {
+    try { console.log(prepare(process.argv[2])); }
+    catch (e) { console.error(e.message); process.exitCode = 1; }
+}
