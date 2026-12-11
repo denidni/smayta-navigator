@@ -264,6 +264,16 @@ jobs:
                     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
                     build
 
+            - name: Verificar identidad nacional del simulador
+              run: |
+                  APP="ios/build/Build/Products/Debug-iphonesimulator/NavigatorApp.app"
+                  EXPECTED_ID=$(node -p "require('./config/paises-pruebas.json')[process.env.SMAYTA_PAIS_PREVIEW].APP_IDENTIFIER")
+                  EXPECTED_SCHEME=$(node -p "require('./config/paises-pruebas.json')[process.env.SMAYTA_PAIS_PREVIEW].APP_LINK_PREFIX")
+                  EXPECTED_NAME=$(node -p "require('./config/paises-pruebas.json')[process.env.SMAYTA_PAIS_PREVIEW].APP_NAME")
+                  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "$EXPECTED_ID"
+                  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$APP/Info.plist")" = "$EXPECTED_SCHEME"
+                  test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "$EXPECTED_NAME"
+
             - name: Upload iOS build artifacts
               uses: actions/upload-artifact@v6
               with:
