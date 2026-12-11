@@ -1,0 +1,32 @@
+[
+  {
+    "source": "assets/brand/app-icon.svg",
+    "target": "assets/app-icon.png",
+    "white": true
+  },
+  {
+    "source": "assets/brand/splash-screen.svg",
+    "target": "assets/splash-screen.png",
+    "white": false
+  },
+  {
+    "source": "assets/brand/navigator-icon-transparent.svg",
+    "target": "assets/navigator-icon-transparent.png",
+    "white": false
+  },
+  {
+    "source": "assets/brand/play-store-app-icon.svg",
+    "target": "assets/play-store-app-icon.png",
+    "white": true
+  },
+  {
+    "source": "assets/brand/icon.svg",
+    "target": "assets/icon.png",
+    "white": true
+  },
+  {
+    "source": "assets/brand/play-store-feature-image.svg",
+    "target": "assets/play-store-feature-image.png",
+    "white": true
+  }
+]

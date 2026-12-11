@@ -91,8 +91,10 @@ async function generateIcons() {
         }
     }
 
+    if (!process.argv.includes("--skip-notification-icons")) {
     for (const notificationIcon of notificationIcons) {
         writes.push(writeNotificationIcon(input, path.join(androidSrcRoot, notificationIcon)));
+    }
     }
 
     await Promise.all(writes);

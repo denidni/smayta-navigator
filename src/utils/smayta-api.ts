@@ -16,6 +16,7 @@
  * El token de la sesión se guarda en el móvil y no sale de él.
  */
 import { config } from './index';
+import { apiForCountry } from './smayta-country';
 import { getString, setString, remove } from './storage';
 import { getLocale } from './localize';
 
@@ -31,7 +32,7 @@ export class SmaytaApiError extends Error {
     }
 }
 
-export const smaytaApiUrl = () => String(config('SMAYTA_API_URL', 'https://api.2-29-220-121.sslip.io')).replace(/\/+$/, '');
+export const smaytaApiUrl = () => apiForCountry(config);
 export const smaytaWebUrl = () => String(config('SMAYTA_WEB_URL', 'https://tienda.2-29-220-121.sslip.io')).replace(/\/+$/, '');
 const publishableKey = () => String(config('SMAYTA_PUBLISHABLE_KEY', ''));
 

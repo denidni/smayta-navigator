@@ -147,6 +147,13 @@ android {
         }
     }
     buildTypes {
+        // Paquete local independiente; conserva la firma obligatoria de release.
+        preview {
+            initWith release
+            signingConfig signingConfigs.debug
+            applicationIdSuffix ".pruebas"
+            matchingFallbacks = ["release"]
+        }
         debug {
             signingConfig signingConfigs.debug
         }
