@@ -151,6 +151,8 @@ El acceso del conductor se tramita mediante teléfono y código en la API Smayta
 
 La compilación Android e iOS rechaza variables no vacías de credenciales Fleetbase y secretos de servidor. La API debe habilitar expresamente SMAYTAGO_LOGIN_APP tras validar el piloto; está apagado por defecto. Un país sin servicio muestra el acceso como indisponible y conserva la ayuda y el alta.
 
-Comprobado en esta adaptación: 48 pruebas Jest en 15 suites; arranque sin proveedores del conductor hasta recibir sesión personal nacional, aislamiento de país, respuesta 401 tardía y guard de entorno. Android 466cc4a compilado e instalado en Samsung SM-F936B (Android 16): arranque sin error del SDK, España conservada y ayuda/alta visibles; acceso del servidor todavía deshabilitado. Sin comprobar: SMS real, sesión real de conductor, alta completa, entrega, GPS y notificaciones. iOS no se ha compilado en Windows.
+Comprobado en esta adaptación: 50 pruebas Jest en 16 suites; arranque sin proveedores del conductor hasta recibir sesión personal nacional, aislamiento de país, respuesta 401 tardía y guard de entorno. Android 466cc4a compilado e instalado en Samsung SM-F936B (Android 16): arranque sin error del SDK, España conservada y ayuda/alta visibles; acceso del servidor todavía deshabilitado. Sin comprobar: SMS real, sesión real de conductor, alta completa, entrega, GPS y notificaciones. iOS no se ha compilado en Windows.
 
 Revisión coordinada: la app usa el mismo formato de sesión personal que la API nacional; se rechazan guiones y guiones bajos en la parte secreta del token antes de construir el SDK. Comprobado con una prueba de contrato y la batería completa Jest.
+
+El alta conserva el país elegido en la app y lo muestra como dato de solo lectura. Dos pruebas de componente verifican el envío ES/DZ, el ejemplo de teléfono y la ausencia de otro selector de mercado; el país emisor del documento de identidad permanece independiente.
