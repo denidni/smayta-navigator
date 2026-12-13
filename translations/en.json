@@ -501,7 +501,7 @@
             "signOut": "Sign out of Smayta account",
             "loginTitle": "Sign in with your Smayta account",
             "registerTitle": "Create your Smayta account",
-            "sameAccount": "It is the same account as on smayta.es: use it to sign up, see your balance and shop on Smayta.",
+            "sameAccount": "It is the same Smayta account for your selected country: use it to sign up, see your balance and shop on Smayta.",
             "firstName": "First name",
             "lastName": "Last name",
             "phone": "Phone",
@@ -591,7 +591,7 @@
             "upload": "Upload photo",
             "uploadAgain": "Upload another",
             "askExpiry": "When does it expire: {{document}}?",
-            "pdfHint": "If your document is a PDF (like the census certificate), upload it at smayta.es → My account → Driver."
+            "pdfHint": "If your document is a PDF, upload it from the Smayta website for your selected country → My account → Driver."
         },
         "identity": {
             "title": "Verify your identity",
