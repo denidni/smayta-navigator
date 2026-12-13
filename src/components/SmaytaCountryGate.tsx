@@ -45,15 +45,19 @@ export function SmaytaCountryGate({children}:{children:ReactNode}) {
  };
  const open=(path:string)=>{
   if(!country)return;const p=profile(country),testing=p.SMAYTA_ENTORNO==='pruebas';
-  if(validEndpoint(country,p.SMAYTA_WEB_URL,'web',testing))void Linking.openURL(p.SMAYTA_WEB_URL.replace(/\/+$/,'')+'/'+locale+path);
+  const web=p['SMAYTA_WEB_URL_'+locale.toUpperCase()]||p.SMAYTA_WEB_URL;
+  if(validEndpoint(country,web,'web',testing))void Linking.openURL(web.replace(/\/+$/,'')+'/'+country+path);
  };
+ const webLanguage=country?(profile(country)['SMAYTA_WEB_URL_'+locale.toUpperCase()]?locale:profile(country).SMAYTA_WEB_LANGUAGE):locale;
+ const names:Record<string,string>={es:'Español',en:'English',fr:'Français',ar:'العربية'};
+ const helpSuffix=webLanguage===locale?'':' ('+(names[webLanguage]||webLanguage)+')';
  return <View style={[styles.page,{direction:locale==='ar'?'rtl':'ltr'}]}>
   <Text style={styles.brand}>SmaytaGo</Text><Text style={styles.title}>{text.title}</Text><Text style={styles.text}>{text.text}</Text>
   {(['es','dz'] as const).map(code=><Pressable key={code} accessibilityRole="radio" aria-checked={country===code} accessibilityState={{checked:country===code}} onPress={()=>setCountry(code)} style={[styles.option,country===code&&styles.selected]}><Text style={styles.optionText}>{text[code]}</Text></Pressable>)}
   {country&&!profileAvailable(profile(country))&&<Text style={styles.text}>{text.unavailable}</Text>}
   {error&&<Text accessibilityRole="alert" style={styles.text}>{text.error}</Text>}
   <Pressable accessibilityRole="button" disabled={!country||!profileAvailable(profile(country))||busy} style={[styles.button,(!country||!profileAvailable(profile(country)))&&{opacity:0.5}]} onPress={()=>void confirm()}>{busy?<ActivityIndicator color="white"/>:<Text style={styles.buttonText}>{text.go}</Text>}</Pressable>
-  {country&&validEndpoint(country,profile(country).SMAYTA_WEB_URL,'web',profile(country).SMAYTA_ENTORNO==='pruebas')&&<View style={styles.links}><Pressable accessibilityRole="link" style={styles.helpLink} onPress={()=>open('/ayuda')}><Text>{text.help}</Text></Pressable><Pressable accessibilityRole="link" style={styles.helpLink} onPress={()=>open('/ayuda/viajes/app-del-conductor')}><Text>{text.training}</Text></Pressable></View>}
+  {country&&validEndpoint(country,profile(country).SMAYTA_WEB_URL,'web',profile(country).SMAYTA_ENTORNO==='pruebas')&&<View style={styles.links}><Pressable accessibilityRole="link" style={styles.helpLink} onPress={()=>open('/ayuda')}><Text>{text.help}{helpSuffix}</Text></Pressable><Pressable accessibilityRole="link" style={styles.helpLink} onPress={()=>open('/ayuda/viajes/app-del-conductor')}><Text>{text.training}{helpSuffix}</Text></Pressable></View>}
  </View>;
 }
 const styles=StyleSheet.create({page:{flex:1,justifyContent:'center',padding:28,gap:16,backgroundColor:'#fff'},brand:{fontSize:32,fontWeight:'700',color:'#C0571A'},title:{fontSize:24,fontWeight:'700',color:'#111'},text:{fontSize:16,color:'#525252'},option:{borderWidth:1,borderColor:'#ddd',padding:18,borderRadius:12},selected:{borderWidth:2,borderColor:'#C0571A'},optionText:{fontSize:18,color:'#111'},button:{minHeight:48,backgroundColor:'#C0571A',borderRadius:24,justifyContent:'center',alignItems:'center'},buttonText:{color:'#fff',fontWeight:'600',fontSize:16},links:{flexDirection:'row',justifyContent:'space-around'},helpLink:{minHeight:44,justifyContent:'center'}});

@@ -1,13 +1,13 @@
 // Configuración nacional de la app común. Ningún destino se toma del otro país.
-const NETWORK_KEYS = ['FLEETBASE_HOST','FLEETBASE_KEY','SOCKETCLUSTER_HOST','SOCKETCLUSTER_PORT','SOCKETCLUSTER_SECURE','SOCKETCLUSTER_PATH','SMAYTA_API_URL','SMAYTA_PUBLISHABLE_KEY','SMAYTA_WEB_URL','TERMS_URL','PRIVACY_URL'];
-const COUNTRY_KEYS = [...NETWORK_KEYS,'DEFAULT_COUNTRY','DEFAULT_LOCALE','DEFAULT_COORDINATES'];
+const NETWORK_KEYS = ['FLEETBASE_HOST','FLEETBASE_KEY','SOCKETCLUSTER_HOST','SOCKETCLUSTER_PORT','SOCKETCLUSTER_SECURE','SOCKETCLUSTER_PATH','SMAYTA_API_URL','SMAYTA_PUBLISHABLE_KEY','SMAYTA_WEB_URL','SMAYTA_WEB_URL_ES','SMAYTA_WEB_URL_EN','SMAYTA_WEB_URL_FR','SMAYTA_WEB_URL_AR','TERMS_URL','PRIVACY_URL'];
+const COUNTRY_KEYS = [...NETWORK_KEYS,'DEFAULT_COUNTRY','DEFAULT_LOCALE','DEFAULT_COORDINATES','SMAYTA_WEB_LANGUAGE'];
 const HOSTS = {
- es: {api:['api.smayta.es'],web:['smayta.es','www.smayta.es'],fleetbase:['api-transporte.smayta.es'],socket:['socket-transporte.smayta.es']},
- dz: {api:['api.smayta.dz'],web:['smayta.dz','www.smayta.dz'],fleetbase:['api-transporte.smayta.dz'],socket:['socket-transporte.smayta.dz']},
+ es: {api:['api.smayta.es'],web:['smayta.es','www.smayta.es','es.smayta.es','en.smayta.es','fr.smayta.es','ar.smayta.es'],fleetbase:['api-transporte.smayta.es'],socket:['socket-transporte.smayta.es']},
+ dz: {api:['api.smayta.dz'],web:['smayta.dz','www.smayta.dz','es.smayta.dz','en.smayta.dz','fr.smayta.dz','ar.smayta.dz'],fleetbase:['api-transporte.smayta.dz'],socket:['socket-transporte.smayta.dz']},
 };
 const TEST_HOSTS = {
- es: {api:['api.2-29-220-121.sslip.io'],web:['tienda.2-29-220-121.sslip.io'],fleetbase:['api-transporte.178-104-19-215.sslip.io','api-transporte.2-29-220-121.sslip.io'],socket:['socket-transporte.178-104-19-215.sslip.io','socket-transporte.2-29-220-121.sslip.io']},
- dz: {api:['api.2-31-208-62.sslip.io'],web:['tienda.2-31-208-62.sslip.io'],fleetbase:[],socket:[]},
+ es: {api:['api.2-29-220-121.sslip.io'],web:['tienda.2-29-220-121.sslip.io','es.2-29-220-121.sslip.io','en.2-29-220-121.sslip.io','fr.2-29-220-121.sslip.io','ar.2-29-220-121.sslip.io'],fleetbase:['api-transporte.178-104-19-215.sslip.io','api-transporte.2-29-220-121.sslip.io'],socket:['socket-transporte.178-104-19-215.sslip.io','socket-transporte.2-29-220-121.sslip.io']},
+ dz: {api:['api.2-31-208-62.sslip.io'],web:['tienda.2-31-208-62.sslip.io','es.2-31-208-62.sslip.io','en.2-31-208-62.sslip.io','fr.2-31-208-62.sslip.io','ar.2-31-208-62.sslip.io'],fleetbase:[],socket:[]},
 };
 const isCountry = value => value === 'es' || value === 'dz';
 const suggestCountry = value => isCountry(String(value).toLowerCase()) ? String(value).toLowerCase() : null;
@@ -26,14 +26,15 @@ function profileForCountry(env,country) {
  const read = key => env[prefix+key] ?? (legacy ? env[key] : undefined) ?? '';
  const profile = Object.fromEntries(NETWORK_KEYS.map(key=>[key,String(read(key))]));
  profile.DEFAULT_COUNTRY=country.toUpperCase();
+ profile.SMAYTA_WEB_LANGUAGE=read('SMAYTA_WEB_LANGUAGE')||(country==='dz'?'fr':'es');
  profile.DEFAULT_LOCALE=selection.current()===country&&selection.language()||read('DEFAULT_LOCALE')||(country==='dz'?'fr':'es');
  profile.DEFAULT_COORDINATES=read('DEFAULT_COORDINATES')||(country==='dz'?'36.753,3.0588':'39.986,-0.0513');
  profile.APP_IDENTIFIER=String(env.APP_IDENTIFIER||'');
  profile.APP_LINK_PREFIX=String(env.APP_LINK_PREFIX||'');
  profile.SMAYTA_ENTORNO=String(env.SMAYTA_ENTORNO||'produccion');
  profile.SOCKETCLUSTER_PORT ||= '443'; profile.SOCKETCLUSTER_SECURE ||= 'true'; profile.SOCKETCLUSTER_PATH ||= '/socketcluster/';
- profile.TERMS_URL ||= profile.SMAYTA_WEB_URL+'/'+profile.DEFAULT_LOCALE+'/info/condiciones';
- profile.PRIVACY_URL ||= profile.SMAYTA_WEB_URL+'/'+profile.DEFAULT_LOCALE+(country==='dz'?'/info/donnees-personnelles':'/info/privacidad');
+ profile.TERMS_URL ||= profile.SMAYTA_WEB_URL+'/'+country+'/info/condiciones';
+ profile.PRIVACY_URL ||= profile.SMAYTA_WEB_URL+'/'+country+(country==='dz'?'/info/donnees-personnelles':'/info/privacidad');
  return profile;
 }
 function validEndpoint(country,value,kind,testing) {

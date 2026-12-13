@@ -13,7 +13,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import useAppTheme from '../hooks/use-app-theme';
 import DeviceInfo from 'react-native-device-info';
 import storage from '../utils/storage';
-import { nationalHelpUrl } from '../utils/national-help';
+import { nationalHelpPage, nationalHelpUrl } from '../utils/national-help';
 
 import { translate } from '../utils/localize';
 import { getSmaytaToken, smayta } from '../utils/smayta-api';
@@ -315,9 +315,12 @@ const DriverAccountScreen = () => {
         const url=nationalHelpUrl(language?.code,path);
         if(url)await Linking.openURL(url);
     };
+    const helpLanguage=nationalHelpPage(language?.code)?.language;
+    const helpNames:Record<string,string>={es:'Español',en:'English',fr:'Français',ar:'العربية'};
+    const helpSuffix=helpLanguage&&helpLanguage!==language?.code?' ('+(helpNames[helpLanguage]||helpLanguage)+')':'';
     accountMenu.push(
-        {title:t('AccountScreen.nationalHelp'),rightComponent:null,onPress:()=>void openNationalHelp('/ayuda')},
-        {title:t('AccountScreen.nationalTraining'),rightComponent:null,onPress:()=>void openNationalHelp('/ayuda/viajes/app-del-conductor')}
+        {title:t('AccountScreen.nationalHelp')+helpSuffix,rightComponent:null,onPress:()=>void openNationalHelp('/ayuda')},
+        {title:t('AccountScreen.nationalTraining')+helpSuffix,rightComponent:null,onPress:()=>void openNationalHelp('/ayuda/viajes/app-del-conductor')}
     );
 
     // Data Protection menu items

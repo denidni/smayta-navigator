@@ -64,7 +64,7 @@ posiciones del SDK antes de configurar. Si cambia el destino y hay posiciones,
 rechaza el cambio sin borrarlas. Falta validar este comportamiento en un iPhone
 real; no se acredita un ensayo nativo iOS por pasar una prueba JavaScript.
 
-Comprobado: 34 pruebas Jest (selector, fallo y reintento de país, configuración,
+Comprobado: 35 pruebas Jest (selector, fallo y reintento de país, configuración,
 API, OAuth, permisos y protección iOS con SDK simulado). Prueba JVM real de
 LocationRouting: migración, aislamiento ES/DZ y de conductores, credenciales,
 confirmación sin perder nuevas posiciones, persistencia y límite de 100.
@@ -139,3 +139,8 @@ io.fleetbase.navigator.location.LocationRoutingTestKt con kotlin-stdlib en
 el classpath. En esta revisión se ejecutó con Kotlin 2.0.21 y JDK 21. Comprueba
 migración, aislamiento ES/DZ y de conductores, captura de credenciales,
 confirmación sin perder nuevas posiciones, persistencia y límite de cola.
+
+### Idioma de las páginas web
+
+El prefijo de ruta web es el país (es/dz), no el idioma. Las variables nacionales SMAYTA_WEB_URL_ES/EN/FR/AR permiten indicar únicamente webs de idiomas ya desplegadas en ese país. Si no existe esa composición, se abre la web nacional predeterminada y el botón indica su idioma; no se inventa una web de otro país. El despliegue de todas las composiciones sigue pendiente de su aceptación L09.
+
