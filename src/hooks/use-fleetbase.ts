@@ -1,56 +1,29 @@
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
 import Fleetbase from '@fleetbase/sdk';
 import { useConfig } from '../contexts/ConfigContext';
-import useStorage from './use-storage';
+import useStorage, { storage, remove } from './use-storage';
+import { DRIVER_ISSUER_KEY, driverIssuer, isDriverSessionToken } from '../utils/driver-session';
+import { createDriverClient } from '../utils/driver-client';
+import { config } from '../utils';
+import { translate } from '../utils/localize';
 
-const useFleetbase = () => {
-    const { resolveConnectionConfig } = useConfig();
-    const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_KEY');
-    const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
-
-    const [error, setError] = useState<Error | null>(null);
-    const [authToken] = useStorage('_driver_token');
-    const [fleetbase, setFleetbase] = useState<Fleetbase | null>(new Fleetbase(authToken ?? FLEETBASE_KEY, { host: FLEETBASE_HOST }));
-
-    const hasFleetbaseConfig = useCallback(() => {
-        const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_KEY');
-        const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
-
-        return typeof FLEETBASE_KEY === 'string' && typeof FLEETBASE_HOST === 'string';
-    }, [resolveConnectionConfig]);
-
-    useEffect(() => {
-        const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
-        const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_KEY');
-
-        try {
-            // If authToken is present, initialize a new Fleetbase instance with it,
-            // otherwise fall back to the default configuration.
-            const fleetbase = authToken ? new Fleetbase(authToken, { host: FLEETBASE_HOST }) : new Fleetbase(FLEETBASE_KEY, { host: FLEETBASE_HOST });
-            setFleetbase(fleetbase);
-        } catch (initializationError) {
-            setError(initializationError as Error);
-        }
-    }, [authToken, resolveConnectionConfig]);
-
-    // Memoize the adapter so that its reference only changes when the fleetbase instance updates.
-    const adapter = useMemo(() => {
-        if (!fleetbase) return null;
-        return fleetbase.getAdapter();
-    }, [fleetbase, authToken]);
-
-    // Memoize the returned object to prevent unnecessary re-renders.
-    const api = useMemo(
-        () => ({
-            fleetbase,
-            adapter,
-            error,
-            hasFleetbaseConfig,
-        }),
-        [fleetbase, adapter, error, authToken, hasFleetbaseConfig]
-    );
-
-    return api;
+const useFleetbase=()=>{
+    const {resolveConnectionConfig}=useConfig();
+    const [authToken]=useStorage<string>('_driver_token');
+    const host=resolveConnectionConfig('FLEETBASE_HOST');
+    const result=useMemo(()=>{
+        if(!isDriverSessionToken(authToken)||!driverIssuer(config))return {fleetbase:null,error:null};
+        try{
+            const fleetbase=createDriverClient(authToken,host,Fleetbase,{
+                currentToken:()=>storage.getString('_driver_token'),
+                onUnauthorized:()=>{remove('_driver_token');remove('driver');remove('organizations');remove(DRIVER_ISSUER_KEY);},
+                message:()=>translate('GoAccess.requestFailed'),
+            });
+            return {fleetbase,error:null};
+        }catch{return {fleetbase:null,error:new Error('SMAYTAGO_SESSION_REQUIRED')};}
+    },[authToken,host]);
+    const adapter=useMemo(()=>result.fleetbase?.getAdapter()??null,[result.fleetbase]);
+    const hasFleetbaseConfig=useCallback(()=>Boolean(result.fleetbase),[result.fleetbase]);
+    return useMemo(()=>({...result,adapter,hasFleetbaseConfig}),[result,adapter,hasFleetbaseConfig]);
 };
-
 export default useFleetbase;

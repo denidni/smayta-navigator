@@ -250,7 +250,7 @@ const PrivacyNotice = ({ version, onAccepted, onSignOut }: { version: string; on
                         {translate('Smayta.account.privacyLaw')}
                     </Text>
                 </XStack>
-                <BigButton title={translate('Smayta.account.privacyContinue')} onPress={aceptar} loading={busy} disabled={!marcada} />
+                <BigButton tone='primary' title={translate('Smayta.account.privacyContinue')} onPress={aceptar} loading={busy} disabled={!marcada} />
                 <Button bg='transparent' onPress={onSignOut}>
                     <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
                 </Button>
@@ -270,7 +270,8 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
     const [busy, setBusy] = useState(false);
     const isRegister = mode === 'register';
     // Argelia (ley 18-07): la casilla de la política de datos es obligatoria para crear la cuenta.
-    const privacyRequired = smaytaWebCountry() === 'dz';
+    const country = smaytaWebCountry();
+    const privacyRequired = country === 'dz';
     const ready =
         /\S+@\S+\.\S+/.test(email.trim()) && password.length >= (isRegister ? 8 : 1) && (!isRegister || (firstName.trim() && lastName.trim() && /^\+?[0-9 ]{6,20}$/.test(phone.trim()) && (privacy || !privacyRequired)));
 
@@ -310,7 +311,7 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
                             onChangeText={setPhone}
                             keyboardType='phone-pad'
                             autoComplete='tel'
-                            placeholder='+34 600 000 000'
+                            placeholder={country === 'dz' ? '+213 600 000 000' : '+34 600 000 000'}
                         />
                     </>
                 )}
@@ -339,7 +340,7 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
                         </Text>
                     </XStack>
                 )}
-                <BigButton title={translate(isRegister ? 'Smayta.account.register' : 'Smayta.account.login')} onPress={submit} loading={busy} disabled={!ready} />
+                <BigButton tone='primary' title={translate(isRegister ? 'Smayta.account.register' : 'Smayta.account.login')} onPress={submit} loading={busy} disabled={!ready} />
                 <Button bg='transparent' onPress={() => setMode(isRegister ? 'login' : 'register')}>
                     <Button.Text color='$textPrimary' textDecorationLine='underline'>
                         {translate(isRegister ? 'Smayta.account.haveAccount' : 'Smayta.account.noAccount')}

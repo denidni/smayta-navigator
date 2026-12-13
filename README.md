@@ -147,4 +147,12 @@ El prefijo de ruta web es el país (es/dz), no el idioma. Las variables nacional
 
 ### Clave pública de Navigator
 
-La prueba física detectó que el SDK rechazaba una clave pública vacía al montar sus clientes. El selector ahora considera el perfil indisponible antes de cargar el SDK si falta esa clave o si lleva el marcador de secreto rechazado por el SDK. El preparador sin credenciales deja las claves vacías deliberadamente: permite revisar el selector y los enlaces, pero no acredita un acceso funcional a Fleetbase. Para el piloto hace falta una clave de cliente existente y aprobada, con sus permisos comprobados; no se reutiliza la clave privada del servidor.
+El acceso del conductor se tramita mediante teléfono y código en la API Smayta del país elegido. La app solo recibe la sesión personal de un conductor activo y vinculado; no necesita una clave de organización de Fleetbase. El SDK y los proveedores de conductor se montan después de validar esa sesión y su instalación. El alta, la cuenta, los documentos y el saldo Smayta siguen disponibles antes de entrar como conductor.
+
+La compilación Android e iOS rechaza variables no vacías de credenciales Fleetbase y secretos de servidor. La API debe habilitar expresamente SMAYTAGO_LOGIN_APP tras validar el piloto; está apagado por defecto. Un país sin servicio muestra el acceso como indisponible y conserva la ayuda y el alta.
+
+Comprobado en esta adaptación: 50 pruebas Jest en 16 suites; arranque sin proveedores del conductor hasta recibir sesión personal nacional, aislamiento de país, respuesta 401 tardía y guard de entorno. Android 466cc4a compilado e instalado en Samsung SM-F936B (Android 16): arranque sin error del SDK, España conservada y ayuda/alta visibles; acceso del servidor todavía deshabilitado. Sin comprobar: SMS real, sesión real de conductor, alta completa, entrega, GPS y notificaciones. iOS no se ha compilado en Windows.
+
+Revisión coordinada: la app usa el mismo formato de sesión personal que la API nacional; se rechazan guiones y guiones bajos en la parte secreta del token antes de construir el SDK. Comprobado con una prueba de contrato y la batería completa Jest.
+
+El alta conserva el país elegido en la app y lo muestra como dato de solo lectura. Dos pruebas de componente verifican el envío ES/DZ, el ejemplo de teléfono y la ausencia de otro selector de mercado; el país emisor del documento de identidad permanece independiente.

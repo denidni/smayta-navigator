@@ -76,7 +76,7 @@ export const BigButton = ({
     onPress: () => void;
     loading?: boolean;
     disabled?: boolean;
-    tone?: 'success' | 'info' | 'error';
+    tone?: 'primary' | 'success' | 'info' | 'error';
 }) => {
     const theme = useTheme();
     return (

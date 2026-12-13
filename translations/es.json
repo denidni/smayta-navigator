@@ -501,7 +501,7 @@
             "signOut": "Salir de la cuenta Smayta",
             "loginTitle": "Entra con tu cuenta Smayta",
             "registerTitle": "Crea tu cuenta Smayta",
-            "sameAccount": "Es la misma cuenta que en smayta.es: con ella te das de alta, ves tu saldo y compras en Smayta.",
+            "sameAccount": "Es la misma cuenta de Smayta del país elegido: con ella te das de alta, ves tu saldo y compras en Smayta.",
             "firstName": "Nombre",
             "lastName": "Apellidos",
             "phone": "Teléfono",
@@ -591,7 +591,7 @@
             "upload": "Subir foto",
             "uploadAgain": "Subir otra",
             "askExpiry": "¿Cuándo caduca: {{document}}?",
-            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista."
+            "pdfHint": "Si tu documento es un PDF, súbelo desde la web de Smayta del país elegido → Mi cuenta → Transportista."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -718,5 +718,15 @@
                 "fallo": "No se ha podido entrar. Vuelve a intentarlo."
             }
         }
+    },
+    "GoAccess": {
+        "phoneTitle": "Entra con tu teléfono",
+        "codeInstructions": "Si el número está habilitado, recibirás un código en {{phone}}.",
+        "unavailable": "El acceso de conductores todavía no está disponible en esta instalación. Puedes consultar la ayuda o completar tu alta.",
+        "invalidCode": "El código no es válido o ha caducado. Pide otro si lo necesitas.",
+        "waitBeforeRetry": "Espera antes de pedir otro código.",
+        "requestFailed": "No se ha podido completar la petición. Inténtalo otra vez.",
+        "countryES": "España",
+        "countryDZ": "Argelia"
     }
 }
