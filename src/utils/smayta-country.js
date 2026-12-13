@@ -12,8 +12,11 @@ function apiForCountry(get) {
     const match = /^(https?):\/\/([a-z0-9.-]+|\[[0-9a-f:]+\])(?::(\d{1,5}))?(\/[^?#]*)?$/i.exec(value);
     if (!match) throw Error('network');
     const host = match[2].toLowerCase();
+    const environment=String(get('SMAYTA_ENTORNO',''));
+    if(!['pruebas','produccion'].includes(environment))throw Error('network');
+    if(match[4]&&match[4]!=='/')throw Error('network');
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(host) && get('SMAYTA_ENTORNO', '') === 'pruebas';
-    if (!local && (match[1].toLowerCase() !== 'https' || !hosts[country].includes(host))) throw Error('network');
+    if (!local && (match[1].toLowerCase() !== 'https' || !hosts[country].filter(name=>environment==='pruebas'?name.endsWith('.sslip.io'):!name.endsWith('.sslip.io')).includes(host))) throw Error('network');
     return value;
 }
 const checks = new Map();

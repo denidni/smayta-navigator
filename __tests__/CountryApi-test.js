@@ -19,3 +19,5 @@ describe('Cuenta del conductor ligada al país de la app', () => {
         expect(() => apiForCountry(get({...own, SMAYTA_ENTORNO:'produccion', SMAYTA_API_URL:'http://127.0.0.1:9000'}))).toThrow();
     });
 });
+
+test('la cuenta no transmite credenciales entre pruebas y producción del mismo país',()=>{const testing=configuration('es');expect(()=>apiForCountry(get({...testing,SMAYTA_API_URL:'https://api.smayta.es'}))).toThrow('network');expect(()=>apiForCountry(get({...testing,SMAYTA_ENTORNO:'produccion'}))).toThrow('network');expect(apiForCountry(get({...testing,SMAYTA_ENTORNO:'produccion',SMAYTA_API_URL:'https://api.smayta.es'}))).toBe('https://api.smayta.es');expect(()=>apiForCountry(get({...testing,SMAYTA_API_URL:testing.SMAYTA_API_URL+'/otra-ruta'}))).toThrow('network');});
