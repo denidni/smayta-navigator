@@ -1,71 +1,8 @@
-import React from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { TamaguiProvider, Theme } from 'tamagui';
-import { Toasts } from '@backpackapp-io/react-native-toast';
-import { PortalProvider, PortalHost } from '@gorhom/portal';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { AuthProvider } from './src/contexts/AuthContext';
-import { SocketClusterProvider } from './src/contexts/SocketClusterContext';
-import { OrderManagerProvider } from './src/contexts/OrderManagerContext';
-import { LanguageProvider } from './src/contexts/LanguageContext';
-import { TempStoreProvider } from './src/contexts/TempStoreContext';
-import AppNavigator from './src/navigation/AppNavigator';
-import { ThemeProvider, useThemeContext } from './src/contexts/ThemeContext';
-import { NotificationProvider } from './src/contexts/NotificationContext';
-import { ChatProvider } from './src/contexts/ChatContext';
-import { LocationProvider } from './src/contexts/LocationContext';
-import { ConfigProvider } from './src/contexts/ConfigContext';
-import config from './tamagui.config';
-
-function AppContent(): React.JSX.Element {
-    const { appTheme } = useThemeContext();
-
-    return (
-        <TamaguiProvider config={config} theme={appTheme}>
-            <Theme name={appTheme}>
-                <GestureHandlerRootView style={{ flex: 1 }}>
-                    <SafeAreaProvider>
-                        <BottomSheetModalProvider>
-                            <ConfigProvider>
-                                <NotificationProvider>
-                                    <LanguageProvider>
-                                        <AuthProvider>
-                                            <SocketClusterProvider>
-                                                <LocationProvider>
-                                                    <TempStoreProvider>
-                                                        <ChatProvider>
-                                                            <OrderManagerProvider>
-                                                                <AppNavigator />
-                                                                <Toasts extraInsets={{ bottom: 80 }} />
-                                                                <PortalHost name='MainPortal' />
-                                                                <PortalHost name='BottomSheetPanelPortal' />
-                                                                <PortalHost name='LocationPickerPortal' />
-                                                            </OrderManagerProvider>
-                                                        </ChatProvider>
-                                                    </TempStoreProvider>
-                                                </LocationProvider>
-                                            </SocketClusterProvider>
-                                        </AuthProvider>
-                                    </LanguageProvider>
-                                </NotificationProvider>
-                            </ConfigProvider>
-                        </BottomSheetModalProvider>
-                    </SafeAreaProvider>
-                </GestureHandlerRootView>
-            </Theme>
-        </TamaguiProvider>
-    );
+import React, { lazy, Suspense } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { SmaytaCountryGate } from './src/components/SmaytaCountryGate';
+// Los clientes, sesiones y sockets se importan solo tras fijar el país.
+const CountryApp = lazy(() => Promise.resolve().then(() => require('./CountryApp')));
+export default function App() {
+    return <SmaytaCountryGate><Suspense fallback={<View style={{flex:1,justifyContent:'center'}}><ActivityIndicator /></View>}><CountryApp /></Suspense></SmaytaCountryGate>;
 }
-
-function App(): React.JSX.Element {
-    return (
-        <PortalProvider>
-            <ThemeProvider>
-                <AppContent />
-            </ThemeProvider>
-        </PortalProvider>
-    );
-}
-
-export default App;

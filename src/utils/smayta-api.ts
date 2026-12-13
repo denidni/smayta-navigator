@@ -16,7 +16,7 @@
  * El token de la sesión se guarda en el móvil y no sale de él.
  */
 import { config } from './index';
-import { apiForCountry } from './smayta-country';
+import { apiForCountry, verifyApiCountry } from './smayta-country';
 import { getString, setString, remove } from './storage';
 import { getLocale } from './localize';
 
@@ -33,7 +33,7 @@ export class SmaytaApiError extends Error {
 }
 
 export const smaytaApiUrl = () => apiForCountry(config);
-export const smaytaWebUrl = () => String(config('SMAYTA_WEB_URL', 'https://tienda.2-29-220-121.sslip.io')).replace(/\/+$/, '');
+export const smaytaWebUrl = () => String(config('SMAYTA_WEB_URL', '')).replace(/\/+$/, '');
 const publishableKey = () => String(config('SMAYTA_PUBLISHABLE_KEY', ''));
 
 export const getSmaytaToken = (): string | null => getString(TOKEN_KEY) || null;
@@ -43,6 +43,7 @@ export const clearSmaytaToken = () => remove(TOKEN_KEY);
 type RequestInit = { method?: string; body?: unknown; form?: FormData; token?: string | null; headers?: Record<string, string> };
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    await verifyApiCountry(config);
     const token = init.token !== undefined ? init.token : getSmaytaToken();
     const headers: Record<string, string> = {
         'x-publishable-api-key': publishableKey(),

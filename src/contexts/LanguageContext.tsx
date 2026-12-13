@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useMemo, ReactNode } from 'react';
 import { getLangNameFromCode } from 'language-name-map';
-import { navigatorConfig } from '../utils';
+import { config, navigatorConfig } from '../utils';
 import { getAvailableLocales } from '../utils/localize';
 import localeEmoji from 'locale-emoji';
 import useStorage from '../hooks/use-storage';
@@ -24,7 +24,7 @@ const LanguageContext = createContext<LanguageContextProps>({
 });
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-    const [locale, setLocaleState] = useStorage<string>('_locale', navigatorConfig('defaultLocale', 'en'));
+    const [locale, setLocaleState] = useStorage<string>('_locale', config('DEFAULT_LOCALE', navigatorConfig('defaultLocale', 'en')));
 
     const languages = Object.keys(I18n.translations).map((code) => {
         return { code, ...getLangNameFromCode(code), emoji: localeEmoji(code) };

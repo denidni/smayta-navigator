@@ -13,6 +13,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import useAppTheme from '../hooks/use-app-theme';
 import DeviceInfo from 'react-native-device-info';
 import storage from '../utils/storage';
+import { nationalHelpUrl } from '../utils/national-help';
 
 import { translate } from '../utils/localize';
 import { getSmaytaToken, smayta } from '../utils/smayta-api';
@@ -44,7 +45,8 @@ const DriverAccountScreen = () => {
     };
 
     const handleOpenTermsOfService = async () => {
-        const url = config('TERMS_URL', 'https://smayta.es/info/condiciones');
+        const url = nationalHelpUrl(language?.code, '/info/condiciones');
+        if(!url)return;
         const supported = await Linking.canOpenURL(url);
 
         if (supported) {
@@ -55,7 +57,8 @@ const DriverAccountScreen = () => {
     };
 
     const handleOpenPrivacyPolicy = async () => {
-        const url = config('PRIVACY_URL', 'https://smayta.es/info/privacidad');
+        const url = nationalHelpUrl(language?.code, config('DEFAULT_COUNTRY')==='DZ'?'/info/donnees-personnelles':'/info/privacidad');
+        if(!url)return;
         const supported = await Linking.canOpenURL(url);
 
         if (supported) {
@@ -307,6 +310,15 @@ const DriverAccountScreen = () => {
             onPress: handleOpenTermsOfService,
         },
     ];
+
+    const openNationalHelp = async (path:string) => {
+        const url=nationalHelpUrl(language?.code,path);
+        if(url)await Linking.openURL(url);
+    };
+    accountMenu.push(
+        {title:t('AccountScreen.nationalHelp'),rightComponent:null,onPress:()=>void openNationalHelp('/ayuda')},
+        {title:t('AccountScreen.nationalTraining'),rightComponent:null,onPress:()=>void openNationalHelp('/ayuda/viajes/app-del-conductor')}
+    );
 
     // Data Protection menu items
     const dataProtectionMenu = [

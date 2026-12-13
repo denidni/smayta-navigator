@@ -1,3 +1,4 @@
+import { countryOverride } from '../../utils/smayta-country-profile';
 import { isResource } from '@fleetbase/sdk';
 import configuration from 'config';
 import { countries } from 'countries-list';
@@ -386,6 +387,8 @@ export default class HelperUtil {
      * @memberof HelperUtil
      */
     static config(path, defaultValue = null) {
+        const national = countryOverride(path, configuration);
+        if (national.handled) return national.value;
         let value = HelperUtil.deepGet(configuration, path);
 
         if (value === undefined) {

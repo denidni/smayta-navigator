@@ -1,3 +1,4 @@
+import { countryOverride } from './smayta-country-profile';
 import Config from 'react-native-config';
 import { Platform, ActionSheetIOS, Alert, Image } from 'react-native';
 import { Collection, lookup } from '@fleetbase/sdk';
@@ -188,6 +189,8 @@ export function invokeAndGet(callable, path, defaultValue = null) {
 }
 
 export function config(key, defaultValue) {
+    const national = countryOverride(key, Config);
+    if (national.handled) return national.value;
     return get(Config, key, defaultValue);
 }
 

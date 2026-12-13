@@ -7,16 +7,21 @@ const root = path.resolve(__dirname, '..');
 const marker = '# SmaytaGo: pruebas locales sin credenciales';
 
 function configuration(country) {
-    if (!Object.hasOwn(profiles, country)) throw Error('País obligatorio: es o dz');
-    const p = profiles[country];
+    if (!['comun','es','dz'].includes(country)) throw Error('Perfil obligatorio: comun');
+    const p = profiles[country === 'comun' ? 'es' : country];
+    const national = {};
+    for (const [code, profile] of Object.entries(profiles)) for (const [key,value] of Object.entries(profile)) {
+        if (!['APP_NAME','APP_IDENTIFIER','APP_LINK_PREFIX'].includes(key)) national[code.toUpperCase()+'_'+key] = value;
+    }
+    for (const code of ['ES','DZ']) { national[code+'_FLEETBASE_KEY']=''; national[code+'_SMAYTA_PUBLISHABLE_KEY']=''; national[code+'_SOCKETCLUSTER_PORT']='443'; national[code+'_SOCKETCLUSTER_SECURE']='true'; }
     return {
-        ...p, APP_THEME: 'smayta', SMAYTA_ENTORNO: 'pruebas',
-        FLEETBASE_HOST: 'https://api-transporte.178-104-19-215.sslip.io',
-        FLEETBASE_KEY: '', SOCKETCLUSTER_HOST: 'socket-transporte.178-104-19-215.sslip.io',
+        ...p, ...national, APP_THEME: 'smayta', SMAYTA_ENTORNO: 'pruebas',
+        FLEETBASE_HOST: p.FLEETBASE_HOST,
+        FLEETBASE_KEY: '', SOCKETCLUSTER_HOST: p.SOCKETCLUSTER_HOST,
         SOCKETCLUSTER_PORT: '443', SOCKETCLUSTER_SECURE: 'true',
         GOOGLE_MAPS_API_KEY: 'preview-placeholder-not-for-runtime-use',
         GOOGLE_CLIENT_ID: '', GOOGLE_IOS_CLIENT_ID: '',
-        ANDROID_VERSION_CODE: '1', ANDROID_VERSION_NAME: '2.0.12-preview-' + country,
+        ANDROID_VERSION_CODE: '1', ANDROID_VERSION_NAME: '2.0.12-preview-comun',
     };
 }
 function prepare(country, directory = root) {
