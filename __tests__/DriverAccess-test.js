@@ -1,5 +1,5 @@
 import { createDriverAccess } from '../src/utils/driver-access';
-import { driverIssuer,driverSessionReady,persistDriverSession } from '../src/utils/driver-session';
+import { driverIssuer,driverSessionReady,persistDriverSession,isDriverSessionToken } from '../src/utils/driver-session';
 import { createDriverClient } from '../src/utils/driver-client';
 
 const token='42|0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -68,4 +68,12 @@ test('una respuesta tardía de la sesión anterior no cierra la nueva',async()=>
  const SDK=jest.fn(()=>({getAdapter:()=>adapter}));
  const client=createDriverClient(token,env.FLEETBASE_HOST,SDK,{currentToken:()=> '99|newSession012345678901234567890',onUnauthorized:clear});
  await expect(client.getAdapter().post('orders',{})).rejects.toThrow();expect(clear).not.toHaveBeenCalled();
+});
+
+test('la app aplica el mismo formato de sesión personal que la API nacional',()=>{
+ expect(isDriverSessionToken(token)).toBe(true);
+ expect(isDriverSessionToken('driver_42|0123456789abcdefghijklmnopqrstuvwxyz')).toBe(true);
+ expect(isDriverSessionToken('42|0123456789abcdefghijk_mnopqrstuvwxyz')).toBe(false);
+ expect(isDriverSessionToken('42|0123456789abcdefghijk-mnopqrstuvwxyz')).toBe(false);
+ const SDK=jest.fn();expect(()=>createDriverClient('42|0123456789abcdefghijk_mnopqrstuvwxyz',env.FLEETBASE_HOST,SDK)).toThrow('SMAYTAGO_SESSION_REQUIRED');expect(SDK).not.toHaveBeenCalled();
 });

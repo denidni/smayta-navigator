@@ -1,7 +1,7 @@
 import { driverConnectionAvailable } from './smayta-country-profile';
 
 export const DRIVER_ISSUER_KEY = 'driver_session_issuer';
-export const isDriverSessionToken = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}\|[A-Za-z0-9_-]{20,256}$/.test(value);
+export const isDriverSessionToken = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}\|[A-Za-z0-9]{20,256}$/.test(value);
 export const profileFromConfig = get => Object.fromEntries(['DEFAULT_COUNTRY','APP_IDENTIFIER','APP_LINK_PREFIX','SMAYTA_ENTORNO','SMAYTA_API_URL','SMAYTA_WEB_URL','FLEETBASE_HOST','SOCKETCLUSTER_HOST','SOCKETCLUSTER_PORT','SOCKETCLUSTER_SECURE'].map(key=>[key,get(key,'')]));
 
 export function driverIssuer(get) {
