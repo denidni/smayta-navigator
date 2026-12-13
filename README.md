@@ -64,12 +64,14 @@ posiciones del SDK antes de configurar. Si cambia el destino y hay posiciones,
 rechaza el cambio sin borrarlas. Falta validar este comportamiento en un iPhone
 real; no se acredita un ensayo nativo iOS por pasar una prueba JavaScript.
 
-Comprobado: 32 pruebas Jest (selector, fallo y reintento de país, configuración,
+Comprobado: 34 pruebas Jest (selector, fallo y reintento de país, configuración,
 API, OAuth, permisos y protección iOS con SDK simulado). Prueba JVM real de
 LocationRouting: migración, aislamiento ES/DZ y de conductores, credenciales,
 confirmación sin perder nuevas posiciones, persistencia y límite de 100.
 La prueba JVM está en android/app/src/test/java/io/fleetbase/navigator/location.
-Sin comprobar aún: APK de esta adaptación, iPhone, alta/pedido y entrega real,
+Android común compilado en 268340e (firma local, paquete de pruebas, sin claves de servidor).
+El selector retira su propia pantalla de inicio antes de cargar la aplicación.
+Sin comprobar aún: recorrido físico completo de la revisión actual, iPhone, alta/pedido y entrega real,
 Fleetbase DZ de pruebas, conectividad y credenciales de producción.
 
 ## GPS en segundo plano
@@ -128,3 +130,12 @@ Android añade `.pruebas` al identificador; la variante lleva JavaScript incluid
 Estos perfiles usan los servidores de pruebas y dejan vacía la clave Fleetbase; mapas y Firebase son ficticios. Compilar no demuestra acceso del conductor, entregas, GPS, notificaciones ni pagos. Estas funciones necesitan su ensayo con dispositivos y una configuración de servicio aprobada. El cliente rechaza una API Smayta del otro país o un identificador incoherente.
 
 La marca mantiene la S existente y usa `#C0571A`. Los SVG en `assets/brand` son las fuentes; `node scripts/exportar-marca.cjs` exporta los PNG de Android, iOS y las fichas. Conserva los iconos monocromos de notificación.
+
+### Reproducir la prueba JVM de las colas
+
+La prueba no necesita red ni Android: compila LocationRouting.kt y
+LocationRoutingTest.kt con el compilador Kotlin JVM y ejecuta
+io.fleetbase.navigator.location.LocationRoutingTestKt con kotlin-stdlib en
+el classpath. En esta revisión se ejecutó con Kotlin 2.0.21 y JDK 21. Comprueba
+migración, aislamiento ES/DZ y de conductores, captura de credenciales,
+confirmación sin perder nuevas posiciones, persistencia y límite de cola.
