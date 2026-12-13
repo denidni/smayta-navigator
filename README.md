@@ -64,7 +64,7 @@ posiciones del SDK antes de configurar. Si cambia el destino y hay posiciones,
 rechaza el cambio sin borrarlas. Falta validar este comportamiento en un iPhone
 real; no se acredita un ensayo nativo iOS por pasar una prueba JavaScript.
 
-Comprobado: 35 pruebas Jest (selector, fallo y reintento de país, configuración,
+Comprobado: 36 pruebas Jest (selector, fallo y reintento de país, configuración,
 API, OAuth, permisos y protección iOS con SDK simulado). Prueba JVM real de
 LocationRouting: migración, aislamiento ES/DZ y de conductores, credenciales,
 confirmación sin perder nuevas posiciones, persistencia y límite de 100.
@@ -144,3 +144,7 @@ confirmación sin perder nuevas posiciones, persistencia y límite de cola.
 
 El prefijo de ruta web es el país (es/dz), no el idioma. Las variables nacionales SMAYTA_WEB_URL_ES/EN/FR/AR permiten indicar únicamente webs de idiomas ya desplegadas en ese país. Si no existe esa composición, se abre la web nacional predeterminada y el botón indica su idioma; no se inventa una web de otro país. El despliegue de todas las composiciones sigue pendiente de su aceptación L09.
 
+
+### Clave pública de Navigator
+
+La prueba física detectó que el SDK rechazaba una clave pública vacía al montar sus clientes. El selector ahora considera el perfil indisponible antes de cargar el SDK si falta esa clave o si lleva el marcador de secreto rechazado por el SDK. El preparador sin credenciales deja las claves vacías deliberadamente: permite revisar el selector y los enlaces, pero no acredita un acceso funcional a Fleetbase. Para el piloto hace falta una clave de cliente existente y aprobada, con sus permisos comprobados; no se reutiliza la clave privada del servidor.

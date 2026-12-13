@@ -46,6 +46,8 @@ function validEndpoint(country,value,kind,testing) {
 }
 function profileAvailable(profile) {
  const country=String(profile.DEFAULT_COUNTRY).toLowerCase(),testing=profile.SMAYTA_ENTORNO==='pruebas';
+ const key=String(profile.FLEETBASE_KEY||'').trim();
+ if(!key||key.startsWith('$'))return false;
  if(!isCountry(country)||!['com.smayta.transporte','com.smayta.transporte.pruebas'].includes(profile.APP_IDENTIFIER)||profile.APP_LINK_PREFIX!=='smaytatransporte')return false;
  if(!validEndpoint(country,profile.SMAYTA_API_URL,'api',testing)||!validEndpoint(country,profile.SMAYTA_WEB_URL,'web',testing)||!validEndpoint(country,profile.FLEETBASE_HOST,'fleetbase',testing))return false;
  const host=String(profile.SOCKETCLUSTER_HOST).toLowerCase();

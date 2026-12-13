@@ -7,7 +7,7 @@ let mockAppLoads = 0;
 jest.mock('react-native-bootsplash',()=>({hide:jest.fn(async()=>undefined)}));
 jest.mock('react-native-mmkv',()=>({createMMKV:()=>mockPreferences}));
 jest.mock('react-native-localize',()=>({getCountry:()=> 'ES',getLocales:()=>[{languageCode:'en'}]}));
-jest.mock('react-native-config',()=>({__esModule:true,default:{APP_IDENTIFIER:'com.smayta.transporte',APP_LINK_PREFIX:'smaytatransporte',SMAYTA_ENTORNO:'produccion',ES_SMAYTA_API_URL:'https://api.smayta.es',ES_SMAYTA_WEB_URL:'https://smayta.es',ES_FLEETBASE_HOST:'https://api-transporte.smayta.es',ES_SOCKETCLUSTER_HOST:'socket-transporte.smayta.es',DZ_SMAYTA_API_URL:'https://api.smayta.dz',DZ_SMAYTA_WEB_URL:'https://smayta.dz',DZ_FLEETBASE_HOST:'https://api-transporte.smayta.dz',DZ_SOCKETCLUSTER_HOST:'socket-transporte.smayta.dz'}}));
+jest.mock('react-native-config',()=>({__esModule:true,default:{APP_IDENTIFIER:'com.smayta.transporte',APP_LINK_PREFIX:'smaytatransporte',ES_FLEETBASE_KEY:'public-es-fixture',DZ_FLEETBASE_KEY:'public-dz-fixture',SMAYTA_ENTORNO:'produccion',ES_SMAYTA_API_URL:'https://api.smayta.es',ES_SMAYTA_WEB_URL:'https://smayta.es',ES_FLEETBASE_HOST:'https://api-transporte.smayta.es',ES_SOCKETCLUSTER_HOST:'socket-transporte.smayta.es',DZ_SMAYTA_API_URL:'https://api.smayta.dz',DZ_SMAYTA_WEB_URL:'https://smayta.dz',DZ_FLEETBASE_HOST:'https://api-transporte.smayta.dz',DZ_SOCKETCLUSTER_HOST:'socket-transporte.smayta.dz'}}));
 jest.mock('../CountryApp',()=>{mockAppLoads++;return {__esModule:true,default:()=>null};});
 const App = require('../App').default;
 test('no carga clientes ni sesiones hasta confirmar y verificar el país',async()=>{

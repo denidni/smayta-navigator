@@ -1,5 +1,5 @@
 const {profileForCountry,profileAvailable,createCountrySelection,storageNamespace}=require('../src/utils/smayta-country-profile');
-const env={APP_IDENTIFIER:'com.smayta.transporte',APP_LINK_PREFIX:'smaytatransporte',SMAYTA_ENTORNO:'produccion',ES_SMAYTA_API_URL:'https://api.smayta.es',ES_SMAYTA_WEB_URL:'https://smayta.es',ES_FLEETBASE_HOST:'https://api-transporte.smayta.es',ES_SOCKETCLUSTER_HOST:'socket-transporte.smayta.es',DZ_SMAYTA_API_URL:'https://api.smayta.dz',DZ_SMAYTA_WEB_URL:'https://smayta.dz',DZ_FLEETBASE_HOST:'https://api-transporte.smayta.dz',DZ_SOCKETCLUSTER_HOST:'socket-transporte.smayta.dz'};
+const env={APP_IDENTIFIER:'com.smayta.transporte',APP_LINK_PREFIX:'smaytatransporte',ES_FLEETBASE_KEY:'public-es-fixture',DZ_FLEETBASE_KEY:'public-dz-fixture',SMAYTA_ENTORNO:'produccion',ES_SMAYTA_API_URL:'https://api.smayta.es',ES_SMAYTA_WEB_URL:'https://smayta.es',ES_FLEETBASE_HOST:'https://api-transporte.smayta.es',ES_SOCKETCLUSTER_HOST:'socket-transporte.smayta.es',DZ_SMAYTA_API_URL:'https://api.smayta.dz',DZ_SMAYTA_WEB_URL:'https://smayta.dz',DZ_FLEETBASE_HOST:'https://api-transporte.smayta.dz',DZ_SOCKETCLUSTER_HOST:'socket-transporte.smayta.dz'};
 describe('SmaytaGo común con conexiones nacionales',()=>{
  it('conserva una identidad y exige destinos del país elegido',()=>{
   expect(profileAvailable(profileForCountry(env,'es'))).toBe(true);
@@ -17,4 +17,11 @@ describe('SmaytaGo común con conexiones nacionales',()=>{
   const choice=createCountrySelection();choice.select('dz','fr');
   expect(()=>choice.select('es','es')).toThrow();expect(choice.current()).toBe('dz');
  });
+});
+
+it('no carga el SDK sin clave pública ni con una clave secreta marcada por el SDK',()=>{
+ const profile=profileForCountry(env,'es');
+ expect(profileAvailable({...profile,FLEETBASE_KEY:''})).toBe(false);
+ expect(profileAvailable({...profile,FLEETBASE_KEY:'   '})).toBe(false);
+ expect(profileAvailable({...profile,FLEETBASE_KEY:'$secret-fixture'})).toBe(false);
 });
