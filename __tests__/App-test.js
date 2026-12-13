@@ -1,9 +1,10 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Pressable } from 'react-native';
+import BootSplash from 'react-native-bootsplash';
 const mockValues = new Map();
 const mockPreferences = {getString:key=>mockValues.get(key),set:(key,value)=>mockValues.set(key,value)};
 let mockAppLoads = 0;
+jest.mock('react-native-bootsplash',()=>({hide:jest.fn(async()=>undefined)}));
 jest.mock('react-native-mmkv',()=>({createMMKV:()=>mockPreferences}));
 jest.mock('react-native-localize',()=>({getCountry:()=> 'ES',getLocales:()=>[{languageCode:'en'}]}));
 jest.mock('react-native-config',()=>({__esModule:true,default:{APP_IDENTIFIER:'com.smayta.transporte',APP_LINK_PREFIX:'smaytatransporte',SMAYTA_ENTORNO:'produccion',ES_SMAYTA_API_URL:'https://api.smayta.es',ES_SMAYTA_WEB_URL:'https://smayta.es',ES_FLEETBASE_HOST:'https://api-transporte.smayta.es',ES_SOCKETCLUSTER_HOST:'socket-transporte.smayta.es',DZ_SMAYTA_API_URL:'https://api.smayta.dz',DZ_SMAYTA_WEB_URL:'https://smayta.dz',DZ_FLEETBASE_HOST:'https://api-transporte.smayta.dz',DZ_SOCKETCLUSTER_HOST:'socket-transporte.smayta.dz'}}));
@@ -16,6 +17,7 @@ test('no carga clientes ni sesiones hasta confirmar y verificar el país',async(
  try {
   await ReactTestRenderer.act(async()=>{app=ReactTestRenderer.create(<App/>);});
   expect(mockAppLoads).toBe(0);expect(global.fetch).not.toHaveBeenCalled();
+  expect(BootSplash.hide).toHaveBeenCalledWith({fade:true});
   const radio=()=>app.root.findAll(node=>typeof node.props.onPress==='function').find(node=>node.props.accessibilityRole==='radio'&&node.props['aria-checked']===false);
   await ReactTestRenderer.act(async()=>radio().props.onPress());
   const button=()=>app.root.findAll(node=>typeof node.props.onPress==='function').find(node=>node.props.accessibilityRole==='button');

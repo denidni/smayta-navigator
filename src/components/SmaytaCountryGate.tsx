@@ -1,6 +1,7 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, NativeModules, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Env from 'react-native-config';
+import BootSplash from 'react-native-bootsplash';
 import { createMMKV } from 'react-native-mmkv';
 import { getCountry, getLocales } from 'react-native-localize';
 import { profileForCountry, profileAvailable, selectCountry, suggestCountry, validEndpoint } from '../utils/smayta-country-profile';
@@ -27,6 +28,10 @@ export function SmaytaCountryGate({children}:{children:ReactNode}) {
   if(Platform.OS==='android')NativeModules.SmaytaLocation?.stop?.().catch(()=>undefined);
   setCountry(saved==='es'||saved==='dz'?saved:suggestCountry(getCountry()));setLoaded(true);
  },[]);
+ useEffect(()=>{
+  // BootScreen se monta después de confirmar el país: no puede destapar este selector.
+  if(loaded||ready)void BootSplash.hide({fade:true}).catch(()=>undefined);
+ },[loaded,ready]);
  if(ready)return children;
  if(!loaded)return <View style={styles.page}><ActivityIndicator /></View>;
  const confirm=async()=>{
