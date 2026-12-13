@@ -11,7 +11,9 @@ import { toast, ToastPosition } from '@backpackapp-io/react-native-toast';
 import { titleize } from '../utils/format';
 import { navigatorConfig, config } from '../utils';
 import { PhoneLoginButton, AppleLoginButton, GoogleLoginButton } from '../components/Buttons';
-import useOAuth from '../hooks/use-oauth';
+import { useAuth } from '../contexts/AuthContext';
+import { Linking } from 'react-native';
+import { nationalHelpPage } from '../utils/national-help';
 import LinearGradient from 'react-native-linear-gradient';
 import DeviceInfo from 'react-native-device-info';
 
@@ -20,7 +22,8 @@ const LoginScreen = () => {
     const theme = useTheme();
     const insets = useSafeAreaInsets();
     const windowHeight = Dimensions.get('window').height;
-    const { login, loginSupported, loading } = useOAuth();
+    const { accessReady, accessLoading, managedCountry } = useAuth();
+    const loading = Boolean(accessLoading);
     const { t, language, languages, setLocale } = useLanguage();
 
     // Elegir idioma antes de entrar (español, francés, árabe o inglés).
@@ -38,16 +41,8 @@ const LoginScreen = () => {
     };
 
     const handlePhoneLogin = () => {
+        if(accessReady===false)return;
         navigation.navigate('PhoneLogin');
-    };
-
-    const handleOAuthLogin = async (provider) => {
-        try {
-            const response = await login(provider);
-            toast.success(`Logged in with ${titleize(provider)}`);
-        } catch (err) {
-            console.warn('Error attempting OAuth login:', err);
-        }
     };
 
     const handleOpenInstanceLink = () => {
@@ -65,12 +60,16 @@ const LoginScreen = () => {
             </YStack>
             <SafeAreaView style={{ flex: 1 }}>
                 <YStack flex={1} justifyContent='flex-end' alignItems='center' space='$3' px='$5' pb='$6'>
-                    <PhoneLoginButton onPress={handlePhoneLogin} />
+                    <PhoneLoginButton onPress={handlePhoneLogin} disabled={accessReady===false||loading} />
+                    {accessReady===false&&!loading&&<Text color="white">{t('GoAccess.unavailable')}</Text>}
                     <Button size='$5' width='100%' bg='transparent' borderWidth={1} borderColor='white' onPress={() => navigation.navigate('SmaytaDriver')} rounded>
                         <Button.Text color='white' fontWeight='bold'>
                             {t('Smayta.login.becomeDriver')}
                         </Button.Text>
                     </Button>
+                    <XStack space="$3">
+                        {['help','training'].map(kind=>{const page=nationalHelpPage(language?.code,kind==='help'?'/ayuda':'/ayuda/viajes/app-del-conductor');return page?<Button key={kind} bg="transparent" onPress={()=>Linking.openURL(page.url)}><Button.Text color="white">{t(kind==='help'?'AccountScreen.nationalHelp':'AccountScreen.nationalTraining')}{page.language===language?.code?'':' ('+(languages.find(item=>item.code===page.language)?.native??page.language)+')'}</Button.Text></Button>:null;})}
+                    </XStack>
                     <Text color='$textSecondary' fontSize='$2'>
                         v{DeviceInfo.getVersion()} #{DeviceInfo.getBuildNumber()}
                     </Text>
@@ -86,13 +85,14 @@ const LoginScreen = () => {
                     </Button.Text>
                 </Button>
             </YStack>
-            <YStack position='absolute' top={0} right={0} pt={insets.top}>
+            {!managedCountry&&<YStack position='absolute' top={0} right={0} pt={insets.top}>
                 <Button onPress={handleOpenInstanceLink} bg='transparent'>
                     <Button.Icon>
                         <FontAwesomeIcon icon={faPlug} color={theme['$textSecondary'].val} />
                     </Button.Icon>
                 </Button>
-            </YStack>
+            </YStack>}
+            {managedCountry&&<YStack position="absolute" top={0} right={0} pt={insets.top} p="$3"><Text color="white">{t(config('DEFAULT_COUNTRY')==='DZ'?'GoAccess.countryDZ':'GoAccess.countryES')}</Text></YStack>}
             {loading && (
                 <YStack justifyContent='center' alignItems='center' bg='rgba(0, 0, 0, 0.6)' position='absolute' top={0} bottom={0} left={0} right={0}>
                     <Spinner size='large' color='white' />

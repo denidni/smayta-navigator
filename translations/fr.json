@@ -718,5 +718,15 @@
                 "fallo": "Connexion impossible. Réessayez."
             }
         }
+    },
+    "GoAccess": {
+        "phoneTitle": "Connectez-vous avec votre téléphone",
+        "codeInstructions": "Si ce numéro est autorisé, vous recevrez un code au {{phone}}.",
+        "unavailable": "La connexion des conducteurs n’est pas encore disponible sur cette installation. Vous pouvez consulter l’aide ou compléter votre inscription.",
+        "invalidCode": "Le code est invalide ou expiré. Demandez-en un autre si nécessaire.",
+        "waitBeforeRetry": "Patientez avant de demander un autre code.",
+        "requestFailed": "La demande n’a pas pu aboutir. Réessayez.",
+        "countryES": "Espagne",
+        "countryDZ": "Algérie"
     }
 }

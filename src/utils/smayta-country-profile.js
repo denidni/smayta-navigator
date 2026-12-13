@@ -1,5 +1,5 @@
 // Configuración nacional de la app común. Ningún destino se toma del otro país.
-const NETWORK_KEYS = ['FLEETBASE_HOST','FLEETBASE_KEY','SOCKETCLUSTER_HOST','SOCKETCLUSTER_PORT','SOCKETCLUSTER_SECURE','SOCKETCLUSTER_PATH','SMAYTA_API_URL','SMAYTA_PUBLISHABLE_KEY','SMAYTA_WEB_URL','SMAYTA_WEB_URL_ES','SMAYTA_WEB_URL_EN','SMAYTA_WEB_URL_FR','SMAYTA_WEB_URL_AR','TERMS_URL','PRIVACY_URL'];
+const NETWORK_KEYS = ['FLEETBASE_HOST','SOCKETCLUSTER_HOST','SOCKETCLUSTER_PORT','SOCKETCLUSTER_SECURE','SOCKETCLUSTER_PATH','SMAYTA_API_URL','SMAYTA_PUBLISHABLE_KEY','SMAYTA_WEB_URL','SMAYTA_WEB_URL_ES','SMAYTA_WEB_URL_EN','SMAYTA_WEB_URL_FR','SMAYTA_WEB_URL_AR','TERMS_URL','PRIVACY_URL'];
 const COUNTRY_KEYS = [...NETWORK_KEYS,'DEFAULT_COUNTRY','DEFAULT_LOCALE','DEFAULT_COORDINATES','SMAYTA_WEB_LANGUAGE'];
 const HOSTS = {
  es: {api:['api.smayta.es'],web:['smayta.es','www.smayta.es','es.smayta.es','en.smayta.es','fr.smayta.es','ar.smayta.es'],fleetbase:['api-transporte.smayta.es'],socket:['socket-transporte.smayta.es']},
@@ -44,15 +44,22 @@ function validEndpoint(country,value,kind,testing) {
  if(testing&&['localhost','127.0.0.1','[::1]','10.0.2.2'].includes(host))return true;
  return match[1]==='https'&&(!match[3]||match[3]==='443')&&(testing?TEST_HOSTS:HOSTS)[country][kind].includes(host);
 }
-function profileAvailable(profile) {
- const country=String(profile.DEFAULT_COUNTRY).toLowerCase(),testing=profile.SMAYTA_ENTORNO==='pruebas';
- const key=String(profile.FLEETBASE_KEY||'').trim();
- if(!key||key.startsWith('$'))return false;
- if(!isCountry(country)||!['com.smayta.transporte','com.smayta.transporte.pruebas'].includes(profile.APP_IDENTIFIER)||profile.APP_LINK_PREFIX!=='smaytatransporte')return false;
- if(!validEndpoint(country,profile.SMAYTA_API_URL,'api',testing)||!validEndpoint(country,profile.SMAYTA_WEB_URL,'web',testing)||!validEndpoint(country,profile.FLEETBASE_HOST,'fleetbase',testing))return false;
- const host=String(profile.SOCKETCLUSTER_HOST).toLowerCase();
+function socketAvailable(profile,country,testing){
+ const host=String(profile.SOCKETCLUSTER_HOST||'').toLowerCase();
  const local=testing&&['localhost','127.0.0.1','10.0.2.2'].includes(host);
  return local||((testing?TEST_HOSTS:HOSTS)[country].socket.includes(host)&&String(profile.SOCKETCLUSTER_PORT)==='443'&&String(profile.SOCKETCLUSTER_SECURE)==='true');
+}
+function profileAvailable(profile){
+ const country=String(profile.DEFAULT_COUNTRY).toLowerCase(),testing=profile.SMAYTA_ENTORNO==='pruebas';
+ if(!isCountry(country)||!['com.smayta.transporte','com.smayta.transporte.pruebas'].includes(profile.APP_IDENTIFIER)||profile.APP_LINK_PREFIX!=='smaytatransporte')return false;
+ if(!validEndpoint(country,profile.SMAYTA_API_URL,'api',testing)||!validEndpoint(country,profile.SMAYTA_WEB_URL,'web',testing))return false;
+ if(profile.FLEETBASE_HOST&&!validEndpoint(country,profile.FLEETBASE_HOST,'fleetbase',testing))return false;
+ if(profile.SOCKETCLUSTER_HOST&&!socketAvailable(profile,country,testing))return false;
+ return true;
+}
+function driverConnectionAvailable(profile){
+ const country=String(profile.DEFAULT_COUNTRY).toLowerCase(),testing=profile.SMAYTA_ENTORNO==='pruebas';
+ return profileAvailable(profile)&&Boolean(profile.FLEETBASE_HOST)&&validEndpoint(country,profile.FLEETBASE_HOST,'fleetbase',testing)&&socketAvailable(profile,country,testing);
 }
 function countryOverride(key,env) {
  if(!COUNTRY_KEYS.includes(key))return {handled:false};
@@ -61,4 +68,4 @@ function countryOverride(key,env) {
  return {handled:true,value:profileForCountry(env,country)[key]};
 }
 const storageNamespace = country => country==='es'?'smaytago.es.v1':country==='dz'?'smaytago.dz.v1':'smaytago.unselected.v1';
-module.exports={isCountry,suggestCountry,createCountrySelection,getSelectedCountry:selection.current,selectCountry:selection.select,profileForCountry,profileAvailable,validEndpoint,countryOverride,storageNamespace};
+module.exports={isCountry,suggestCountry,createCountrySelection,getSelectedCountry:selection.current,selectCountry:selection.select,profileForCountry,profileAvailable,driverConnectionAvailable,validEndpoint,countryOverride,storageNamespace};

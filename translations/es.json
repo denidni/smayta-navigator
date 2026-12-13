@@ -718,5 +718,15 @@
                 "fallo": "No se ha podido entrar. Vuelve a intentarlo."
             }
         }
+    },
+    "GoAccess": {
+        "phoneTitle": "Entra con tu teléfono",
+        "codeInstructions": "Si el número está habilitado, recibirás un código en {{phone}}.",
+        "unavailable": "El acceso de conductores todavía no está disponible en esta instalación. Puedes consultar la ayuda o completar tu alta.",
+        "invalidCode": "El código no es válido o ha caducado. Pide otro si lo necesitas.",
+        "waitBeforeRetry": "Espera antes de pedir otro código.",
+        "requestFailed": "No se ha podido completar la petición. Inténtalo otra vez.",
+        "countryES": "España",
+        "countryDZ": "Argelia"
     }
 }

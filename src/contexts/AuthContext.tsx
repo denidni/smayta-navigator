@@ -8,7 +8,7 @@ import useFleetbase from '../hooks/use-fleetbase';
 import { useLanguage } from './LanguageContext';
 import { useNotification } from './NotificationContext';
 
-const AuthContext = createContext();
+export const AuthContext = createContext();
 
 const authReducer = (state, action) => {
     switch (action.type) {
@@ -44,7 +44,7 @@ export const AuthProvider = ({ children }) => {
         isSigningOut: false,
         isUpdating: false,
         loginMethod: 'sms',
-        driver: storedDriver ? new Driver(storedDriver, adapter) : null,
+        driver: storedDriver && adapter ? new Driver(storedDriver, adapter) : null,
         phone: null,
     });
     const organizationsLoadedRef = useRef(false);
@@ -52,7 +52,7 @@ export const AuthProvider = ({ children }) => {
 
     // Restore session on app load
     useEffect(() => {
-        if (storedDriver) {
+        if (storedDriver && adapter) {
             if (storedDriver.token) {
                 setAuthToken(storedDriver.token);
             }
@@ -250,6 +250,7 @@ export const AuthProvider = ({ children }) => {
     // Remove local session data
     const clearSessionData = () => {
         storage.removeItem('_driver_token');
+        storage.removeItem('driver_session_issuer');
         storage.removeItem('organizations');
         storage.removeItem('driver');
     };
@@ -302,7 +303,7 @@ export const AuthProvider = ({ children }) => {
         try {
             loadOrganizationsPromiseRef.current = state.driver.listOrganizations();
             const organizations = await loadOrganizationsPromiseRef.current;
-            console.log('[loadOrganizations #organizations]', organizations);
+            // No registrar recursos del SDK: incluyen el adaptador de la sesión.
             setOrganizations(organizations.map((n) => n.serialize()));
         } catch (err) {
             console.warn('Error trying to load driver organizations:', err);

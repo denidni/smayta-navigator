@@ -1,6 +1,11 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+providers.exec {
+    workingDir rootDir.parentFile
+    commandLine resolveNodeExecutable(), new File(rootDir.parentFile, "scripts/verificar-entorno-app.cjs").absolutePath
+}.result.get().assertNormalExitValue()
+
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 
 def resolveNodeExecutable() {
