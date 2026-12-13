@@ -722,7 +722,7 @@
     "GoAccess": {
         "phoneTitle": "Entra con tu teléfono",
         "codeInstructions": "Si el número está habilitado, recibirás un código en {{phone}}.",
-        "unavailable": "El acceso de conductores todavía no está disponible en esta instalación. Puedes consultar la ayuda o completar tu alta.",
+        "unavailable": "Puedes entrar con tu cuenta Smayta y completar el alta. La recepción de viajes todavía no está habilitada en esta instalación.",
         "invalidCode": "El código no es válido o ha caducado. Pide otro si lo necesitas.",
         "waitBeforeRetry": "Espera antes de pedir otro código.",
         "requestFailed": "No se ha podido completar la petición. Inténtalo otra vez.",

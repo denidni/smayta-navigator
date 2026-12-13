@@ -722,7 +722,7 @@
     "GoAccess": {
         "phoneTitle": "Connectez-vous avec votre téléphone",
         "codeInstructions": "Si ce numéro est autorisé, vous recevrez un code au {{phone}}.",
-        "unavailable": "La connexion des conducteurs n’est pas encore disponible sur cette installation. Vous pouvez consulter l’aide ou compléter votre inscription.",
+        "unavailable": "Vous pouvez accéder à votre compte Smayta et compléter votre inscription. La réception des courses n’est pas encore activée sur cette installation.",
         "invalidCode": "Le code est invalide ou expiré. Demandez-en un autre si nécessaire.",
         "waitBeforeRetry": "Patientez avant de demander un autre code.",
         "requestFailed": "La demande n’a pas pu aboutir. Réessayez.",

@@ -1,3 +1,4 @@
+jest.mock('../src/utils/smayta-api',()=>({smayta:{resume:jest.fn(async()=>{})}}));
 import React from 'react';
 import Renderer from 'react-test-renderer';
 const mockValues=new Map();let mockDriverLoads=0;let mockGuestLoads=0;

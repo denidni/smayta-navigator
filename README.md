@@ -156,3 +156,18 @@ Comprobado en esta adaptación: 50 pruebas Jest en 16 suites; arranque sin prove
 Revisión coordinada: la app usa el mismo formato de sesión personal que la API nacional; se rechazan guiones y guiones bajos en la parte secreta del token antes de construir el SDK. Comprobado con una prueba de contrato y la batería completa Jest.
 
 El alta conserva el país elegido en la app y lo muestra como dato de solo lectura. Dos pruebas de componente verifican el envío ES/DZ, el ejemplo de teléfono y la ausencia de otro selector de mercado; el país emisor del documento de identidad permanece independiente.
+
+
+## Cuenta Smayta y sesión conservada (candidato L02)
+
+La cuenta propia usa Keychain/Keystore mediante react-native-keychain. La copia anterior de su token en MMKV se migra únicamente después de guardarla en el almacén seguro. Los errores de escritura se propagan; un registro ilegible no recupera otra cuenta ni otro país. Una autenticación primaria correcta puede reemplazar su propio registro local dañado.
+
+Cuando el servidor nacional entrega app_session_enrollment, el cliente canjea ese pase por la sesión de SmaytaGo y conserva su renovación. Guarda el nonce antes de cada POST, recupera el mismo intento tras un corte, evita respuestas atrasadas y mantiene un marcador cerrado si se sale sin red. No almacena credenciales de organización. La sesión de la cuenta Smayta es distinta del token técnico personal del conductor en Fleetbase: el puente entre ambas sigue pendiente y no se ha habilitado el acceso a viajes.
+
+Comprobado en laboratorio: pruebas de protocolo, migración del token, cliente real de contraseña/canje social, separación nacional y pruebas/producción. Sin comprobar todavía: reapertura autenticada en un teléfono, Keychain de iPhone, huella/Face ID y SSO personal con Fleetbase. El APK a08cd28 es una evidencia anterior de apertura, no una prueba de esta ampliación. El backend sigue apagado por defecto y este candidato no publica apps en Apple/Google.
+
+### Cierre y concurrencia de la sesión (13-12-2026)
+
+Se normaliza el origen de API antes de guardar su ámbito nacional. Si un alta responde después de salir o falla su persistencia, se intenta revocar la credencial recibida sin enviarla a otro país. Una sesión anterior se revoca después de guardar su sustituta. El cierre se mantiene durante una escritura en vuelo. Las revocaciones pendientes se reintentan al arrancar tras elegir país, volver a primer plano y recibir una respuesta de la API nacional; no se montan proveedores del conductor para ese trabajo.
+
+Comprobado: 89 pruebas Jest en 23 suites, incluidas las regresiones reproducidas de origen, escritura, respuesta tardía y reconexión. La prueba de entrada monta el observador con la API sustituida por un proveedor ficticio. Esto no acredita una sesión reabierta ni biometría en un teléfono; el APK 048d7eb se ha compilado, actualizado con la misma firma y abierto en el Samsung hasta Mi cuenta vacía. Esto acredita instalación y apertura; la reapertura autenticada sigue sin comprobar. El puente de conductor y el acoplamiento de su token técnico siguen pendientes; no se activa el servicio.

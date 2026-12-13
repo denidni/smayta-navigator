@@ -10,7 +10,6 @@ import { showActionSheet } from '../utils';
 import { toast, ToastPosition } from '@backpackapp-io/react-native-toast';
 import { titleize } from '../utils/format';
 import { navigatorConfig, config } from '../utils';
-import { PhoneLoginButton, AppleLoginButton, GoogleLoginButton } from '../components/Buttons';
 import { useAuth } from '../contexts/AuthContext';
 import { Linking } from 'react-native';
 import { nationalHelpPage } from '../utils/national-help';
@@ -40,10 +39,7 @@ const LoginScreen = () => {
         });
     };
 
-    const handlePhoneLogin = () => {
-        if(accessReady===false)return;
-        navigation.navigate('PhoneLogin');
-    };
+    const handleSmaytaLogin = () => navigation.navigate('SmaytaAccount');
 
     const handleOpenInstanceLink = () => {
         navigation.navigate('InstanceLink');
@@ -60,7 +56,9 @@ const LoginScreen = () => {
             </YStack>
             <SafeAreaView style={{ flex: 1 }}>
                 <YStack flex={1} justifyContent='flex-end' alignItems='center' space='$3' px='$5' pb='$6'>
-                    <PhoneLoginButton onPress={handlePhoneLogin} disabled={accessReady===false||loading} />
+                    <Button size='$5' width='100%' bg='$primary' onPress={handleSmaytaLogin} rounded>
+                        <Button.Text color='$primaryText' fontWeight='bold'>{t('Smayta.account.loginTitle')}</Button.Text>
+                    </Button>
                     {accessReady===false&&!loading&&<Text color="white">{t('GoAccess.unavailable')}</Text>}
                     <Button size='$5' width='100%' bg='transparent' borderWidth={1} borderColor='white' onPress={() => navigation.navigate('SmaytaDriver')} rounded>
                         <Button.Text color='white' fontWeight='bold'>
