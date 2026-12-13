@@ -45,15 +45,33 @@ export function createSessionRenewal(d: Dependencies) {
     await d.revoke({refresh_token:s.session.refresh_token,app_kind:d.realm.app_kind});
     await save(null);
   }
+  /** Solo vuelve al origen fijo que emitió la respuesta; nunca cruza país o entorno. */
+  async function discard(session: RememberedAccess): Promise<void> {
+    if (!session || !sameRealm(session,d.realm) || typeof session.refresh_token !== 'string' || !session.refresh_token.startsWith('smayta_rt_') || session.refresh_token.length > 12000) return;
+    try { await d.revoke({refresh_token:session.refresh_token,app_kind:d.realm.app_kind}); } catch { /* Mejor esfuerzo: conserva el error de persistencia o de cierre original. */ }
+  }
   return {
+    discard,
     /** Solo después de que el servidor haya comprobado la autenticación primaria. */
     install(session: RememberedAccess): Promise<void> {
-      if (!validSession(session)) return Promise.reject(new Error('APP_SESSION_RESPONSE_INVALID'));
+      if (!validSession(session)) return discard(session).then(() => { throw new Error('APP_SESSION_RESPONSE_INVALID'); });
       const current = ++epoch;
       return run(async () => {
-        if (current !== epoch) return;
-        await save({version:1,realm:{...d.realm},session,expires_at:now()+session.expires_in*1000,pending:null,closing:false});
-        locallyClosed = false;
+        let previous: Saved | null = null;
+        try {
+          if (current !== epoch) throw new Error('APP_SESSION_CHANGED');
+          try { previous = await load(); } catch(error) {
+            if (!(error instanceof Error) || error.message !== 'APP_SESSION_STORAGE_INVALID') throw error;
+          }
+          if (current !== epoch) throw new Error('APP_SESSION_CHANGED');
+          await save({version:1,realm:{...d.realm},session,expires_at:now()+session.expires_in*1000,pending:null,closing:false});
+          if (current !== epoch) throw new Error('APP_SESSION_CHANGED');
+          locallyClosed = false;
+        } catch(error) {
+          if (!previous || previous.session.session_id !== session.session_id || current !== epoch) await discard(session);
+          throw error;
+        }
+        if (previous && previous.session.session_id !== session.session_id) await discard(previous.session);
       });
     },
     access(expectedSessionId?: string): Promise<string | null> {
@@ -63,7 +81,8 @@ export function createSessionRenewal(d: Dependencies) {
         const s = await load();
         if (current !== epoch) throw new Error('APP_SESSION_CHANGED');
         if (s && expectedSessionId && s.session.session_id !== expectedSessionId) throw new Error('APP_SESSION_CHANGED');
-        if (!s || s.closing) return null;
+        if (!s) return null;
+        if (s.closing) { try { await revokeSaved(s); } catch { /* Seguir cerrado, con el intento guardado. */ } return null; }
         if (Date.parse(s.session.refresh_expires_at) <= now()) { await save(null); return null; }
         if (!s.pending && s.expires_at > now()+30000) return s.session.token;
         if (s.pending && (now()-s.pending.started_at >= 60000 || s.pending.started_at > now()+1000)) {

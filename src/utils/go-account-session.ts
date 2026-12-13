@@ -29,6 +29,7 @@ export function createGoAccountSession(d:Options){
   })().catch(error=>{loaded=null;throw error});return loaded;
  }
  return{
+  resume:()=>renewal.flushRevocation(),
   peek:()=>memory,
   revision:()=>revision,
   beginPrimary:()=>++revision,
@@ -38,10 +39,13 @@ export function createGoAccountSession(d:Options){
    return run(async()=>{
     try{await restore();}catch{/* Una autenticación primaria nueva puede reemplazar su registro local ilegible. */}
     if(expected!==revision)throw Error('APP_SESSION_CHANGED');
+    let issued:RememberedAccess|null=null;
+    try {
     let token=payload.token;
     if(typeof token!=='string'||!token)throw Error('APP_SESSION_RESPONSE_INVALID');
     if(payload.app_session_enrollment){
      const response=await d.post('/auth/app-sessions/session/enroll',{ticket:payload.app_session_enrollment,app_kind:'smaytago',device_id:await d.deviceId(),device_label:'SmaytaGo',nonce:d.nonce()},payload.token) as RememberedAccess;
+     issued=response;
      if(expected!==revision)throw Error('APP_SESSION_CHANGED');
      await renewal.install(response);token=response.token;
     }
@@ -49,6 +53,10 @@ export function createGoAccountSession(d:Options){
     await save(token);d.legacy.remove();
     if(expected!==revision)throw Error('APP_SESSION_CHANGED');
     memory=token;locallyClosed=false;loaded=Promise.resolve();
+    } catch(error) {
+      if(issued)await renewal.discard(issued);
+      throw error;
+    }
    });
   },
   async access():Promise<string|null>{

@@ -1,3 +1,4 @@
+import {signalNationalOnline} from './session-revocation-lifecycle';
 /**
  * SmaytaGo: la cuenta de Smayta del conductor dentro de la app.
  *
@@ -67,6 +68,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     try{
         response=await fetch(`${smaytaApiUrl()}${path}`,{method:init.method??'GET',headers,credentials:'omit',redirect:'error',signal:controller?.signal,body:init.form??(init.body!==undefined?JSON.stringify(init.body):undefined)});
         text=await response.text();
+        const selected=String(config('DEFAULT_COUNTRY','')).toLowerCase();
+        if(response.ok&&!path.startsWith('/auth/app-sessions/')&&(selected==='es'||selected==='dz'))signalNationalOnline(selected);
     }catch{throw new SmaytaApiError(0,'network');}
     finally{if(timeout!==null)clearTimeout(timeout);}
     let json: any = null;
@@ -259,6 +262,7 @@ export const smayta = {
         await this.login(email, input.password);
     },
 
+    resume:async()=>{await session().resume();},
     restore:async()=>{await session().restore();},
 
     logout:clearSmaytaToken,

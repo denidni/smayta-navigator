@@ -11,7 +11,7 @@ type Post=(path:string,body:unknown,token?:string)=>Promise<unknown>;
 export function createSecureGoSession(get:Get,legacy:{read:()=>string|null;remove:()=>void},post:Post){
  const country=String(get('DEFAULT_COUNTRY','')).toLowerCase(),environment=String(get('SMAYTA_ENTORNO',''));
  if(!['es','dz'].includes(country)||!['pruebas','produccion'].includes(environment))throw Error('network');
- const api=apiForCountry(get),realm:SessionRealm={country:country as 'es'|'dz',environment:environment as 'pruebas'|'produccion',api_origin:api,app_kind:'smaytago'};
+ const api=apiForCountry(get),realm:SessionRealm={country:country as 'es'|'dz',environment:environment as 'pruebas'|'produccion',api_origin:new URL(api).origin,app_kind:'smaytago'};
  const base=String(get('APP_IDENTIFIER',''))+'.cuenta.'+environment+'.'+country+'.v1';
  const volatile=new Map<string,string>();
  const store=(suffix:string)=>{
