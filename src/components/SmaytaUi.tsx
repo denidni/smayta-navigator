@@ -6,6 +6,17 @@ import { translate } from '../utils/localize';
 import { SmaytaApiError, type PhotoFile } from '../utils/smayta-api';
 
 /** Mensaje para el conductor a partir de un error de la API de Smayta. */
+const VEHICLE_ERRORS: Record<string, string> = {
+    REVISION_INCOMPLETA: 'incomplete',
+    REVISION_PUNTO: 'wrongPoint',
+    REVISION_KM: 'kmLower',
+    MANTENIMIENTO_FECHA: 'future',
+    MANTENIMIENTO_SIGUIENTE: 'nextBefore',
+    MANTENIMIENTO_KM: 'nextKm',
+    MANTENIMIENTO_MAX: 'max',
+    MANTENIMIENTO_NO_ENCONTRADO: 'notFound',
+};
+
 export function smaytaErrorMessage(err: unknown): string {
     if (err instanceof SmaytaApiError) {
         if (err.status === 0) return translate('Smayta.errors.network');
@@ -14,6 +25,9 @@ export function smaytaErrorMessage(err: unknown): string {
         // NIN argelino (docs/identidad.md del repo de Smayta): la API manda un código.
         if (err.message.startsWith('SMAYTA_DZ_NIN_FALTA')) return translate('Smayta.errors.ninMissing');
         if (err.message.startsWith('SMAYTA_DZ_NIN_')) return translate('Smayta.errors.ninFormat');
+        // Revisión y mantenimiento del vehículo (docs/transporte-vehiculo.md del repo de Smayta).
+        const vehicle = /^SMAYTA_((?:REVISION|MANTENIMIENTO)_[A-Z_]+)/.exec(err.message);
+        if (vehicle && VEHICLE_ERRORS[vehicle[1]]) return translate(`Smayta.vehicleCheck.errors.${VEHICLE_ERRORS[vehicle[1]]}`);
         return err.message;
     }
     return translate('Smayta.errors.generic');

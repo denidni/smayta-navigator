@@ -471,7 +471,8 @@
             "driver": "Inscription et documents",
             "identity": "Vérifier l’identité",
             "wallet": "Mon solde",
-            "messages": "Messages de Smayta"
+            "messages": "Messages de Smayta",
+            "vehicle": "Mon véhicule"
         },
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
@@ -714,6 +715,85 @@
                 "ya_conectada": "Ce compte est déjà relié à un autre compte Smayta.",
                 "menor": "Un profil de mineur ne peut pas changer la façon de se connecter au compte.",
                 "fallo": "Connexion impossible. Réessayez."
+            }
+        },
+        "vehicleCheck": {
+            "title": "Mon véhicule",
+            "cardText": "Vérification avant de partir et entretien (vidange, contrôle technique, pneus…).",
+            "open": "Ouvrir mon véhicule",
+            "noChecks": "Vous n'avez pas encore vérifié votre véhicule",
+            "last": "Dernière vérification : {{date}}",
+            "wrongItems": "Pas bon : {{items}}",
+            "unfitHint": "Ne roulez pas tant que les freins, les feux et les pneus ne sont pas réparés. Refaites une vérification ensuite.",
+            "currentKm": "Km actuels : {{km}}",
+            "checkTitle": "Vérification avant de partir",
+            "checkAgain": "Refaire la vérification",
+            "safety": "sécurité",
+            "ok": "Bon",
+            "bad": "Pas bon",
+            "allOk": "Tout est bon",
+            "km": "Km au compteur",
+            "note": "Note (facultatif)",
+            "save": "Enregistrer la vérification",
+            "saved": "Vérification enregistrée",
+            "savedUnfit": "Vérification enregistrée : le véhicule n'est pas apte à rouler",
+            "history": "Dernières vérifications",
+            "maintenance": "Entretien",
+            "addMaintenance": "Ajouter un entretien",
+            "whatDone": "Ce qui a été fait",
+            "date": "Date",
+            "chooseDate": "Choisir une date",
+            "cost": "Coût (facultatif)",
+            "workshop": "Garage (facultatif)",
+            "nextOn": "Prochain le (facultatif)",
+            "nextKm": "Prochain à (km, facultatif)",
+            "nextHint": "Nous vous prévenons 30 jours ou 500 km avant le prochain.",
+            "saveMaintenance": "Enregistrer l'entretien",
+            "maintenanceSaved": "Entretien enregistré",
+            "noMaintenance": "Aucun entretien noté pour l'instant.",
+            "next": "prochain :",
+            "delete": "Supprimer",
+            "deleteTitle": "Supprimer cet entretien ?",
+            "status": {
+                "ok": "Apte à rouler",
+                "warning": "Apte, avec des remarques",
+                "unfit": "Pas apte à rouler"
+            },
+            "due": {
+                "overdue": "en retard",
+                "soon": "bientôt"
+            },
+            "item": {
+                "brakes": "Freins",
+                "lights": "Feux et clignotants",
+                "tires": "Pneus et roues",
+                "chain": "Chaîne",
+                "battery": "Batterie chargée",
+                "mirrors": "Rétroviseurs",
+                "fluids": "Huile et liquides",
+                "body": "Carrosserie sans nouveaux dégâts",
+                "documents": "Assurance et papiers dans le véhicule",
+                "cargo": "Zone de chargement propre et sûre"
+            },
+            "kind": {
+                "oil": "Vidange",
+                "inspection": "Contrôle technique",
+                "tires": "Pneus",
+                "brakes": "Freins",
+                "service": "Révision générale",
+                "battery": "Batterie",
+                "repair": "Réparation",
+                "other": "Autre"
+            },
+            "errors": {
+                "incomplete": "Indiquez pour chaque point s'il est bon ou non",
+                "wrongPoint": "Un point ne correspond pas à votre véhicule : rouvrez l'écran",
+                "kmLower": "Les km ne peuvent pas être inférieurs aux derniers notés",
+                "future": "La date ne peut pas être postérieure à aujourd'hui",
+                "nextBefore": "Le prochain doit être après la date de réalisation",
+                "nextKm": "Les km du prochain doivent être supérieurs aux km actuels",
+                "max": "Vous avez atteint le nombre maximum d'entretiens",
+                "notFound": "Introuvable"
             }
         }
     }

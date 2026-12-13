@@ -9,6 +9,7 @@
  * - `/store/transporte/transportista` (alta), `/documentos`, `/saldo` y `/efectivo`.
  * - `/store/identidad` (documento y selfie).
  * - `/store/cartera` (cartera única; si el servidor aún no la tiene, la app usa `/saldo`).
+ * - `/store/transporte/transportista/vehiculo` (revisión antes de salir y mantenimiento).
  * - `/store/sesion-web` (pase para abrir la web ya con la cuenta, p. ej. para recargar la cartera).
  * - `/store/chat-smayta` (mensajes que Smayta abre con el conductor; solo los contesta).
  *
@@ -204,6 +205,51 @@ export type IdentityView = {
     last: { status: string; country: string; document_type: string; submitted_at: string; reject_reason: string | null; review_note: string | null } | null;
 };
 
+// Revisión del vehículo antes de salir y mantenimiento (docs/transporte-vehiculo.md del repo de Smayta).
+export type CheckItem = 'brakes' | 'lights' | 'tires' | 'chain' | 'battery' | 'mirrors' | 'fluids' | 'body' | 'documents' | 'cargo';
+export type CheckStatus = 'ok' | 'warning' | 'unfit';
+export type MaintenanceKind = 'oil' | 'inspection' | 'tires' | 'brakes' | 'service' | 'battery' | 'repair' | 'other';
+export type VehicleCheck = { id: string; created_at: string; km: number | null; items: Partial<Record<CheckItem, boolean>>; failed: CheckItem[]; status: CheckStatus; note: string | null };
+export type VehicleMaintenance = {
+    id: string;
+    kind: MaintenanceKind;
+    done_on: string;
+    km: number | null;
+    cost: number | null;
+    currency_code: string | null;
+    workshop: string | null;
+    note: string | null;
+    next_on: string | null;
+    next_km: number | null;
+};
+export type MaintenanceDue = { id: string; kind: MaintenanceKind; state: 'overdue' | 'soon'; next_on: string | null; next_km: number | null };
+export type MyVehicle = {
+    vehicle_kind: VehicleKind | null;
+    vehicle_plate: string | null;
+    has_odometer: boolean;
+    checklist: CheckItem[];
+    critical: CheckItem[];
+    today: string;
+    currency_code: string;
+    current_km: number | null;
+    last_check: VehicleCheck | null;
+    checked_today: boolean;
+    checks: VehicleCheck[];
+    maintenance: VehicleMaintenance[];
+    due: MaintenanceDue[];
+    alert: 'unfit' | 'maintenance_overdue' | null;
+};
+export type MaintenanceInput = {
+    kind: MaintenanceKind;
+    done_on: string;
+    km?: number | null;
+    cost?: number | null;
+    workshop?: string | null;
+    note?: string | null;
+    next_on?: string | null;
+    next_km?: number | null;
+};
+
 export type PhotoFile = { uri: string; name: string; type: string };
 
 export const smayta = {
@@ -309,6 +355,22 @@ export const smayta = {
         return identity;
     },
 
+    async vehicle(): Promise<MyVehicle> {
+        const { vehiculo } = await request<{ vehiculo: MyVehicle }>('/store/transporte/transportista/vehiculo');
+        return vehiculo;
+    },
+    async saveCheck(input: { items: Partial<Record<CheckItem, boolean>>; km?: number | null; note?: string | null }): Promise<MyVehicle> {
+        const { vehiculo } = await request<{ vehiculo: MyVehicle }>('/store/transporte/transportista/vehiculo/revisiones', { method: 'POST', body: input });
+        return vehiculo;
+    },
+    async saveMaintenance(input: MaintenanceInput): Promise<MyVehicle> {
+        const { vehiculo } = await request<{ vehiculo: MyVehicle }>('/store/transporte/transportista/vehiculo/mantenimiento', { method: 'POST', body: input });
+        return vehiculo;
+    },
+    async deleteMaintenance(id: string): Promise<MyVehicle> {
+        const { vehiculo } = await request<{ vehiculo: MyVehicle }>(`/store/transporte/transportista/vehiculo/mantenimiento/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        return vehiculo;
+    },
     /** Cartera y ganancias juntas; con un servidor sin `/store/cartera`, solo las ganancias. */
     async cartera(): Promise<Cartera> {
         try {

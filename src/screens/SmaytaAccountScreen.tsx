@@ -136,6 +136,16 @@ const SmaytaAccountScreen = ({ route }) => {
                     <BigButton tone='info' title={translate(driver ? 'Smayta.account.openDriver' : 'Smayta.account.startSignup')} onPress={() => navigation.navigate('SmaytaDriver')} />
                 </Card>
 
+                {driver && (
+                    <Card>
+                        <Text color='$textPrimary' fontSize='$5' fontWeight='bold'>
+                            {translate('Smayta.vehicleCheck.title')}
+                        </Text>
+                        <Text color='$textSecondary'>{translate('Smayta.vehicleCheck.cardText')}</Text>
+                        <BigButton tone='info' title={translate('Smayta.vehicleCheck.open')} onPress={() => navigation.navigate('SmaytaVehicle')} />
+                    </Card>
+                )}
+
                 {driver?.score && <ScoreCard score={driver.score} />}
 
                 <Card>
