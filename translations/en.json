@@ -471,7 +471,8 @@
             "driver": "Sign-up and documents",
             "identity": "Verify identity",
             "wallet": "My balance",
-            "messages": "Messages from Smayta"
+            "messages": "Messages from Smayta",
+            "vehicle": "My vehicle"
         },
         "errors": {
             "network": "No connection to Smayta. Check your internet and try again.",
@@ -714,6 +715,85 @@
                 "ya_conectada": "That account is already connected to another Smayta account.",
                 "menor": "A child profile cannot change how the account signs in.",
                 "fallo": "Could not sign in. Try again."
+            }
+        },
+        "vehicleCheck": {
+            "title": "My vehicle",
+            "cardText": "Check before leaving and maintenance (oil, inspection, tyres…).",
+            "open": "Open my vehicle",
+            "noChecks": "You have not checked your vehicle yet",
+            "last": "Last check: {{date}}",
+            "wrongItems": "Wrong: {{items}}",
+            "unfitHint": "Do not drive until the brakes, lights and tyres are fixed. Do a new check when they are.",
+            "currentKm": "Current km: {{km}}",
+            "checkTitle": "Check before leaving",
+            "checkAgain": "Check again",
+            "safety": "safety",
+            "ok": "OK",
+            "bad": "Wrong",
+            "allOk": "Everything OK",
+            "km": "Km on the odometer",
+            "note": "Note (optional)",
+            "save": "Save check",
+            "saved": "Check saved",
+            "savedUnfit": "Check saved: the vehicle is not fit to drive",
+            "history": "Latest checks",
+            "maintenance": "Maintenance",
+            "addMaintenance": "Add maintenance",
+            "whatDone": "What was done",
+            "date": "Date",
+            "chooseDate": "Choose a date",
+            "cost": "Cost (optional)",
+            "workshop": "Workshop (optional)",
+            "nextOn": "Next one on (optional)",
+            "nextKm": "Next one at km (optional)",
+            "nextHint": "We warn you 30 days or 500 km before the next one.",
+            "saveMaintenance": "Save maintenance",
+            "maintenanceSaved": "Maintenance saved",
+            "noMaintenance": "No maintenance noted yet.",
+            "next": "next:",
+            "delete": "Delete",
+            "deleteTitle": "Delete this maintenance?",
+            "status": {
+                "ok": "Fit to drive",
+                "warning": "Fit, with warnings",
+                "unfit": "Not fit to drive"
+            },
+            "due": {
+                "overdue": "overdue",
+                "soon": "due soon"
+            },
+            "item": {
+                "brakes": "Brakes",
+                "lights": "Lights and indicators",
+                "tires": "Tyres and wheels",
+                "chain": "Chain",
+                "battery": "Battery charged",
+                "mirrors": "Mirrors",
+                "fluids": "Oil and fluids",
+                "body": "Bodywork without new damage",
+                "documents": "Insurance and papers in the vehicle",
+                "cargo": "Cargo area clean and secure"
+            },
+            "kind": {
+                "oil": "Oil change",
+                "inspection": "Technical inspection",
+                "tires": "Tyres",
+                "brakes": "Brakes",
+                "service": "General service",
+                "battery": "Battery",
+                "repair": "Repair",
+                "other": "Other"
+            },
+            "errors": {
+                "incomplete": "Mark every point on the list as OK or wrong",
+                "wrongPoint": "There is a point that is not for your vehicle: open the screen again",
+                "kmLower": "The km cannot be lower than the last ones you noted",
+                "future": "The date cannot be after today",
+                "nextBefore": "The next one has to be after the date it was done",
+                "nextKm": "The km for the next one have to be more than the current ones",
+                "max": "You have reached the maximum number of maintenance records",
+                "notFound": "Not found"
             }
         }
     }

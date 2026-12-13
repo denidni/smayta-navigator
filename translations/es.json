@@ -471,7 +471,8 @@
             "driver": "Alta y documentos",
             "identity": "Verificar identidad",
             "wallet": "Mi saldo",
-            "messages": "Mensajes de Smayta"
+            "messages": "Mensajes de Smayta",
+            "vehicle": "Mi vehículo"
         },
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
@@ -714,6 +715,85 @@
                 "ya_conectada": "Esa cuenta ya está conectada a otra cuenta de Smayta.",
                 "menor": "Un perfil de menor no puede cambiar cómo se entra en la cuenta.",
                 "fallo": "No se ha podido entrar. Vuelve a intentarlo."
+            }
+        },
+        "vehicleCheck": {
+            "title": "Mi vehículo",
+            "cardText": "Revisión antes de salir y mantenimiento (aceite, ITV, ruedas…).",
+            "open": "Abrir mi vehículo",
+            "noChecks": "Aún no has revisado tu vehículo",
+            "last": "Última revisión: {{date}}",
+            "wrongItems": "Mal: {{items}}",
+            "unfitHint": "No circules hasta arreglar los frenos, las luces y las ruedas. Haz una revisión nueva cuando estén bien.",
+            "currentKm": "Km actuales: {{km}}",
+            "checkTitle": "Revisión antes de salir",
+            "checkAgain": "Volver a revisar",
+            "safety": "seguridad",
+            "ok": "Bien",
+            "bad": "Mal",
+            "allOk": "Todo bien",
+            "km": "Km del cuentakilómetros",
+            "note": "Nota (opcional)",
+            "save": "Guardar revisión",
+            "saved": "Revisión guardada",
+            "savedUnfit": "Revisión guardada: el vehículo no está apto para circular",
+            "history": "Últimas revisiones",
+            "maintenance": "Mantenimiento",
+            "addMaintenance": "Añadir mantenimiento",
+            "whatDone": "Qué se hizo",
+            "date": "Fecha",
+            "chooseDate": "Elegir fecha",
+            "cost": "Coste (opcional)",
+            "workshop": "Taller (opcional)",
+            "nextOn": "Siguiente el día (opcional)",
+            "nextKm": "Siguiente a los km (opcional)",
+            "nextHint": "Te avisamos 30 días o 500 km antes del siguiente.",
+            "saveMaintenance": "Guardar mantenimiento",
+            "maintenanceSaved": "Mantenimiento guardado",
+            "noMaintenance": "Aún no has apuntado ningún mantenimiento.",
+            "next": "siguiente:",
+            "delete": "Borrar",
+            "deleteTitle": "¿Borrar este mantenimiento?",
+            "status": {
+                "ok": "Apto para circular",
+                "warning": "Apto, con avisos",
+                "unfit": "No apto para circular"
+            },
+            "due": {
+                "overdue": "vencido",
+                "soon": "toca pronto"
+            },
+            "item": {
+                "brakes": "Frenos",
+                "lights": "Luces e intermitentes",
+                "tires": "Neumáticos y ruedas",
+                "chain": "Cadena",
+                "battery": "Batería cargada",
+                "mirrors": "Retrovisores",
+                "fluids": "Aceite y líquidos",
+                "body": "Carrocería sin daños nuevos",
+                "documents": "Seguro y papeles en el vehículo",
+                "cargo": "Zona de carga limpia y segura"
+            },
+            "kind": {
+                "oil": "Cambio de aceite",
+                "inspection": "ITV (inspección técnica)",
+                "tires": "Ruedas",
+                "brakes": "Frenos",
+                "service": "Revisión general",
+                "battery": "Batería",
+                "repair": "Reparación",
+                "other": "Otro"
+            },
+            "errors": {
+                "incomplete": "Marca cada punto de la lista como bien o mal",
+                "wrongPoint": "Hay un punto que no es de tu vehículo: vuelve a abrir la pantalla",
+                "kmLower": "Los km no pueden ser menos que los últimos que apuntaste",
+                "future": "La fecha no puede ser después de hoy",
+                "nextBefore": "El siguiente tiene que ser después de la fecha en que se hizo",
+                "nextKm": "Los km del siguiente tienen que ser más que los de ahora",
+                "max": "Has llegado al máximo de mantenimientos",
+                "notFound": "No encontrado"
             }
         }
     }
