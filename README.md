@@ -92,3 +92,7 @@ Android añade `.pruebas` al identificador; la variante lleva JavaScript incluid
 Estos perfiles usan los servidores de pruebas y dejan vacía la clave Fleetbase; mapas y Firebase son ficticios. Compilar no demuestra acceso del conductor, entregas, GPS, notificaciones ni pagos. Estas funciones necesitan su ensayo con dispositivos y una configuración de servicio aprobada. El cliente rechaza una API Smayta del otro país o un identificador incoherente.
 
 La marca mantiene la S existente y usa `#C0571A`. Los SVG en `assets/brand` son las fuentes; `node scripts/exportar-marca.cjs` exporta los PNG de Android, iOS y las fichas. Conserva los iconos monocromos de notificación.
+
+## Foto de la carga indicada por el cliente
+
+En los viajes asignados, el visor consulta la foto con la cuenta Smayta del conductor y la API del país. Requiere la actualización correspondiente del servidor Smayta. Fleetbase anuncia que existe una foto, sin incluir la imagen ni un enlace público. El botón aparece solo para viajes que tengan esa marca.

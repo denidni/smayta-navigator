@@ -41,7 +41,7 @@ export const getSmaytaToken = (): string | null => getString(TOKEN_KEY) || null;
 export const setSmaytaToken = (token: string) => setString(TOKEN_KEY, token);
 export const clearSmaytaToken = () => remove(TOKEN_KEY);
 
-type RequestInit = { method?: string; body?: unknown; form?: FormData; token?: string | null; headers?: Record<string, string> };
+type RequestInit = { method?: string; body?: unknown; form?: FormData; token?: string | null; redirect?: 'error'; headers?: Record<string, string> };
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const token = init.token !== undefined ? init.token : getSmaytaToken();
@@ -57,6 +57,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     try {
         response = await fetch(`${smaytaApiUrl()}${path}`, {
             method: init.method ?? 'GET',
+            redirect: init.redirect,
             headers,
             body: init.form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
         });
@@ -75,6 +76,18 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         throw new SmaytaApiError(response.status, json?.message || `HTTP ${response.status}`, typeof json?.code === 'string' ? json.code : undefined);
     }
     return json as T;
+}
+
+/** No consume enlaces de Fleetbase: pide la imagen al servidor nacional con la cuenta del conductor. */
+export async function loadPrivateCargoPhoto(tripId: string): Promise<string> {
+    if (!/^viaje_[a-zA-Z0-9_-]{1,94}$/.test(tripId)) throw new SmaytaApiError(404, 'cargo_photo_unavailable');
+    const token = getSmaytaToken(), origin = smaytaApiUrl();
+    if (!token) throw new SmaytaApiError(401, 'cargo_photo_account');
+    const response = await request<{ jpeg?: unknown }>('/store/transporte/viajes/' + tripId + '/foto-carga', { token, redirect: 'error' });
+    if (getSmaytaToken() !== token || smaytaApiUrl() !== origin || typeof response?.jpeg !== 'string' || response.jpeg.length > 690000 || !/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(response.jpeg)) {
+        throw new SmaytaApiError(404, 'cargo_photo_unavailable');
+    }
+    return 'data:image/jpeg;base64,' + response.jpeg;
 }
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).

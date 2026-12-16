@@ -45,6 +45,7 @@ import BackButton from '../components/BackButton';
 import SafeSpinner from '../components/SafeSpinner';
 import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/Content';
 import SmaytaStopCard from '../components/SmaytaStopCard';
+import SmaytaCargoPhoto from '../components/SmaytaCargoPhoto';
 import { cashToCollect, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
 import { translate } from '../utils/localize';
@@ -89,6 +90,8 @@ const OrderScreen = ({ route }) => {
     const isAdhoc = order.getAttribute('adhoc') === true;
     const isIncomingAdhoc = isAdhoc && order.getAttribute('driver_assigned') === null;
     const isDriverAssigned = order.getAttribute('driver_assigned') !== null;
+    const cargoMeta = order.getAttribute('meta') ?? {};
+    const cargoPhotoTripId = isDriverAssigned && !['completed', 'canceled'].includes(order.getAttribute('status')) && cargoMeta.smayta_foto_carga === true && typeof cargoMeta.smayta_viaje_id === 'string' ? cargoMeta.smayta_viaje_id : null;
     const isOrderPing = isDriverAssigned === false && isAdhoc === true && !['completed', 'canceled'].includes(order.getAttribute('status'));
     const isNotStarted = order.isNotStarted && !order.isCanceled && !isOrderPing && order.getAttribute('status') !== 'completed';
     const isNavigatable = (order.isDispatched || order.isInProgress) && !['completed', 'canceled'].includes(order.getAttribute('status')) && !isIncomingAdhoc;
@@ -665,6 +668,7 @@ const OrderScreen = ({ route }) => {
                 <YStack px='$3' py='$4'>
                     <Text color='$textPrimary'>{order.getAttribute('notes', 'N/A') ?? 'N/A'}</Text>
                 </YStack>
+                {cargoPhotoTripId ? <SmaytaCargoPhoto key={cargoPhotoTripId} tripId={cargoPhotoTripId} /> : null}
                 <SectionHeader title={translate('OrderScreen.orderProof')} />
                 <YStack>
                     <OrderProofOfDelivery order={order} />

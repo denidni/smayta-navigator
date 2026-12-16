@@ -419,6 +419,7 @@
         "yourVerificationCodeWasSentVia": "Votre code a été envoyé par"
     },
     "Smayta": {
+        "cargoPhoto": {"view":"Voir la photo du chargement","account":"Connectez-vous à votre compte Smayta pour voir la photo.","unavailable":"Impossible d’afficher la photo du chargement."},
         "chooseNavigationApp": "Avec quelle application voulez-vous naviguer ?",
         "nowPickup": "Maintenant : enlèvement",
         "nowDropoff": "Maintenant : livraison",

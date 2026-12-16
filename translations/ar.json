@@ -419,6 +419,7 @@
         "yourVerificationCodeWasSentVia": "تم إرسال رمز التحقق عبر"
     },
     "Smayta": {
+        "cargoPhoto": {"view":"عرض صورة الشحنة","account":"سجّل الدخول إلى حساب سمايتا لعرض الصورة.","unavailable":"تعذر عرض صورة الشحنة."},
         "chooseNavigationApp": "بأي تطبيق تريد الملاحة؟",
         "nowPickup": "الآن: الاستلام",
         "nowDropoff": "الآن: التسليم",
