@@ -421,6 +421,7 @@
         "yourVerificationCodeWasSentVia": "Your verification code was sent via"
     },
     "Smayta": {
+        "cargoPhoto": {"view":"View cargo photo","account":"Sign in to your Smayta account to view the photo.","unavailable":"Could not view the cargo photo."},
         "chooseNavigationApp": "Which app do you want to navigate with?",
         "nowPickup": "Now: pickup",
         "nowDropoff": "Now: delivery",
