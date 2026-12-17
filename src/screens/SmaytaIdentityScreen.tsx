@@ -29,6 +29,9 @@ const SmaytaIdentityScreen = ({ route }) => {
     const [photos, setPhotos] = useState<Partial<Record<IdentitySide, IdentityCapture>>>({});
     const [picking, setPicking] = useState<IdentitySide | null>(null);
     const [cameraSide, setCameraSide] = useState<IdentitySide | null>(null);
+    const [guided, setGuided] = useState(false);
+    const [submitted, setSubmitted] = useState(false);
+    const scroll = useRef<ScrollView>(null);
     const operation = useRef(false);
     const { front, back, selfie } = photos;
     const [consent, setConsent] = useState(false);
@@ -48,6 +51,27 @@ const SmaytaIdentityScreen = ({ route }) => {
     const ninDigits = nin.replace(/[\s.\-_/]/g, '');
     const ninOk = !askNin || (/^\d{18}$/.test(ninDigits) && !/^(\d)\1{17}$/.test(ninDigits));
     const ready = front && (!needsBack || back) && selfie && consent && ninOk && !picking && !cameraSide;
+    const sides: IdentitySide[] = needsBack ? ['front', 'back', 'selfie'] : ['front', 'selfie'];
+    const nextSide = sides.find(side => !photos[side]);
+    const sideLabel = (side: IdentitySide) => translate(side === 'front'
+        ? needsBack ? 'Smayta.identity.front' : 'Smayta.identity.passportPage'
+        : side === 'back' ? 'Smayta.identity.back' : 'Smayta.identity.selfie');
+
+    const closeCamera = () => {
+        setGuided(false);
+        setCameraSide(null);
+    };
+
+    const useCapture = (side: IdentitySide, capture: IdentityCapture) => {
+        const updated = { ...photos, [side]: capture };
+        setPhotos(updated);
+        const next = guided ? sides.find(value => !updated[value]) : undefined;
+        if (next) setCameraSide(next);
+        else {
+            closeCamera();
+            if (guided) requestAnimationFrame(() => scroll.current?.scrollToEnd({ animated: true }));
+        }
+    };
 
     const pickSide = async (side: IdentitySide) => {
         if (operation.current) return;
@@ -85,7 +109,7 @@ const SmaytaIdentityScreen = ({ route }) => {
         try {
             await smayta.submitIdentity({ country, document_type: documentType, nin: askNin ? ninDigits : null, front: front.photo, back: needsBack ? back?.photo ?? null : null, selfie: selfie.photo });
             toast.success(translate('Smayta.identity.sent'));
-            navigation.goBack();
+            setSubmitted(true);
         } catch (err) {
             toast.error(smaytaErrorMessage(err));
         } finally {
@@ -93,6 +117,12 @@ const SmaytaIdentityScreen = ({ route }) => {
             setBusy(false);
         }
     };
+
+    if (submitted) return <YStack p='$4' space='$3'>
+        <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>{translate('IdentityCapture.flow.pending')}</Text>
+        <Text color='$textSecondary'>{translate('IdentityCapture.flow.pendingHint')}</Text>
+        <BigButton title={translate('CameraCapture.done')} onPress={() => navigation.goBack()} />
+    </YStack>;
 
     const renderPhotoStep = (side: IdentitySide, label: string) => {
         const capture = photos[side];
@@ -112,7 +142,7 @@ const SmaytaIdentityScreen = ({ route }) => {
     };
 
     return (
-        <ScrollView style={{ flex: 1 }}>
+        <ScrollView ref={scroll} style={{ flex: 1 }}>
             <YStack p='$4' space='$3'>
                 <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
                     {translate('Smayta.identity.title')}
@@ -152,9 +182,16 @@ const SmaytaIdentityScreen = ({ route }) => {
                     />
                 )}
 
-                {renderPhotoStep('front', translate(needsBack ? 'Smayta.identity.front' : 'Smayta.identity.passportPage'))}
-                {needsBack && renderPhotoStep('back', translate('Smayta.identity.back'))}
-                {renderPhotoStep('selfie', translate('Smayta.identity.selfie'))}
+                <Card>
+                    <Text color='$textPrimary' fontWeight='bold'>{translate('IdentityCapture.flow.title')}</Text>
+                    <Text color='$textSecondary'>{translate(needsBack ? 'IdentityCapture.flow.card' : 'IdentityCapture.flow.passport')}</Text>
+                    {nextSide && <BigButton
+                        title={translate(sides.some(side => photos[side]) ? 'IdentityCapture.flow.resume' : 'IdentityCapture.flow.start')}
+                        disabled={busy || Boolean(picking)}
+                        onPress={() => { setGuided(true); setCameraSide(nextSide); }}
+                    />}
+                </Card>
+                {sides.map(side => <React.Fragment key={side}>{renderPhotoStep(side, sideLabel(side))}</React.Fragment>)}
 
                 <XStack alignItems='center' space='$3'>
                     <Checkbox size='$5' checked={consent} onCheckedChange={(v) => setConsent(v === true)}>
@@ -167,10 +204,9 @@ const SmaytaIdentityScreen = ({ route }) => {
                     </Text>
                 </XStack>
                 <BigButton title={translate('Smayta.identity.send')} onPress={submit} loading={busy} disabled={!ready} />
-                {cameraSide && <IdentityCamera side={cameraSide} passport={!needsBack} onClose={() => setCameraSide(null)} onUse={capture => {
-                    setPhotos(current => ({ ...current, [cameraSide]: capture }));
-                    setCameraSide(null);
-                }} />}
+                {cameraSide && <IdentityCamera key={cameraSide} side={cameraSide} passport={!needsBack}
+                    step={guided ? { number: sides.indexOf(cameraSide) + 1, total: sides.length, title: sideLabel(cameraSide) } : undefined}
+                    onClose={closeCamera} onUse={capture => useCapture(cameraSide, capture)} />}
             </YStack>
         </ScrollView>
     );

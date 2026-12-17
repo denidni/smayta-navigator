@@ -90,6 +90,32 @@ test('reserva el verde para una foto evaluada con buena calidad', () => {
     for (const result of [undefined, 'unchecked', 'dark', 'light', 'detail']) expect(captureBorder(result)).toBe('#DC2626');
 });
 
+test('la captura guiada toma la foto al leer el documento y espera su confirmación', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const onUse = jest.fn();
+    NativeModules.SmaytaIdentityOcr = { readSnapshot: async () => 'DOCUMENTO NACIONAL DE IDENTIDAD\n99999999R' };
+    assessIdentityPhoto.mockResolvedValueOnce('clear');
+    let renderer;
+    const act = ReactTestRenderer.act;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='front' passport={false}
+            step={{ number: 1, total: 3, title: 'Anverso' }} onClose={jest.fn()} onUse={onUse} />); });
+        await act(async () => { await jest.advanceTimersByTimeAsync(250); });
+        expect(onUse).not.toHaveBeenCalled();
+        await act(async () => { await jest.advanceTimersByTimeAsync(450); });
+        expect(renderer.root.findByType(Image).props.source.uri).toBe('file:///test-selfie.jpg');
+        expect(onUse).not.toHaveBeenCalled();
+        await act(async () => { renderer.root.findByProps({ title: 'IdentityCapture.flow.usePhoto' }).props.onPress(); });
+        expect(onUse).toHaveBeenCalledTimes(1);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+        jest.useRealTimers();
+    }
+});
+
 test('en Android detecta los dos giros y habilita la selfie solo al mirar de frente', async () => {
     jest.useFakeTimers();
     const os = jest.replaceProperty(Platform, 'OS', 'android');

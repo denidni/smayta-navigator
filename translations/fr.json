@@ -851,6 +851,18 @@
         "tooLarge": "Le PDF dépasse la taille maximale."
     },
     "IdentityCapture": {
+        "flow": {
+            "flip": "Retournez la carte et placez tout le verso dans le cadre.",
+            "title": "Capture guidée",
+            "card": "Photographiez le recto, puis le verso et enfin le selfie.",
+            "passport": "Photographiez la page de données du passeport, puis prenez un selfie.",
+            "start": "Démarrer la capture",
+            "resume": "Reprendre la capture",
+            "hold": "Gardez le téléphone immobile. La photo est en cours.",
+            "usePhoto": "Utiliser cette photo",
+            "pending": "Identité transmise pour examen",
+            "pendingHint": "Nous vous informerons du résultat ou des photos à reprendre."
+        },
         "cropped": "Document recadré. Vérifiez que les quatre coins sont visibles avant de l’enregistrer.",
         "cropUnavailable": "Le recadrage n’a pas pu être vérifié. La photo complète est affichée.",
         "cameraUnavailable": "La caméra n’a pas pu démarrer. Si une autre app l’utilise, fermez-la et réessayez.",

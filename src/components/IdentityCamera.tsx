@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Modal, NativeModules, PermissionsAndroid, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import RNFS from 'react-native-fs';
 import { Camera, useCameraDevice } from 'react-native-vision-camera';
@@ -17,9 +17,10 @@ export type IdentitySide = 'front' | 'back' | 'selfie';
 export const captureBorder = (assessment?: PhotoAssessment) => assessment === 'clear' ? '#16A34A' : '#DC2626';
 const FACE_SHAPE = 'M50 3 C78 3 97 25 97 52 C97 77 77 97 50 97 C23 97 3 77 3 52 C3 25 22 3 50 3 Z';
 
-export function IdentityCamera({ side, passport, onClose, onUse }: {
+export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     side: IdentitySide;
     passport: boolean;
+    step?: { number: number; total: number; title: string };
     onClose: () => void;
     onUse: (capture: IdentityCapture) => void;
 }) {
@@ -40,8 +41,10 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
     const [previewStarted, setPreviewStarted] = useState(false);
     const [foreground, setForeground] = useState(true);
     const [readable, setReadable] = useState(false);
+    const [manualRetake, setManualRetake] = useState(false);
     const [pose, setPose] = useState<'right' | 'left' | 'center'>('right');
-    const guide = selfie ? `IdentityCapture.pose.${pose}` : 'IdentityCapture.documentGuide';
+    const guide = selfie ? `IdentityCapture.pose.${pose}` : step && side === 'back'
+        ? 'IdentityCapture.flow.flip' : 'IdentityCapture.documentGuide';
 
     useEffect(() => {
         active.current = true;
@@ -118,7 +121,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
         }
     };
 
-    const take = async () => {
+    const take = useCallback(async () => {
         if (!ref.current || !initialized || taking.current || (tracksPose && !readable)) return;
         taking.current = true;
         setBusy(true);
@@ -155,13 +158,28 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
             taking.current = false;
             if (active.current) setBusy(false);
         }
-    };
+    }, [initialized, passport, readable, reader, side, tracksPose]);
+
+    useEffect(() => {
+        if (!step || manualRetake || photoFailed || !readable || !previewStarted || !foreground || busy || capture || failed) return;
+        const timer = setTimeout(() => void take(), 450);
+        return () => clearTimeout(timer);
+    }, [step, manualRetake, photoFailed, readable, previewStarted, foreground, busy, capture, failed, take]);
 
     const frameWidth = selfie ? Math.min(width * 0.74, height * 0.43, 420) : Math.min(width * 0.88, height * 0.45, 490);
     const borderColor = captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined));
     const usable = permission === true && device && !failed;
-    return <Modal animationType='slide' onRequestClose={() => { if (!taking.current) onClose(); }}>
+    return <Modal animationType={step ? 'none' : 'slide'} onRequestClose={() => { if (!taking.current) onClose(); }}>
         <YStack flex={1} bg='$background'>
+            {step && <YStack padding='$4' backgroundColor='$background'>
+                <Text color='$textSecondary'>{step.number} / {step.total}</Text>
+                <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>{step.title}</Text>
+                <View style={styles.progress} accessibilityRole='progressbar'
+                    accessibilityValue={{ min: 0, max: step.total, now: step.number }}>
+                    <View style={[styles.progressFill, { flex: step.number }]} />
+                    {step.number < step.total && <View style={{ flex: step.total - step.number }} />}
+                </View>
+            </YStack>}
             <View style={styles.viewport}>
                 {!capture && usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive={foreground} photo
                         androidPreviewViewType='texture-view' onInitialized={() => setInitialized(true)} onPreviewStarted={() => setPreviewStarted(true)}
@@ -183,7 +201,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                     permission === false ? 'IdentityCapture.permission.hint' :
                     failed || (permission && !device) ? 'IdentityCapture.cameraUnavailable' :
                     photoFailed ? 'IdentityCapture.photoFailed' :
-                    foreground && previewStarted && readable ? (selfie ? 'IdentityCapture.pose.ready' : 'IdentityCapture.readable') :
+                    foreground && previewStarted && readable ? (step && !manualRetake ? 'IdentityCapture.flow.hold' : selfie ? 'IdentityCapture.pose.ready' : 'IdentityCapture.readable') :
                     guide)}</Text>
                 {capture?.cropped !== undefined && <Text>{translate(capture.cropped ? 'IdentityCapture.cropped' : 'IdentityCapture.cropUnavailable')}</Text>}
                 <XStack gap='$2' flexWrap='wrap'>
@@ -195,10 +213,11 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                             setInitialized(false);
                             setPreviewStarted(false);
                             setReadable(false);
+                            setManualRetake(true);
                             setPose('right');
                             setCapture(undefined);
                         }} />
-                        <BigButton title={translate('CameraCapture.done')} onPress={() => {
+                        <BigButton title={translate(step ? 'IdentityCapture.flow.usePhoto' : 'CameraCapture.done')} onPress={() => {
                             draftUri.current = undefined;
                             onUse(capture);
                         }} />
@@ -223,4 +242,6 @@ const styles = StyleSheet.create({
     viewport: { flex: 1, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center' },
     frame: { borderWidth: 4, overflow: 'hidden' },
     capturedImage: { width: '100%', height: '100%' },
+    progress: { flexDirection: 'row', height: 4, marginTop: 8, borderRadius: 2, backgroundColor: '#DED5CC', overflow: 'hidden' },
+    progressFill: { backgroundColor: '#C0571A' },
 });

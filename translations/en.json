@@ -851,6 +851,18 @@
         "tooLarge": "The PDF exceeds the size limit."
     },
     "IdentityCapture": {
+        "flow": {
+            "flip": "Turn the card over and fit the entire back inside the frame.",
+            "title": "Guided capture",
+            "card": "Capture the front, then the back, then your selfie.",
+            "passport": "Capture the passport data page, then take your selfie.",
+            "start": "Start capture",
+            "resume": "Resume capture",
+            "hold": "Hold the phone still. We’re capturing the photo.",
+            "usePhoto": "Use this photo",
+            "pending": "Identity submitted for review",
+            "pendingHint": "We’ll let you know the result or if any photo needs to be retaken."
+        },
         "cropped": "Document cropped. Check all four corners before saving.",
         "cropUnavailable": "Could not safely crop the document. The full photo is shown.",
         "cameraUnavailable": "The camera could not start. If another app is using it, close that app and try again.",
