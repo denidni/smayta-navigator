@@ -179,6 +179,7 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     
     // Installed dependencies
     implementation project(':react-native-notifications')

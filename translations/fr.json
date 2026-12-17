@@ -851,6 +851,7 @@
         "tooLarge": "Le PDF dépasse la taille maximale."
     },
     "IdentityCapture": {
+        "readable": "Document lisible. Vous pouvez prendre la photo.",
         "permission": {
             "hint": "Autorisez SmaytaGo à utiliser la caméra. Si aucune demande ne s’affiche, activez la caméra dans les réglages.",
             "allow": "Autoriser la caméra",

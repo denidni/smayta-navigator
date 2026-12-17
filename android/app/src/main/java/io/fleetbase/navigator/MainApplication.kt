@@ -20,6 +20,7 @@ class MainApplication : Application(), ReactApplication {
             override fun getPackages(): List<ReactPackage> = PackageList(this).packages.apply {
               // SmaytaGo: GPS en segundo plano propio (android/app/src/main/java/io/fleetbase/navigator/location)
               add(LocationPackage())
+              add(IdentityOcrPackage())
             }
 
             override fun getJSMainModuleName(): String = "index"

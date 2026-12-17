@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Image, Linking, Modal, PermissionsAndroid, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppState, Image, Linking, Modal, NativeModules, PermissionsAndroid, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import RNFS from 'react-native-fs';
 import { Camera, useCameraDevice } from 'react-native-vision-camera';
 import { Text, XStack, YStack } from 'tamagui';
 import { resizePhoto } from '../utils';
 import { assessIdentityPhoto, type PhotoAssessment } from '../utils/identity-photo-quality';
+import { isDocumentPreviewReadable } from '../utils/identity-preview-reading';
 import { translate } from '../utils/localize';
 import type { PhotoFile } from '../utils/smayta-api';
 import { BigButton } from './SmaytaUi';
@@ -33,6 +34,9 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [capture, setCapture] = useState<IdentityCapture>();
+    const [previewStarted, setPreviewStarted] = useState(false);
+    const [foreground, setForeground] = useState(true);
+    const [readable, setReadable] = useState(false);
     const [pose, setPose] = useState<'right' | 'left' | 'center'>('right');
     const guide = selfie ? `IdentityCapture.pose.${pose}` : 'IdentityCapture.documentGuide';
 
@@ -43,6 +47,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
         };
         check();
         const subscription = AppState.addEventListener('change', state => {
+            setForeground(state === 'active');
             if (state === 'active') check();
         });
         return () => {
@@ -51,6 +56,33 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
             if (draftUri.current) void RNFS.unlink(draftUri.current.replace(/^file:\/\//, '')).catch(() => undefined);
         };
     }, []);
+
+    const reader = Platform.OS === 'android' && !selfie ? NativeModules.SmaytaIdentityOcr as { readSnapshot(path: string): Promise<string> } | undefined : undefined;
+    useEffect(() => {
+        if (!reader || side === 'selfie' || !previewStarted || !foreground || !permission || capture || failed) return;
+        let cancelled = false;
+        let timer: ReturnType<typeof setTimeout>;
+        const scan = async () => {
+            let path: string | undefined;
+            try {
+                if (!taking.current && ref.current) {
+                    path = (await ref.current.takeSnapshot({ quality: 90 })).path;
+                    const text = await reader.readSnapshot(path);
+                    if (!cancelled) setReadable(isDocumentPreviewReadable(text, side, passport));
+                }
+            } catch {
+                if (!cancelled) setReadable(false);
+            } finally {
+                if (path) void RNFS.unlink(path).catch(() => undefined);
+                if (!cancelled) timer = setTimeout(() => void scan(), 700);
+            }
+        };
+        timer = setTimeout(() => void scan(), 250);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [reader, side, passport, previewStarted, foreground, permission, capture, failed]);
 
     const requestPermission = async () => {
         setRequestingPermission(true);
@@ -99,16 +131,18 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
         <YStack flex={1} bg='$background'>
             <View style={styles.viewport}>
                 {capture ? <Image source={{ uri: capture.photo.uri }} resizeMode='contain' style={StyleSheet.absoluteFill} /> :
-                    usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive photo
-                        androidPreviewViewType='texture-view' onInitialized={() => setInitialized(true)} onError={() => setFailed(true)} />}
+                    usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive={foreground} photo
+                        androidPreviewViewType='texture-view' onInitialized={() => setInitialized(true)} onPreviewStarted={() => setPreviewStarted(true)}
+                        onPreviewStopped={() => { setPreviewStarted(false); setReadable(false); }} onError={() => setFailed(true)} />}
                 <View pointerEvents='none' style={[styles.frame, { width: frameWidth,
                     aspectRatio: selfie ? 1 : passport ? 1.42 : 1.59, borderRadius: selfie ? frameWidth / 2 : 12,
-                    borderColor: captureBorder(capture?.assessment) }]} />
+                    borderColor: captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined)) }]} />
             </View>
             <YStack padding='$4' gap='$3'>
                 <Text accessibilityLiveRegion='polite'>{translate(capture ? `IdentityCapture.${capture.assessment}` :
                     permission === false ? 'IdentityCapture.permission.hint' :
                     failed || (permission && !device) ? 'LicensePhoto.cameraError' :
+                    foreground && previewStarted && readable ? 'IdentityCapture.readable' :
                     guide)}</Text>
                 <XStack gap='$2' flexWrap='wrap'>
                     <BigButton tone='info' title={translate('common.cancel')} disabled={busy} onPress={onClose} />
@@ -117,6 +151,8 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                             void RNFS.unlink(capture.photo.uri.replace(/^file:\/\//, '')).catch(() => undefined);
                             draftUri.current = undefined;
                             setInitialized(false);
+                            setPreviewStarted(false);
+                            setReadable(false);
                             setPose('right');
                             setCapture(undefined);
                         }} />

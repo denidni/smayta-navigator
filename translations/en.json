@@ -851,6 +851,7 @@
         "tooLarge": "The PDF exceeds the size limit."
     },
     "IdentityCapture": {
+        "readable": "Document readable. You can take the photo now.",
         "permission": {
             "hint": "Allow SmaytaGo to use the camera. If your device shows no prompt, enable Camera in Settings.",
             "allow": "Allow camera",
