@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
+import android.util.Log
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.Promise
@@ -103,6 +104,7 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
             val output = File.createTempFile("smayta-document-", ".jpg", context.cacheDir)
             target = output
             if (!IdentityDocumentCrop.write(source, output, passport)) {
+                Log.d("SmaytaIdentityCrop", "No document outline")
                 output.delete()
                 promise.resolve(null)
                 return
@@ -110,6 +112,7 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
             val image = InputImage.fromFilePath(context, Uri.fromFile(output))
             reader.process(image)
                 .addOnSuccessListener { result ->
+                    Log.d("SmaytaIdentityCrop", "Document outline processed")
                     promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply {
                         putString("path", output.path)
                         putString("text", result.textBlocks.flatMap { it.lines }.joinToString("\n") { it.text })

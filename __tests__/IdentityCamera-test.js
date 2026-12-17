@@ -127,6 +127,27 @@ test.each([
     }
 });
 
+test.each([
+    ['back', false, 'I<UTOD231458907<<<<<<<<<<<<<<<\n7408122F1204159UTO<<<<<<<<<<<6\nERIKSSON<<ANNA<MARIA<<<<<<<<<<'],
+    ['front', true, 'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10'],
+])('solo conserva el recorte de %s con MRZ válida (pasaporte: %s)', async (side, passport, text) => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const cropDocument = jest.fn().mockResolvedValue({ path: '/test-crop.jpg', text });
+    NativeModules.SmaytaIdentityOcr = { cropDocument, readSnapshot: async () => '' };
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side={side} passport={passport} onClose={jest.fn()} onUse={jest.fn()} />); });
+        await act(async () => { renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.onPress(); });
+        expect(cropDocument).toHaveBeenCalledWith('/test-selfie.jpg', passport);
+        expect(renderer.root.findByType(Image).props.source.uri).toBe('file:///test-crop.jpg');
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+    }
+});
+
 test('si Android ya denegó la cámara, ofrece volver a pedir permiso y abrir Ajustes', async () => {
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     const status = jest.spyOn(Camera, 'getCameraPermissionStatus').mockReturnValue('denied');

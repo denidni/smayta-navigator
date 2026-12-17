@@ -36,18 +36,27 @@ internal object IdentityDocumentCrop {
             Imgproc.resize(image, small, Size(image.cols() * scale, image.rows() * scale), 0.0, 0.0, Imgproc.INTER_AREA)
             Imgproc.cvtColor(small, gray, Imgproc.COLOR_BGR2GRAY)
             Imgproc.GaussianBlur(gray, gray, Size(5.0, 5.0), 0.0)
-            Imgproc.Canny(gray, edges, 30.0, 100.0)
-            Imgproc.morphologyEx(edges, edges, Imgproc.MORPH_CLOSE, kernel)
-            Imgproc.findContours(edges, contours, hierarchy, Imgproc.RETR_LIST, Imgproc.CHAIN_APPROX_SIMPLE)
-
             val target = if (passport) 1.42 else 1.59
             val guideArea = small.cols().toDouble() * small.rows()
             val center = Point(small.cols() / 2.0, small.rows() / 2.0)
-            val best = contours
-                .filter { abs(Imgproc.contourArea(it)) / guideArea in 0.075..0.85 }
-                .sortedByDescending { abs(Imgproc.contourArea(it)) }
-                .take(32)
-                .mapNotNull { candidate(it, center, target) }
+            val candidates = (0..2).flatMap { mode ->
+                when (mode) {
+                    0 -> Imgproc.Canny(gray, edges, 30.0, 100.0)
+                    1 -> Imgproc.Canny(gray, edges, 15.0, 50.0)
+                    else -> Imgproc.threshold(gray, edges, 0.0, 255.0, Imgproc.THRESH_BINARY or Imgproc.THRESH_OTSU)
+                }
+                Imgproc.morphologyEx(edges, edges, Imgproc.MORPH_CLOSE, kernel)
+                Imgproc.findContours(edges, contours, hierarchy, Imgproc.RETR_LIST, Imgproc.CHAIN_APPROX_SIMPLE)
+                val found = contours
+                    .filter { abs(Imgproc.contourArea(it)) / guideArea in 0.045..0.85 }
+                    .sortedByDescending { abs(Imgproc.contourArea(it)) }
+                    .take(32)
+                    .mapNotNull { candidate(it, center, target) }
+                contours.forEach { it.release() }
+                contours.clear()
+                found
+            }
+            val best = candidates
                 .minByOrNull { it.first }?.second ?: return false
             return straighten(image, best.map { Point(it.x / scale, it.y / scale) }, output)
         } finally {
@@ -76,7 +85,7 @@ internal object IdentityDocumentCrop {
             val dx = abs(points.map { it.x }.average() - center.x) / (center.x * 2)
             val dy = abs(points.map { it.y }.average() - center.y) / (center.y * 2)
             val deviation = abs(ratio / target - 1)
-            if (deviation > 0.24 || dx > .20 || dy > .20) return null
+            if (deviation > 0.30 || dx > .20 || dy > .20) return null
             return (2 * deviation + dx + dy) to listOf(tl, tr, br, bl)
         } finally {
             curve.release()
