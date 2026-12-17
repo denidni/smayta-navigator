@@ -140,6 +140,9 @@ test('en Android detecta las cuatro posiciones y habilita la selfie al mirar de 
         };
         expect(renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.disabled).toBe(true);
         await advance();
+        expect(hint()).toBe('IdentityCapture.pose.align');
+        angles = { yaw: 2, pitch: 3 };
+        await advance();
         for (const [pose, yaw, pitch] of [['up', 0, 18], ['down', 0, -18], ['right', 24, 0], ['left', -24, 0]]) {
             expect(hint()).toBe(`IdentityCapture.pose.${pose}`);
             angles = { yaw, pitch };
@@ -154,6 +157,7 @@ test('en Android detecta las cuatro posiciones y habilita la selfie al mirar de 
         angles = null;
         await advance();
         expect(renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.disabled).toBe(true);
+        expect(hint()).toBe('IdentityCapture.pose.align');
     } finally {
         if (renderer) await act(async () => renderer.unmount());
         delete NativeModules.SmaytaIdentityOcr;

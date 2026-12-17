@@ -877,6 +877,7 @@
             "settings": "Ouvrir les réglages"
         },
         "pose": {
+            "align": "Regardez droit devant et centrez votre visage dans l’ovale.",
             "up": "Relevez légèrement le menton.",
             "down": "Baissez légèrement le menton.",
             "help": "Si le mouvement est mal détecté, centrez le visage avec un bon éclairage ou prenez la photo manuellement.",

@@ -877,6 +877,7 @@
             "settings": "Open Settings"
         },
         "pose": {
+            "align": "Look straight ahead and centre your face in the oval.",
             "up": "Lift your chin slightly.",
             "down": "Lower your chin slightly.",
             "help": "If the movement is not detected, centre your face in good light or take the photo manually.",
