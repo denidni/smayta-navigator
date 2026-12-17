@@ -593,7 +593,9 @@
             "upload": "Subir foto",
             "uploadAgain": "Subir otra",
             "askExpiry": "¿Cuándo caduca: {{document}}?",
-            "pdfHint": "Si tu documento es un PDF, súbelo desde la web de Smayta del país elegido → Mi cuenta → Transportista."
+            "community_license": "Licencia comunitaria",
+            "community_licenseHint": "Adjunta la licencia comunitaria de tu vehículo.",
+            "pdfHint": "Puedes elegir un PDF en Archivos o adjuntar una foto cuando el documento lo permita."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -840,6 +842,13 @@
         "continue": "Continuar con las dos caras",
         "cameraError": "No se pudo abrir la cámara o la galería. Comprueba el permiso de cámara e inténtalo de nuevo.",
         "pdfError": "No se pudo preparar el carné. Selecciona de nuevo las dos caras."
+    },
+    "DocumentFiles": {
+        "choosePdf": "Elegir PDF",
+        "taxOriginal": "Selecciona el certificado original de situación censal descargado de Hacienda.",
+        "taxCode": "CSV del certificado (opcional)",
+        "openError": "No se pudo abrir el documento.",
+        "tooLarge": "El PDF supera el tamaño permitido."
     },
     "GoAccess": {
         "phoneTitle": "Entra con tu teléfono",

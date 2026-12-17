@@ -593,7 +593,9 @@
             "upload": "Upload photo",
             "uploadAgain": "Upload another",
             "askExpiry": "When does it expire: {{document}}?",
-            "pdfHint": "If your document is a PDF, upload it from the Smayta website for your selected country → My account → Driver."
+            "community_license": "Community licence",
+            "community_licenseHint": "Attach the community licence for your vehicle.",
+            "pdfHint": "Choose a PDF from Files or attach a photo where the document allows it."
         },
         "identity": {
             "title": "Verify your identity",
@@ -840,6 +842,13 @@
         "continue": "Continue with both sides",
         "cameraError": "Could not open the camera or gallery. Check camera permission and try again.",
         "pdfError": "Could not prepare the licence. Select both sides again."
+    },
+    "DocumentFiles": {
+        "choosePdf": "Choose PDF",
+        "taxOriginal": "Select the original tax registration certificate downloaded from the Spanish Tax Agency.",
+        "taxCode": "Certificate verification code (optional)",
+        "openError": "The document could not be opened.",
+        "tooLarge": "The PDF exceeds the size limit."
     },
     "GoAccess": {
         "phoneTitle": "Sign in with your phone",

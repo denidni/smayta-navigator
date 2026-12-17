@@ -101,7 +101,7 @@ export async function loadPrivateCargoPhoto(tripId: string): Promise<string> {
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).
 export type VehicleKind = 'bicycle' | 'scooter' | 'motorbike' | 'car' | 'van' | 'truck';
-export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance';
+export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'community_license';
 export type IdentityState = 'approved' | 'pending' | 'rejected' | 'expired' | 'missing';
 
 export type DriverDocument = {
@@ -395,11 +395,12 @@ export const smayta = {
         return transportista;
     },
 
-    async uploadDocument(kind: DocumentKind, file: PhotoFile, expiresAt: string | null): Promise<MiTransportista> {
+    async uploadDocument(kind: DocumentKind, file: PhotoFile, expiresAt: string | null, csvCode?: string): Promise<MiTransportista> {
         const form = new FormData();
         form.append('file', file as any);
         form.append('kind', kind);
         if (expiresAt) form.append('expires_at', expiresAt);
+        if (csvCode) form.append('csv_code', csvCode);
         const { transportista } = await request<{ transportista: MiTransportista }>('/store/transporte/transportista/documentos', { method: 'POST', form });
         return transportista;
     },

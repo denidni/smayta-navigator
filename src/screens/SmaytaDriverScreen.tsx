@@ -12,9 +12,10 @@ import { smayta, getSmaytaToken, type DocumentKind, type MiTransportista, type P
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 import { saveDrivingLicensePdf, removeDrivingLicensePdf } from '../utils/driving-license-pdf';
+import { pickPdf, removePickedPdf } from '../utils/pick-pdf';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
-const EXPIRES: Record<DocumentKind, boolean> = { alta_fiscal: false, driving_license: true, vehicle_insurance: true, goods_insurance: true };
+const EXPIRES: Record<DocumentKind, boolean> = { alta_fiscal: false, driving_license: true, vehicle_insurance: true, goods_insurance: true, community_license: true };
 const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
 const day = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[getLocale()] ?? 'es-ES', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -162,11 +163,14 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
     const [pendingPhoto, setPendingPhoto] = useState<PhotoFile | null>(null);
     const [licenseSides, setLicenseSides] = useState<{ front?: PhotoFile; back?: PhotoFile }>({});
     const [choosingSide, setChoosingSide] = useState(false);
+    const [choosingPdf, setChoosingPdf] = useState(false);
+    const [csv, setCsv] = useState('');
+    const spanishTax = me.country?.toUpperCase() === 'ES';
 
-    const upload = async (kind: DocumentKind, photo: any, expiresAt: string | null) => {
+    const upload = async (kind: DocumentKind, photo: PhotoFile, expiresAt: string | null) => {
         setUploading(kind);
         try {
-            onChange(await smayta.uploadDocument(kind, photo, expiresAt));
+            onChange(await smayta.uploadDocument(kind, photo, expiresAt, kind === 'alta_fiscal' && spanishTax ? csv.trim() || undefined : undefined));
             toast.success(translate('Smayta.driver.uploaded'));
             return true;
         } catch (err) {
@@ -176,8 +180,15 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
         }
     };
 
-    const startUpload = async (kind: DocumentKind) => {
-        const photo = await pickPhoto({ name: kind });
+    const startUpload = async (kind: DocumentKind, source: 'pdf' | 'photo') => {
+        setChoosingPdf(true);
+        let photo: PhotoFile | null;
+        try {
+            photo = source === 'pdf' ? await pickPdf(5) : await pickPhoto({ name: kind });
+        } catch (error) {
+            toast.error(translate(error instanceof Error && error.message === 'document_too_large' ? 'DocumentFiles.tooLarge' : 'DocumentFiles.openError'));
+            return;
+        } finally { setChoosingPdf(false); }
         if (!photo) return;
         if (EXPIRES[kind]) {
             // Los que caducan necesitan la fecha: se pide después de la foto.
@@ -185,7 +196,8 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
             setAskDateFor(kind);
             return;
         }
-        upload(kind, photo, null);
+        try { await upload(kind, photo, null); }
+        finally { if (photo.type === 'application/pdf') await removePickedPdf(photo); }
     };
 
     const chooseLicenseSide = async (side: 'front' | 'back', source: 'camera' | 'gallery') => {
@@ -272,11 +284,19 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                                 </YStack>)}
                                 <BigButton title={translate('LicensePhoto.continue')} loading={uploading === kind} disabled={choosingSide || !licenseSides.front || !licenseSides.back} onPress={() => setAskDateFor(kind)} />
                             </>}
-                            {kind !== 'driving_license' && (!doc || missing || doc.status === 'rejected') && (
+                            {(!doc || missing || doc.status === 'rejected') && <>
+                                {kind === 'alta_fiscal' && spanishTax && <>
+                                    <Text>{translate('DocumentFiles.taxOriginal')}</Text>
+                                    <Field label={translate('DocumentFiles.taxCode')} value={csv} onChangeText={setCsv} autoCapitalize='characters' maxLength={16} />
+                                </>}
+                                <BigButton tone='info' title={translate('DocumentFiles.choosePdf')} disabled={choosingPdf || choosingSide || Boolean(askDateFor) || Boolean(uploading)} onPress={() => void startUpload(kind, 'pdf')} />
+                            </>}
+                            {kind !== 'driving_license' && !(spanishTax && kind === 'alta_fiscal') && (!doc || missing || doc.status === 'rejected') && (
                                 <BigButton
                                     tone='info'
                                     title={translate(doc ? 'Smayta.documents.uploadAgain' : 'Smayta.documents.upload')}
-                                    onPress={() => startUpload(kind)}
+                                    onPress={() => void startUpload(kind, 'photo')}
+                                    disabled={choosingPdf || Boolean(uploading)}
                                     loading={uploading === kind}
                                 />
                             )}
@@ -301,10 +321,14 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                         onChange={(event, date) => {
                             const kind = askDateFor;
                             setAskDateFor(null);
-                            if (event.type === 'dismissed' || !date || !kind) return;
-                            if (kind === 'driving_license') void uploadLicense(ymd(date));
-                            else if (pendingPhoto) void upload(kind, pendingPhoto, ymd(date));
+                            const file = pendingPhoto;
                             setPendingPhoto(null);
+                            if (event.type === 'dismissed' || !date || !kind) {
+                                if (file?.type === 'application/pdf') void removePickedPdf(file);
+                                return;
+                            }
+                            if (file) void upload(kind, file, ymd(date)).finally(() => file.type === 'application/pdf' ? removePickedPdf(file) : undefined);
+                            else if (kind === 'driving_license') void uploadLicense(ymd(date));
                         }}
                     />
                 </Card>

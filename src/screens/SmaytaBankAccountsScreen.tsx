@@ -5,6 +5,7 @@ import { Text, YStack } from 'tamagui';
 import { BigButton, Card, Field, pickPhoto } from '../components/SmaytaUi';
 import { translate as t } from '../utils/localize';
 import { driverVerificationCode } from '../utils/driver-access';
+import { pickPdf, removePickedPdf } from '../utils/pick-pdf';
 import { getSmaytaSessionRevision, smayta, type DriverBankAccounts } from '../utils/smayta-api';
 
 export default function SmaytaBankAccountsScreen() {
@@ -87,6 +88,16 @@ export default function SmaytaBankAccountsScreen() {
                             if (!photo || revision !== getSmaytaSessionRevision() || !focused.current) return;
                             await smayta.uploadDriverBankProof(account.id, photo);
                             await load();
+                        })} />}
+                        {(account.estado === 'justificante' || account.estado === 'rechazada') && <BigButton tone='info' disabled={busy} title={t('DocumentFiles.choosePdf')} onPress={() => void run(async () => {
+                            const revision = getSmaytaSessionRevision();
+                            const file = await pickPdf(8);
+                            if (!file) return;
+                            try {
+                                if (revision !== getSmaytaSessionRevision() || !focused.current) return;
+                                await smayta.uploadDriverBankProof(account.id, file);
+                                await load();
+                            } finally { await removePickedPdf(file); }
                         })} />}
                         {account.estado === 'verificada' && !account.liquidar && !account.liquidar_desde && <BigButton disabled={busy} title={t('BankAccounts.select')} onPress={() => {
                             const revision = getSmaytaSessionRevision();

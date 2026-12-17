@@ -2409,6 +2409,7 @@ __metadata:
     "@react-native-community/cli-platform-android": 20.2.0
     "@react-native-community/cli-platform-ios": 20.2.0
     "@react-native-community/datetimepicker": ^8.2.0
+    "@react-native-documents/picker": 12.1.0
     "@react-native-google-signin/google-signin": latest
     "@react-native/babel-preset": 0.86.0
     "@react-native/eslint-config": 0.86.0
@@ -3907,6 +3908,16 @@ __metadata:
     react-native-windows:
       optional: true
   checksum: e4f0312225b9738d28b075fbfadb0be258ce91610abfd7d5728b06c92113d83de414e9708ae980d605594f037c1e4f68e1078923c34adc42b5c6b712520d65fc
+  languageName: node
+  linkType: hard
+
+"@react-native-documents/picker@npm:12.1.0":
+  version: 12.1.0
+  resolution: "@react-native-documents/picker@npm:12.1.0"
+  peerDependencies:
+    react: "*"
+    react-native: ">=0.79.0"
+  checksum: 93cde0a9f1f83a84ed6ba721e99029b52e8992ca429b4b5c29e3a11fb32f6cc579fc091e22f40562b2cf190be61c38f4319d5ca59595a1cec25ee7fc28376044
   languageName: node
   linkType: hard
 

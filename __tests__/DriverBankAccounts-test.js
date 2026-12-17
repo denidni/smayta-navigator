@@ -1,3 +1,4 @@
+jest.mock('../src/utils/pick-pdf', () => ({ pickPdf: jest.fn(), removePickedPdf: jest.fn() }));
 import React from 'react';
 import Renderer from 'react-test-renderer';
 const mockList = jest.fn();
