@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Linking, PermissionsAndroid, Platform } from 'react-native';
+import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { Camera } from 'react-native-vision-camera';
 import { IdentityCamera, captureBorder } from '../src/components/IdentityCamera';
 import { assessIdentityPhoto } from '../src/utils/identity-photo-quality';
@@ -13,13 +13,44 @@ jest.mock('../src/components/SmaytaUi', () => ({ BigButton: 'TestCameraButton' }
 jest.mock('tamagui', () => ({ Text: 'TestCameraText', XStack: 'TestCameraRow', YStack: 'TestCameraColumn' }));
 jest.mock('react-native-vision-camera', () => {
     const React = require('react');
-    const Camera = React.forwardRef(({ onInitialized }, ref) => {
-        React.useImperativeHandle(ref, () => ({ takePhoto: async () => ({ path: '/test-selfie.jpg' }) }));
-        React.useEffect(() => { onInitialized(); }, []);
+    const Camera = React.forwardRef(({ onInitialized, onPreviewStarted }, ref) => {
+        React.useImperativeHandle(ref, () => ({
+            takePhoto: async () => ({ path: '/test-selfie.jpg' }),
+            takeSnapshot: async () => ({ path: '/test-preview.jpg' }),
+        }));
+        React.useEffect(() => { onInitialized(); onPreviewStarted(); }, []);
         return null;
     });
     Camera.getCameraPermissionStatus = () => 'granted';
     return { Camera, useCameraDevice: () => ({ id: 'test-camera' }) };
+});
+
+test('la vista previa anuncia que el documento es legible antes de tocar el disparador', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const onUse = jest.fn();
+    const readSnapshot = jest.fn()
+        .mockResolvedValueOnce('DOCUMENTO NACIONAL DE IDENTIDAD\n99999999R')
+        .mockResolvedValue('No document');
+    NativeModules.SmaytaIdentityOcr = { readSnapshot };
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='front' passport={false} onClose={jest.fn()} onUse={onUse} />); });
+        const hint = () => renderer.root.findByType('TestCameraText').props.children;
+        expect(hint()).toBe('IdentityCapture.documentGuide');
+        await act(async () => { await jest.advanceTimersByTimeAsync(250); });
+        expect(readSnapshot).toHaveBeenCalledWith('/test-preview.jpg');
+        expect(hint()).toBe('IdentityCapture.readable');
+        expect(onUse).not.toHaveBeenCalled();
+        await act(async () => { await jest.advanceTimersByTimeAsync(700); });
+        expect(hint()).toBe('IdentityCapture.documentGuide');
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+        jest.useRealTimers();
+    }
 });
 
 test('guía ambos giros antes de la selfie y muestra el resultado de calidad', async () => {
