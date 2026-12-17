@@ -114,6 +114,9 @@ export type DriverDocument = {
     created_at: string;
 };
 
+export type AccountContacts = { activo: boolean; telefono: string | null; confirmado: boolean; correo: { email: string | null; confirmado: boolean } };
+export type ContactDestination = { canal: 'correo' } | { telefono: string; pais: 'es' | 'dz' };
+
 export type MiTransportista = {
     id: string;
     name: string;
@@ -328,6 +331,23 @@ export const smayta = {
     async me(): Promise<{ id: string; email: string; first_name: string | null; last_name: string | null; phone: string | null }> {
         const { customer } = await request<{ customer: any }>('/store/customers/me?fields=id,email,first_name,last_name,phone');
         return customer;
+    },
+
+    async accountContacts(): Promise<AccountContacts> {
+        return request('/store/sms/cuenta', { requireAuthentication: true });
+    },
+
+    async sendContactCode(destination: ContactDestination): Promise<void> {
+        await request('/store/sms/codigo', {
+            method: 'POST', requireAuthentication: true,
+            body: { ...destination, idioma: getLocale(), ...('telefono' in destination ? { por: 'sms' } : {}) },
+        });
+    },
+
+    async confirmContact(destination: ContactDestination, code: string): Promise<{ confirmado: boolean }> {
+        return request('/store/sms/verificar', {
+            method: 'POST', requireAuthentication: true, body: { ...destination, codigo: code },
+        });
     },
 
     async transportista(): Promise<MiTransportista | null> {

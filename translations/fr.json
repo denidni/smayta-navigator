@@ -800,6 +800,18 @@
             }
         }
     },
+    "AccountContacts": {
+        "title": "Vérification des coordonnées",
+        "email": "Adresse e-mail",
+        "phone": "Téléphone mobile",
+        "verified": "Vérifié",
+        "unverified": "Non vérifié",
+        "send": "Envoyer le code",
+        "confirm": "Confirmer le code",
+        "code": "Code à six chiffres",
+        "smsUnavailable": "La vérification par SMS est indisponible.",
+        "error": "La vérification a échoué. Réessayez."
+    },
     "GoAccess": {
         "phoneTitle": "Connectez-vous avec votre téléphone",
         "codeInstructions": "Si ce numéro est autorisé, vous recevrez un code au {{phone}}.",

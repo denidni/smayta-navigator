@@ -800,6 +800,18 @@
             }
         }
     },
+    "AccountContacts": {
+        "title": "Contact verification",
+        "email": "Email address",
+        "phone": "Mobile phone",
+        "verified": "Verified",
+        "unverified": "Unverified",
+        "send": "Send code",
+        "confirm": "Confirm code",
+        "code": "Six-digit code",
+        "smsUnavailable": "SMS verification is unavailable.",
+        "error": "Verification could not be completed. Try again."
+    },
     "GoAccess": {
         "phoneTitle": "Sign in with your phone",
         "codeInstructions": "If your number is enabled, you will receive a code at {{phone}}.",

@@ -10,6 +10,7 @@ import { smayta, getSmaytaToken, getSmaytaSessionRevision, smaytaWebUrl, smaytaW
 import { formatMoney } from '../utils/smayta-order';
 import { BigButton, Card, Field, smaytaErrorMessage } from '../components/SmaytaUi';
 import SmaytaSocialLogin from '../components/SmaytaSocialLogin';
+import SmaytaAccountContacts from '../components/SmaytaAccountContacts';
 
 /**
  * «Mi cuenta Smayta» en la app del conductor: entrar o crear la cuenta (la
@@ -149,6 +150,8 @@ const SmaytaAccountScreen = ({ route }) => {
                     </Text>
                     {me?.email && <Text color='$textSecondary'>{me.email}</Text>}
                 </YStack>
+
+                {me?.id && <SmaytaAccountContacts key={me.id} />}
 
                 <Card tone={driver?.status === 'active' ? 'success' : driver ? 'warning' : 'info'}>
                     <Text color='$textPrimary' fontSize='$5' fontWeight='bold'>
