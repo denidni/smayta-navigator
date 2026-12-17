@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import { Image, Linking, NativeModules, PermissionsAndroid, Platform, StyleSheet } from 'react-native';
 import { Camera } from 'react-native-vision-camera';
 import { IdentityCamera, captureBorder } from '../src/components/IdentityCamera';
 import { assessIdentityPhoto } from '../src/utils/identity-photo-quality';
@@ -73,6 +73,9 @@ test('guía ambos giros antes de la selfie y muestra el resultado de calidad', a
     expect(guide()).toBe('IdentityCapture.pose.center');
     await press('Smayta.photo.camera');
     expect(guide()).toBe('IdentityCapture.clear');
+    const preview = renderer.root.findByType(Image);
+    expect(preview.props.resizeMode).toBe('contain');
+    expect(StyleSheet.flatten(preview.parent.props.style)).toMatchObject({ borderColor: '#16A34A', overflow: 'hidden' });
     await press('CameraCapture.done');
     expect(onUse).toHaveBeenCalledWith({ assessment: 'clear', photo: { uri: 'file:///test-selfie.jpg', name: 'selfie.jpg', type: 'image/jpeg' } });
     await act(async () => renderer.unmount());

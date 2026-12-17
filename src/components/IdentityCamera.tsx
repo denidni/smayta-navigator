@@ -133,13 +133,14 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
     return <Modal animationType='slide' onRequestClose={() => { if (!taking.current) onClose(); }}>
         <YStack flex={1} bg='$background'>
             <View style={styles.viewport}>
-                {capture ? <Image source={{ uri: capture.photo.uri }} resizeMode='contain' style={StyleSheet.absoluteFill} /> :
-                    usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive={foreground} photo
+                {!capture && usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive={foreground} photo
                         androidPreviewViewType='texture-view' onInitialized={() => setInitialized(true)} onPreviewStarted={() => setPreviewStarted(true)}
                         onPreviewStopped={() => { setPreviewStarted(false); setReadable(false); }} onError={() => setFailed(true)} />}
                 <View pointerEvents='none' style={[styles.frame, { width: frameWidth,
                     aspectRatio: selfie ? 1 : passport ? 1.42 : 1.59, borderRadius: selfie ? frameWidth / 2 : 12,
-                    borderColor: captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined)) }]} />
+                    borderColor: captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined)) }]}>
+                    {capture && <Image source={{ uri: capture.photo.uri }} resizeMode='contain' style={styles.capturedImage} />}
+                </View>
             </View>
             <YStack padding='$4' gap='$3'>
                 <Text accessibilityLiveRegion='polite'>{translate(capture ? `IdentityCapture.${capture.assessment}` :
@@ -183,5 +184,6 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
 
 const styles = StyleSheet.create({
     viewport: { flex: 1, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center' },
-    frame: { borderWidth: 4 },
+    frame: { borderWidth: 4, overflow: 'hidden' },
+    capturedImage: { width: '100%', height: '100%' },
 });
