@@ -599,7 +599,11 @@
             "askExpiry": "¿Cuándo caduca: {{document}}?",
             "community_license": "Licencia comunitaria",
             "community_licenseHint": "Adjunta la licencia comunitaria de tu vehículo.",
-            "pdfHint": "Puedes elegir un PDF en Archivos o adjuntar una foto cuando el documento lo permita."
+            "pdfHint": "Puedes elegir un PDF en Archivos o adjuntar una foto cuando el documento lo permita.",
+            "driver_card": "Tarjeta del conductor",
+            "driver_cardHint": "La tarjeta o permiso municipal de conductor (VTC o taxi) o tu CAP, por las dos caras.",
+            "transport_license": "Licencia de transporte",
+            "transport_licenseHint": "Tu licencia VTC, VD o de taxi, con la fecha de caducidad."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -806,6 +810,75 @@
                 "nextKm": "Los km del siguiente tienen que ser más que los de ahora",
                 "max": "Has llegado al máximo de mantenimientos",
                 "notFound": "No encontrado"
+            }
+        },
+        "signup": {
+            "cityTitle": "Empieza a ganar con SmaytaGo",
+            "cityHint": "Tú decides cuándo y dónde trabajas.",
+            "city": "Ciudad donde quieres trabajar",
+            "profileTitle": "¿Cómo quieres trabajar?",
+            "vehicleTitle": "¿Con qué vehículo?",
+            "termsTitle": "Condiciones de colaboración",
+            "termsHint": "Lee las condiciones de SmaytaGo. Al aceptarlas te das de alta y sigues con tus documentos.",
+            "termsRead": "Leer las condiciones",
+            "termsAccept": "Acepto y me doy de alta",
+            "next": "Siguiente",
+            "back": "Atrás",
+            "welcome": "Te damos la bienvenida, {{name}}",
+            "stepsLeft": "Completa {{count}} pasos más para empezar a trabajar.",
+            "stepsDone": "Has hecho todos los pasos. Smayta lo está revisando.",
+            "stepTerms": "Condiciones",
+            "stepIdentity": "Documento de identidad y selfie",
+            "stepPayout": "Datos de cobro",
+            "profiles": {
+                "fleet_delivery": {
+                    "title": "Reparto con una flota",
+                    "hint": "Repartes en bici, patinete, moto o coche para una empresa de reparto."
+                },
+                "vtc_employee": {
+                    "title": "Conductor VTC asalariado",
+                    "hint": "Conduces para una empresa o un titular con licencias VTC."
+                },
+                "vtc_owner": {
+                    "title": "Con licencias VTC",
+                    "hint": "Eres empresa o autónomo con tus licencias VTC."
+                },
+                "vd_owner": {
+                    "title": "Con licencias VD",
+                    "hint": "Eres empresa o autónomo con licencias VD de autocar o minibús."
+                },
+                "vd_employee": {
+                    "title": "Sin licencias VD",
+                    "hint": "Conduces el autocar o minibús de una empresa con licencias VD."
+                },
+                "taxi_employee": {
+                    "title": "Taxista asalariado",
+                    "hint": "Conduces el taxi de otro titular, con tu permiso municipal."
+                },
+                "taxi_owner": {
+                    "title": "Propietario de licencia de taxi",
+                    "hint": "Tienes una o más licencias de taxi."
+                },
+                "dz_vtc": {
+                    "title": "Chófer VTC",
+                    "hint": "Llevas pasajeros con tu coche."
+                },
+                "dz_taxi": {
+                    "title": "Taxista",
+                    "hint": "Tienes un taxi con su licencia."
+                },
+                "dz_food_delivery": {
+                    "title": "Reparto de comida y compras",
+                    "hint": "Repartes comida y compras en bici, patinete, moto o coche."
+                },
+                "dz_parcels_city": {
+                    "title": "Paquetes en la ciudad",
+                    "hint": "Repartes paquetes en tu ciudad en moto o coche."
+                },
+                "dz_parcels_intercity": {
+                    "title": "Paquetes entre wilayas",
+                    "hint": "Llevas paquetes de una wilaya a otra en furgoneta o camión."
+                }
             }
         }
     },

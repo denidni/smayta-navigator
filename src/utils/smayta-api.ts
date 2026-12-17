@@ -101,7 +101,7 @@ export async function loadPrivateCargoPhoto(tripId: string): Promise<string> {
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).
 export type VehicleKind = 'bicycle' | 'scooter' | 'motorbike' | 'car' | 'van' | 'truck';
-export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'community_license';
+export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'community_license' | 'driver_card' | 'transport_license';
 export type IdentityState = 'approved' | 'pending' | 'rejected' | 'expired' | 'missing';
 
 export type DriverDocument = {
@@ -133,6 +133,8 @@ export type MiTransportista = {
     country: string;
     vehicle_kind: VehicleKind | null;
     vehicle_plate: string | null;
+    /** Cómo trabaja (servidores antiguos no lo mandan). */
+    work_profile?: string | null;
     legal_name: string | null;
     tax_id: string | null;
     address_line: string | null;
@@ -174,6 +176,7 @@ export type TransportistaInput = Partial<{
     country: 'ES' | 'DZ';
     vehicle_kind: VehicleKind;
     vehicle_plate: string | null;
+    work_profile: string;
     legal_name: string | null;
     tax_id: string | null;
     address_line: string | null;

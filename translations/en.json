@@ -599,7 +599,11 @@
             "askExpiry": "When does it expire: {{document}}?",
             "community_license": "Community licence",
             "community_licenseHint": "Attach the community licence for your vehicle.",
-            "pdfHint": "Choose a PDF from Files or attach a photo where the document allows it."
+            "pdfHint": "Choose a PDF from Files or attach a photo where the document allows it.",
+            "driver_card": "Driver card",
+            "driver_cardHint": "Your council driver card or permit (VTC or taxi) or your CPC, both sides.",
+            "transport_license": "Transport licence",
+            "transport_licenseHint": "Your VTC, VD or taxi licence, with its expiry date."
         },
         "identity": {
             "title": "Verify your identity",
@@ -806,6 +810,75 @@
                 "nextKm": "The km for the next one have to be more than the current ones",
                 "max": "You have reached the maximum number of maintenance records",
                 "notFound": "Not found"
+            }
+        },
+        "signup": {
+            "cityTitle": "Start earning with SmaytaGo",
+            "cityHint": "You decide when and where you work.",
+            "city": "City where you want to work",
+            "profileTitle": "How do you want to work?",
+            "vehicleTitle": "Which vehicle?",
+            "termsTitle": "Partnership terms",
+            "termsHint": "Read the SmaytaGo terms. When you accept them you are signed up and go on to your documents.",
+            "termsRead": "Read the terms",
+            "termsAccept": "I accept and sign up",
+            "next": "Next",
+            "back": "Back",
+            "welcome": "Welcome, {{name}}",
+            "stepsLeft": "Complete {{count}} more steps to start working.",
+            "stepsDone": "You have done every step. Smayta is reviewing it.",
+            "stepTerms": "Terms",
+            "stepIdentity": "Identity document and selfie",
+            "stepPayout": "Payout details",
+            "profiles": {
+                "fleet_delivery": {
+                    "title": "Delivery with a fleet",
+                    "hint": "You deliver by bicycle, scooter, motorbike or car for a delivery company."
+                },
+                "vtc_employee": {
+                    "title": "Employed VTC driver",
+                    "hint": "You drive for a company or a holder with VTC licences."
+                },
+                "vtc_owner": {
+                    "title": "VTC licence holder",
+                    "hint": "You are a company or self-employed with your own VTC licences."
+                },
+                "vd_owner": {
+                    "title": "VD licence holder",
+                    "hint": "You are a company or self-employed with VD licences for coaches or minibuses."
+                },
+                "vd_employee": {
+                    "title": "Without VD licences",
+                    "hint": "You drive a company's coach or minibus that has VD licences."
+                },
+                "taxi_employee": {
+                    "title": "Employed taxi driver",
+                    "hint": "You drive another holder's taxi, with your council permit."
+                },
+                "taxi_owner": {
+                    "title": "Taxi licence owner",
+                    "hint": "You own one or more taxi licences."
+                },
+                "dz_vtc": {
+                    "title": "VTC driver",
+                    "hint": "You carry passengers in your own car."
+                },
+                "dz_taxi": {
+                    "title": "Taxi driver",
+                    "hint": "You have a taxi with its licence."
+                },
+                "dz_food_delivery": {
+                    "title": "Food and grocery delivery",
+                    "hint": "You deliver food and groceries by bicycle, scooter, motorbike or car."
+                },
+                "dz_parcels_city": {
+                    "title": "Parcels in the city",
+                    "hint": "You deliver parcels in your city by motorbike or car."
+                },
+                "dz_parcels_intercity": {
+                    "title": "Parcels between wilayas",
+                    "hint": "You carry parcels from one wilaya to another by van or truck."
+                }
             }
         }
     },

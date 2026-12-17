@@ -599,7 +599,11 @@
             "askExpiry": "Quand expire : {{document}} ?",
             "community_license": "Licence communautaire",
             "community_licenseHint": "Joignez la licence communautaire de votre véhicule.",
-            "pdfHint": "Choisissez un PDF dans Fichiers ou ajoutez une photo lorsque le document le permet."
+            "pdfHint": "Choisissez un PDF dans Fichiers ou ajoutez une photo lorsque le document le permet.",
+            "driver_card": "Carte du conducteur",
+            "driver_cardHint": "Votre carte ou permis municipal de conducteur (VTC ou taxi) ou votre FIMO, recto et verso.",
+            "transport_license": "Licence de transport",
+            "transport_licenseHint": "Votre licence VTC, VD ou de taxi, avec sa date d'expiration."
         },
         "identity": {
             "title": "Vérifiez votre identité",
@@ -806,6 +810,75 @@
                 "nextKm": "Les km du prochain doivent être supérieurs aux km actuels",
                 "max": "Vous avez atteint le nombre maximum d'entretiens",
                 "notFound": "Introuvable"
+            }
+        },
+        "signup": {
+            "cityTitle": "Commencez à gagner avec SmaytaGo",
+            "cityHint": "Vous décidez quand et où vous travaillez.",
+            "city": "Ville où vous voulez travailler",
+            "profileTitle": "Comment voulez-vous travailler ?",
+            "vehicleTitle": "Avec quel véhicule ?",
+            "termsTitle": "Conditions de collaboration",
+            "termsHint": "Lisez les conditions de SmaytaGo. En les acceptant, vous êtes inscrit et vous passez à vos documents.",
+            "termsRead": "Lire les conditions",
+            "termsAccept": "J'accepte et je m'inscris",
+            "next": "Suivant",
+            "back": "Retour",
+            "welcome": "Bienvenue, {{name}}",
+            "stepsLeft": "Encore {{count}} étapes pour commencer à travailler.",
+            "stepsDone": "Vous avez fait toutes les étapes. Smayta les vérifie.",
+            "stepTerms": "Conditions",
+            "stepIdentity": "Pièce d'identité et selfie",
+            "stepPayout": "Données de paiement",
+            "profiles": {
+                "fleet_delivery": {
+                    "title": "Livraison avec une flotte",
+                    "hint": "Vous livrez à vélo, trottinette, moto ou voiture pour une entreprise de livraison."
+                },
+                "vtc_employee": {
+                    "title": "Chauffeur VTC salarié",
+                    "hint": "Vous conduisez pour une entreprise ou un titulaire de licences VTC."
+                },
+                "vtc_owner": {
+                    "title": "Titulaire de licences VTC",
+                    "hint": "Vous êtes une entreprise ou indépendant avec vos licences VTC."
+                },
+                "vd_owner": {
+                    "title": "Titulaire de licences VD",
+                    "hint": "Vous êtes une entreprise ou indépendant avec des licences VD d'autocar ou de minibus."
+                },
+                "vd_employee": {
+                    "title": "Sans licence VD",
+                    "hint": "Vous conduisez l'autocar ou le minibus d'une entreprise qui a des licences VD."
+                },
+                "taxi_employee": {
+                    "title": "Chauffeur de taxi salarié",
+                    "hint": "Vous conduisez le taxi d'un autre titulaire, avec votre permis municipal."
+                },
+                "taxi_owner": {
+                    "title": "Propriétaire de licence de taxi",
+                    "hint": "Vous avez une ou plusieurs licences de taxi."
+                },
+                "dz_vtc": {
+                    "title": "Chauffeur VTC",
+                    "hint": "Vous transportez des passagers avec votre voiture."
+                },
+                "dz_taxi": {
+                    "title": "Chauffeur de taxi",
+                    "hint": "Vous avez un taxi avec sa licence."
+                },
+                "dz_food_delivery": {
+                    "title": "Livraison de repas et de courses",
+                    "hint": "Vous livrez repas et courses à vélo, trottinette, moto ou voiture."
+                },
+                "dz_parcels_city": {
+                    "title": "Colis en ville",
+                    "hint": "Vous livrez des colis dans votre ville à moto ou en voiture."
+                },
+                "dz_parcels_intercity": {
+                    "title": "Colis entre wilayas",
+                    "hint": "Vous transportez des colis d'une wilaya à l'autre en fourgon ou en camion."
+                }
             }
         }
     },

@@ -1,10 +1,8 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Linking, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Button, Checkbox, Spinner, Text, XStack, YStack } from 'tamagui';
-import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
+import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
 import { config } from '../utils';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
@@ -14,9 +12,10 @@ import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '..
 import { saveDrivingLicensePdf, removeDrivingLicensePdf } from '../utils/driving-license-pdf';
 import { LicenseGuidedCapture, type LicenseResult } from '../components/IdentityGuidedCapture';
 import { pickPdf, removePickedPdf } from '../utils/pick-pdf';
+import { hasPlate, profilesFor, vehiclesFor } from '../utils/work-profiles';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
-const EXPIRES: Record<DocumentKind, boolean> = { alta_fiscal: false, driving_license: true, vehicle_insurance: true, goods_insurance: true, community_license: true };
+const EXPIRES: Record<DocumentKind, boolean> = { alta_fiscal: false, driving_license: true, vehicle_insurance: true, goods_insurance: true, community_license: true, driver_card: true, transport_license: true };
 const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
 const day = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[getLocale()] ?? 'es-ES', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -71,17 +70,53 @@ const SmaytaDriverScreen = () => {
     );
 };
 
+type SignUpStep = 'city' | 'profile' | 'vehicle' | 'terms';
+
+/**
+ * Alta en pasos, como la de las apps de VTC y reparto (Halim, 18-12-2026):
+ * dónde quiere trabajar, cómo (perfiles de `work-profiles.ts`, según el país
+ * del servidor), con qué vehículo si el perfil admite varios, y las
+ * condiciones. Al aceptarlas se da de alta; los documentos van después, en la
+ * lista de pasos.
+ */
 export const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) => {
+    const country: 'ES' | 'DZ' = String(config('DEFAULT_COUNTRY', '')).toUpperCase() === 'DZ' ? 'DZ' : 'ES';
+    const [step, setStep] = useState<SignUpStep>('city');
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
-    const country: 'ES' | 'DZ' = String(config('DEFAULT_COUNTRY', '')).toUpperCase() === 'DZ' ? 'DZ' : 'ES';
+    const [city, setCity] = useState('');
+    const [profile, setProfile] = useState<string | null>(null);
     const [vehicle, setVehicle] = useState<VehicleKind | null>(null);
     const [plate, setPlate] = useState('');
-    const [accept, setAccept] = useState(false);
     const [busy, setBusy] = useState(false);
-    const ready = name.trim().length >= 2 && /^\+?[0-9 ]{6,20}$/.test(phone.trim()) && vehicle && accept;
+    const vehicles = vehiclesFor(country, profile);
+    const chosenVehicle = vehicles.length === 1 ? vehicles[0] : vehicle && vehicles.includes(vehicle) ? vehicle : null;
+
+    // Nombre y teléfono de su cuenta de Smayta, para no escribirlos otra vez.
+    useEffect(() => {
+        let alive = true;
+        smayta
+            .me()
+            .then((account) => {
+                if (!alive) return;
+                setName((v) => v || [account.first_name, account.last_name].filter(Boolean).join(' '));
+                setPhone((v) => v || account.phone || '');
+            })
+            .catch(() => undefined);
+        return () => {
+            alive = false;
+        };
+    }, []);
+
+    const cityReady = name.trim().length >= 2 && /^\+?[0-9 ]{6,20}$/.test(phone.trim()) && city.trim().length >= 2;
+
+    const chooseProfile = (key: string) => {
+        setProfile(key);
+        setVehicle(null);
+    };
 
     const submit = async () => {
+        if (!profile || !chosenVehicle) return;
         setBusy(true);
         try {
             onDone(
@@ -89,8 +124,10 @@ export const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) =>
                     name: name.trim(),
                     phone: phone.trim(),
                     country,
-                    vehicle_kind: vehicle!,
-                    vehicle_plate: plate.trim() || null,
+                    city: city.trim(),
+                    work_profile: profile,
+                    vehicle_kind: chosenVehicle,
+                    vehicle_plate: hasPlate(chosenVehicle) ? plate.trim() || null : null,
                     accept_conditions: true,
                 })
             );
@@ -102,57 +139,137 @@ export const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) =>
         }
     };
 
+    const back = (to: SignUpStep) => (
+        <Button bg='transparent' onPress={() => setStep(to)} testID='signup-back'>
+            <Button.Text color='$textSecondary'>{translate('Smayta.signup.back')}</Button.Text>
+        </Button>
+    );
+
+    if (step === 'city') {
+        return (
+            <YStack space='$3'>
+                <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
+                    {translate('Smayta.signup.cityTitle')}
+                </Text>
+                <Text color='$textSecondary'>{translate('Smayta.signup.cityHint')}</Text>
+                <Text color='$textPrimary' testID='smayta-driver-country'>
+                    {translate('Smayta.driver.country' + country)}
+                </Text>
+                <Field label={translate('Smayta.signup.city')} value={city} onChangeText={setCity} autoComplete='postal-address-locality' testID='signup-city' />
+                <Field label={translate('Smayta.driver.fullName')} value={name} onChangeText={setName} autoComplete='name' />
+                <Field
+                    label={translate('Smayta.account.phone')}
+                    hint={translate('Smayta.driver.phoneHint')}
+                    value={phone}
+                    onChangeText={setPhone}
+                    keyboardType='phone-pad'
+                    placeholder={country === 'DZ' ? '+213 600 000 000' : '+34 600 000 000'}
+                />
+                <BigButton title={translate('Smayta.signup.next')} onPress={() => setStep('profile')} disabled={!cityReady} testID='signup-next' />
+            </YStack>
+        );
+    }
+
+    if (step === 'profile') {
+        return (
+            <YStack space='$3'>
+                <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
+                    {translate('Smayta.signup.profileTitle')}
+                </Text>
+                {profilesFor(country).map((key) => {
+                    const on = key === profile;
+                    return (
+                        <Pressable key={key} onPress={() => chooseProfile(key)} accessibilityRole='radio' accessibilityState={{ checked: on }} testID={`signup-profile-${key}`}>
+                            <YStack borderWidth={on ? 2 : 1} borderColor={on ? '$primary' : '$borderColor'} bg='$surface' borderRadius='$4' p='$3' space='$1'>
+                                <Text color='$textPrimary' fontWeight='bold' fontSize='$5'>
+                                    {translate(`Smayta.signup.profiles.${key}.title`)}
+                                </Text>
+                                <Text color='$textSecondary' fontSize='$3'>
+                                    {translate(`Smayta.signup.profiles.${key}.hint`)}
+                                </Text>
+                            </YStack>
+                        </Pressable>
+                    );
+                })}
+                <BigButton
+                    title={translate('Smayta.signup.next')}
+                    onPress={() => setStep(vehicles.length > 1 || hasPlate(vehicles[0] ?? null) ? 'vehicle' : 'terms')}
+                    disabled={!profile}
+                    testID='signup-next'
+                />
+                {back('city')}
+            </YStack>
+        );
+    }
+
+    if (step === 'vehicle') {
+        return (
+            <YStack space='$3'>
+                <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
+                    {translate('Smayta.signup.vehicleTitle')}
+                </Text>
+                {vehicles.length > 1 && (
+                    <Chips options={vehicles.map((v) => ({ value: v, label: translate(`Smayta.vehicles.${v}`) }))} value={chosenVehicle} onChange={setVehicle} />
+                )}
+                {hasPlate(chosenVehicle) && <Field label={translate('Smayta.driver.plate')} value={plate} onChangeText={setPlate} autoCapitalize='characters' testID='signup-plate' />}
+                <BigButton title={translate('Smayta.signup.next')} onPress={() => setStep('terms')} disabled={!chosenVehicle} testID='signup-next' />
+                {back('profile')}
+            </YStack>
+        );
+    }
+
     return (
         <YStack space='$3'>
             <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
-                {translate('Smayta.driver.signupTitle')}
+                {translate('Smayta.signup.termsTitle')}
             </Text>
-            <Card tone='info'>
-                <Text color='$infoText' fontWeight='bold'>
-                    {translate('Smayta.driver.needTitle')}
-                </Text>
-                {['needTax', 'needGoods', 'needVehicle', 'needBank', 'needIdentity'].map((k) => (
-                    <Text key={k} color='$infoText'>
-                        • {translate(`Smayta.driver.${k}`)}
-                    </Text>
-                ))}
-            </Card>
-            <Field label={translate('Smayta.driver.fullName')} value={name} onChangeText={setName} autoComplete='name' />
-            <Field
-                label={translate('Smayta.account.phone')}
-                hint={translate('Smayta.driver.phoneHint')}
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType='phone-pad'
-                placeholder={country === 'DZ' ? '+213 600 000 000' : '+34 600 000 000'}
-            />
-            <Text color='$textSecondary' fontSize='$3' fontWeight='bold'>
-                {translate('Smayta.driver.country')}
-            </Text>
-            <Text color='$textPrimary' testID='smayta-driver-country'>{translate('Smayta.driver.country' + country)}</Text>
-            <Text color='$textSecondary' fontSize='$3' fontWeight='bold'>
-                {translate('Smayta.driver.vehicle')}
-            </Text>
-            <Chips options={VEHICLES.map((v) => ({ value: v, label: translate(`Smayta.vehicles.${v}`) }))} value={vehicle} onChange={setVehicle} />
-            {vehicle && vehicle !== 'bicycle' && vehicle !== 'scooter' && (
-                <Field label={translate('Smayta.driver.plate')} value={plate} onChangeText={setPlate} autoCapitalize='characters' />
-            )}
-            <XStack alignItems='center' space='$3'>
-                <Checkbox size='$5' checked={accept} onCheckedChange={(v) => setAccept(v === true)}>
-                    <Checkbox.Indicator>
-                        <FontAwesomeIcon icon={faCheck} />
-                    </Checkbox.Indicator>
-                </Checkbox>
-                <Text color='$textPrimary' flex={1} onPress={() => setAccept(!accept)}>
-                    {translate('Smayta.driver.acceptConditions')}
-                </Text>
-            </XStack>
+            <Text color='$textSecondary'>{translate('Smayta.signup.termsHint')}</Text>
             <Button bg='transparent' onPress={() => Linking.openURL(config('TERMS_URL', ''))}>
                 <Button.Text color='$textSecondary' textDecorationLine='underline'>
-                    {translate('Smayta.driver.readConditions')}
+                    {translate('Smayta.signup.termsRead')}
                 </Button.Text>
             </Button>
-            <BigButton title={translate('Smayta.driver.signupButton')} onPress={submit} loading={busy} disabled={!ready} />
+            <BigButton title={translate('Smayta.signup.termsAccept')} onPress={submit} loading={busy} disabled={!profile || !chosenVehicle} testID='signup-accept' />
+            {back(vehicles.length > 1 || hasPlate(chosenVehicle) ? 'vehicle' : 'profile')}
+        </YStack>
+    );
+};
+
+/** «Completa N pasos más»: las condiciones, la identidad, cada documento y los datos de cobro, con su barra. */
+export const DriverSteps = ({ me }: { me: MiTransportista }) => {
+    const steps: { key: string; label: string; done: boolean }[] = [
+        { key: 'terms', label: translate('Smayta.signup.stepTerms'), done: true },
+        ...(me.identity_required || me.identity !== 'missing'
+            ? [{ key: 'identity', label: translate('Smayta.signup.stepIdentity'), done: me.identity === 'approved' || me.identity === 'pending' }]
+            : []),
+        ...me.required_documents.map((kind) => {
+            const doc = me.documents.find((d) => d.kind === kind && d.status !== 'replaced');
+            return { key: kind, label: translate(`Smayta.documents.${kind}`), done: Boolean(doc && doc.status !== 'rejected') };
+        }),
+        { key: 'payout', label: translate('Smayta.signup.stepPayout'), done: !me.missing.length },
+    ];
+    const left = steps.filter((s) => !s.done).length;
+    return (
+        <YStack space='$2' testID='driver-steps'>
+            <Text color='$textPrimary' fontSize='$7' fontWeight='bold'>
+                {translate('Smayta.signup.welcome', { name: me.name.split(' ')[0] })}
+            </Text>
+            <Text color='$textSecondary'>{left ? translate('Smayta.signup.stepsLeft', { count: left }) : translate('Smayta.signup.stepsDone')}</Text>
+            <XStack space='$1'>
+                {steps.map((s) => (
+                    <YStack key={s.key} flex={1} height={4} borderRadius={2} bg={s.done ? '$success' : '$borderColor'} />
+                ))}
+            </XStack>
+            {steps.map((s) => (
+                <XStack key={s.key} alignItems='center' space='$2' testID={`driver-step-${s.key}`}>
+                    <Text color={s.done ? '$success' : '$textSecondary'} width={18}>
+                        {s.done ? '✓' : '○'}
+                    </Text>
+                    <Text color='$textPrimary' flex={1}>
+                        {s.label}
+                    </Text>
+                </XStack>
+            ))}
         </YStack>
     );
 };
@@ -245,6 +362,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
 
     return (
         <YStack space='$4'>
+            {me.status !== 'active' && <DriverSteps me={me} />}
             <Card tone={me.status === 'active' ? 'success' : 'warning'}>
                 <Text color={me.status === 'active' ? '$successText' : '$warningText'} fontSize='$6' fontWeight='bold'>
                     {translate(`Smayta.driver.status.${me.status}`)}

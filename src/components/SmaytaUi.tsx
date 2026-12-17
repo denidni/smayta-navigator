@@ -107,16 +107,18 @@ export const BigButton = ({
     loading = false,
     disabled = false,
     tone = 'success',
+    testID,
 }: {
     title: string;
     onPress: () => void;
     loading?: boolean;
     disabled?: boolean;
     tone?: 'primary' | 'success' | 'info' | 'error';
+    testID?: string;
 }) => {
     const theme = useTheme();
     return (
-        <Button height={56} bg={`$${tone}`} borderWidth={1} borderColor={`$${tone}Border`} onPress={onPress} disabled={disabled || loading} opacity={disabled ? 0.5 : 1}>
+        <Button height={56} bg={`$${tone}`} borderWidth={1} borderColor={`$${tone}Border`} onPress={onPress} disabled={disabled || loading} opacity={disabled ? 0.5 : 1} testID={testID}>
             {loading && (
                 <Button.Icon>
                     <Spinner color={theme[`${tone}Text`]?.val} />
