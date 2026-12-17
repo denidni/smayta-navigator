@@ -31,6 +31,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     const taking = useRef(false);
     const active = useRef(false);
     const draftUri = useRef<string | undefined>(undefined);
+    const confirmedCapture = useRef(false);
     const [permission, setPermission] = useState<boolean>();
     const [requestingPermission, setRequestingPermission] = useState(false);
     const [initialized, setInitialized] = useState(false);
@@ -42,6 +43,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     const [foreground, setForeground] = useState(true);
     const [readable, setReadable] = useState(false);
     const [manualRetake, setManualRetake] = useState(false);
+    const [advanceCapture, setAdvanceCapture] = useState(false);
     const [pose, setPose] = useState<'right' | 'left' | 'center'>('right');
     const guide = selfie ? `IdentityCapture.pose.${pose}` : step && side === 'back'
         ? 'IdentityCapture.flow.flip' : 'IdentityCapture.documentGuide';
@@ -147,6 +149,8 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
             const assessment = await assessIdentityPhoto(uri);
             if (active.current) {
                 draftUri.current = uri;
+                confirmedCapture.current = false;
+                setAdvanceCapture(Boolean(step && readable && assessment === 'clear' && cropped !== false && !manualRetake));
                 setCapture({ photo: { uri, name: `${side}.jpg`, type: 'image/jpeg' }, assessment, ...(cropped === undefined ? {} : { cropped }) });
             } else {
                 await RNFS.unlink(uri.replace(/^file:\/\//, '')).catch(() => undefined);
@@ -158,13 +162,26 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
             taking.current = false;
             if (active.current) setBusy(false);
         }
-    }, [initialized, passport, readable, reader, side, tracksPose]);
+    }, [initialized, manualRetake, passport, readable, reader, side, step, tracksPose]);
+
+    const useCurrentPhoto = useCallback(() => {
+        if (!capture || confirmedCapture.current) return;
+        confirmedCapture.current = true;
+        draftUri.current = undefined;
+        onUse(capture);
+    }, [capture, onUse]);
 
     useEffect(() => {
         if (!step || manualRetake || photoFailed || !readable || !previewStarted || !foreground || busy || capture || failed) return;
         const timer = setTimeout(() => void take(), 450);
         return () => clearTimeout(timer);
     }, [step, manualRetake, photoFailed, readable, previewStarted, foreground, busy, capture, failed, take]);
+
+    useEffect(() => {
+        if (!capture || !advanceCapture || !foreground) return;
+        const timer = setTimeout(useCurrentPhoto, 850);
+        return () => clearTimeout(timer);
+    }, [capture, advanceCapture, foreground, useCurrentPhoto]);
 
     const frameWidth = selfie ? Math.min(width * 0.74, height * 0.43, 420) : Math.min(width * 0.88, height * 0.45, 490);
     const borderColor = captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined));
@@ -197,7 +214,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                 </View>}
             </View>
             <YStack padding='$4' gap='$3'>
-                <Text accessibilityLiveRegion='polite'>{translate(capture ? `IdentityCapture.${capture.assessment}` :
+                <Text accessibilityLiveRegion='polite'>{translate(capture ? advanceCapture ? 'IdentityCapture.flow.captured' : `IdentityCapture.${capture.assessment}` :
                     permission === false ? 'IdentityCapture.permission.hint' :
                     failed || (permission && !device) ? 'IdentityCapture.cameraUnavailable' :
                     photoFailed ? 'IdentityCapture.photoFailed' :
@@ -214,13 +231,11 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                             setPreviewStarted(false);
                             setReadable(false);
                             setManualRetake(true);
+                            setAdvanceCapture(false);
                             setPose('right');
                             setCapture(undefined);
                         }} />
-                        <BigButton title={translate(step ? 'IdentityCapture.flow.usePhoto' : 'CameraCapture.done')} onPress={() => {
-                            draftUri.current = undefined;
-                            onUse(capture);
-                        }} />
+                        <BigButton title={translate(step ? 'IdentityCapture.flow.usePhoto' : 'CameraCapture.done')} onPress={useCurrentPhoto} />
                     </> : permission === false ? <>
                         <BigButton title={translate('IdentityCapture.permission.allow')} loading={requestingPermission} disabled={requestingPermission} onPress={() => void requestPermission()} />
                         <BigButton tone='info' title={translate('IdentityCapture.permission.settings')} disabled={requestingPermission} onPress={() => void Linking.openSettings().catch(() => undefined)} />

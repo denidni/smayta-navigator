@@ -90,12 +90,15 @@ test('reserva el verde para una foto evaluada con buena calidad', () => {
     for (const result of [undefined, 'unchecked', 'dark', 'light', 'detail']) expect(captureBorder(result)).toBe('#DC2626');
 });
 
-test('la captura guiada toma la foto al leer el documento y espera su confirmación', async () => {
+test.each([
+    ['clear', true],
+    ['detail', false],
+])('la captura guiada avanza automáticamente solo con una foto clara (%s)', async (assessment, autoAdvance) => {
     jest.useFakeTimers();
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     const onUse = jest.fn();
     NativeModules.SmaytaIdentityOcr = { readSnapshot: async () => 'DOCUMENTO NACIONAL DE IDENTIDAD\n99999999R' };
-    assessIdentityPhoto.mockResolvedValueOnce('clear');
+    assessIdentityPhoto.mockResolvedValueOnce(assessment);
     let renderer;
     const act = ReactTestRenderer.act;
     try {
@@ -106,7 +109,11 @@ test('la captura guiada toma la foto al leer el documento y espera su confirmaci
         await act(async () => { await jest.advanceTimersByTimeAsync(450); });
         expect(renderer.root.findByType(Image).props.source.uri).toBe('file:///test-selfie.jpg');
         expect(onUse).not.toHaveBeenCalled();
-        await act(async () => { renderer.root.findByProps({ title: 'IdentityCapture.flow.usePhoto' }).props.onPress(); });
+        await act(async () => { await jest.advanceTimersByTimeAsync(850); });
+        if (!autoAdvance) {
+            expect(onUse).not.toHaveBeenCalled();
+            await act(async () => { renderer.root.findByProps({ title: 'IdentityCapture.flow.usePhoto' }).props.onPress(); });
+        }
         expect(onUse).toHaveBeenCalledTimes(1);
     } finally {
         if (renderer) await act(async () => renderer.unmount());

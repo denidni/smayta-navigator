@@ -852,6 +852,7 @@
     },
     "IdentityCapture": {
         "flow": {
+            "captured": "Foto lista. Continuando al siguiente paso.",
             "flip": "Da la vuelta a la tarjeta y encuadra el reverso completo.",
             "title": "Captura guiada",
             "card": "Primero el anverso, después el reverso y por último la selfie.",

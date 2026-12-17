@@ -852,6 +852,7 @@
     },
     "IdentityCapture": {
         "flow": {
+            "captured": "Photo prête. Passage à l’étape suivante.",
             "flip": "Retournez la carte et placez tout le verso dans le cadre.",
             "title": "Capture guidée",
             "card": "Photographiez le recto, puis le verso et enfin le selfie.",

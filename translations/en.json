@@ -852,6 +852,7 @@
     },
     "IdentityCapture": {
         "flow": {
+            "captured": "Photo ready. Moving to the next step.",
             "flip": "Turn the card over and fit the entire back inside the frame.",
             "title": "Guided capture",
             "card": "Capture the front, then the back, then your selfie.",
