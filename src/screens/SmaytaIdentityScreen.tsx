@@ -1,18 +1,21 @@
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Image, ScrollView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Checkbox, Text, XStack, YStack } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { translate } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, type PhotoFile } from '../utils/smayta-api';
+import { getSmaytaSessionRevision, smayta, type IdentityView, type PhotoFile } from '../utils/smayta-api';
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
+import { identityPhotoWarning, type PhotoWarning } from '../utils/identity-photo-quality';
 
 /** Documentos que acepta Smayta según el país del documento (docs/identidad.md del repo de Smayta). */
 const DOCUMENT_TYPES: Record<string, string[]> = { ES: ['dni', 'nie', 'passport'], DZ: ['cni', 'passport'] };
 /** Países en los que hay que escribir el número de identificación nacional (NIN argelino, 18 cifras). */
 const NIN_COUNTRIES = ['DZ'];
+type Side = 'front' | 'back' | 'selfie';
+type Capture = { photo: PhotoFile; warning: PhotoWarning | null };
 
 /**
  * Verificación de identidad: foto del documento (por las dos caras, salvo el
@@ -24,45 +27,84 @@ const SmaytaIdentityScreen = ({ route }) => {
     const [country, setCountry] = useState<string>(route?.params?.country === 'DZ' ? 'DZ' : 'ES');
     const types = DOCUMENT_TYPES[country];
     const [documentType, setDocumentType] = useState<string>(types[0]);
-    const [front, setFront] = useState<PhotoFile | null>(null);
-    const [back, setBack] = useState<PhotoFile | null>(null);
-    const [selfie, setSelfie] = useState<PhotoFile | null>(null);
+    const [photos, setPhotos] = useState<Partial<Record<Side, Capture>>>({});
+    const [picking, setPicking] = useState<Side | null>(null);
+    const operation = useRef(false);
+    const { front, back, selfie } = photos;
     const [consent, setConsent] = useState(false);
     const [busy, setBusy] = useState(false);
     const [nin, setNin] = useState('');
+    const [last, setLast] = useState<IdentityView['last']>(null);
+    useFocusEffect(useCallback(() => {
+        let open = true;
+        const revision = getSmaytaSessionRevision();
+        void smayta.identity().then(result => {
+            if (open && revision === getSmaytaSessionRevision()) setLast(result.last);
+        }).catch(() => undefined);
+        return () => { open = false; };
+    }, []));
     const needsBack = documentType !== 'passport';
     const askNin = NIN_COUNTRIES.includes(country);
     const ninDigits = nin.replace(/[\s.\-_/]/g, '');
     const ninOk = !askNin || (/^\d{18}$/.test(ninDigits) && !/^(\d)\1{17}$/.test(ninDigits));
-    const ready = front && (!needsBack || back) && selfie && consent && ninOk;
+    const ready = front && (!needsBack || back) && selfie && consent && ninOk && !picking;
+
+    const pickSide = async (side: Side, source: 'camera' | 'gallery') => {
+        if (operation.current) return;
+        operation.current = true;
+        setPicking(side);
+        try {
+            const photo = await pickPhoto({ name: side, front: side === 'selfie', source });
+            if (!photo) return;
+            const warning = await identityPhotoWarning(photo.uri);
+            setPhotos(current => ({ ...current, [side]: { photo, warning } }));
+        } finally {
+            setPicking(null);
+            operation.current = false;
+        }
+    };
+
+    const changeDocument = (type: string) => {
+        if (operation.current || type === documentType) return;
+        setDocumentType(type);
+        setPhotos(current => ({ selfie: current.selfie }));
+    };
 
     const changeCountry = (c: string) => {
+        if (operation.current || c === country) return;
         setCountry(c);
         setDocumentType(DOCUMENT_TYPES[c][0]);
+        setPhotos(current => ({ selfie: current.selfie }));
+        setNin('');
     };
 
     const submit = async () => {
+        if (!ready || !front || !selfie || operation.current) return;
+        operation.current = true;
         setBusy(true);
         try {
-            await smayta.submitIdentity({ country, document_type: documentType, nin: askNin ? ninDigits : null, front: front!, back: needsBack ? back : null, selfie: selfie! });
+            await smayta.submitIdentity({ country, document_type: documentType, nin: askNin ? ninDigits : null, front: front.photo, back: needsBack ? back?.photo ?? null : null, selfie: selfie.photo });
             toast.success(translate('Smayta.identity.sent'));
             navigation.goBack();
         } catch (err) {
             toast.error(smaytaErrorMessage(err));
         } finally {
+            operation.current = false;
             setBusy(false);
         }
     };
 
-    const PhotoStep = ({ label, photo, onPick }: { label: string; photo: PhotoFile | null; onPick: () => void }) => (
-        <Card tone={photo ? 'success' : undefined}>
-            <Text color='$textPrimary' fontWeight='bold'>
-                {label}
-            </Text>
-            {photo && <Image source={{ uri: photo.uri }} style={{ width: '100%', height: 160, borderRadius: 8 }} resizeMode='contain' />}
-            <BigButton tone='info' title={translate(photo ? 'Smayta.identity.retake' : 'Smayta.identity.take')} onPress={onPick} />
-        </Card>
-    );
+    const renderPhotoStep = (side: Side, label: string) => {
+        const capture = photos[side];
+        return <Card tone={capture?.warning ? 'warning' : capture ? 'success' : undefined}>
+            <Text color='$textPrimary' fontWeight='bold'>{label}</Text>
+            <Text color='$textSecondary'>{translate(side === 'selfie' ? 'IdentityCapture.selfieGuide' : 'IdentityCapture.documentGuide')}</Text>
+            {capture && <Image accessibilityLabel={label} source={{ uri: capture.photo.uri }} style={{ width: '100%', height: 190 }} resizeMode='contain' />}
+            {capture?.warning && <Text accessibilityRole='alert' color='$warningText'>{translate('IdentityCapture.' + capture.warning)}</Text>}
+            <BigButton tone='info' title={translate(capture ? 'Smayta.identity.retake' : 'Smayta.photo.camera')} loading={picking === side} disabled={busy || Boolean(picking)} onPress={() => void pickSide(side, 'camera')} />
+            {side !== 'selfie' && <BigButton tone='info' title={translate('Smayta.photo.gallery')} disabled={busy || Boolean(picking)} onPress={() => void pickSide(side, 'gallery')} />}
+        </Card>;
+    };
 
     return (
         <ScrollView style={{ flex: 1 }}>
@@ -72,6 +114,10 @@ const SmaytaIdentityScreen = ({ route }) => {
                 </Text>
                 <Text color='$textSecondary'>{translate('Smayta.identity.intro')}</Text>
 
+                {last?.status === 'rejected' && <Card tone='warning'>
+                    <Text fontWeight='bold'>{translate('IdentityCapture.reviewTitle')}</Text>
+                    <Text>{last.review_note || translate('IdentityCapture.reviewHint')}</Text>
+                </Card>}
                 <Text color='$textSecondary' fontSize='$3' fontWeight='bold'>
                     {translate('Smayta.identity.country')}
                 </Text>
@@ -86,7 +132,7 @@ const SmaytaIdentityScreen = ({ route }) => {
                 <Text color='$textSecondary' fontSize='$3' fontWeight='bold'>
                     {translate('Smayta.identity.documentType')}
                 </Text>
-                <Chips options={types.map((t) => ({ value: t, label: translate(`Smayta.identity.types.${t}`) }))} value={documentType} onChange={setDocumentType} />
+                <Chips options={types.map((t) => ({ value: t, label: translate(`Smayta.identity.types.${t}`) }))} value={documentType} onChange={changeDocument} />
 
                 {askNin && (
                     <Field
@@ -101,17 +147,9 @@ const SmaytaIdentityScreen = ({ route }) => {
                     />
                 )}
 
-                <PhotoStep
-                    label={translate(needsBack ? 'Smayta.identity.front' : 'Smayta.identity.passportPage')}
-                    photo={front}
-                    onPick={async () => setFront((await pickPhoto({ name: 'front' })) ?? front)}
-                />
-                {needsBack && <PhotoStep label={translate('Smayta.identity.back')} photo={back} onPick={async () => setBack((await pickPhoto({ name: 'back' })) ?? back)} />}
-                <PhotoStep
-                    label={translate('Smayta.identity.selfie')}
-                    photo={selfie}
-                    onPick={async () => setSelfie((await pickPhoto({ name: 'selfie', front: true, cameraOnly: true })) ?? selfie)}
-                />
+                {renderPhotoStep('front', translate(needsBack ? 'Smayta.identity.front' : 'Smayta.identity.passportPage'))}
+                {needsBack && renderPhotoStep('back', translate('Smayta.identity.back'))}
+                {renderPhotoStep('selfie', translate('Smayta.identity.selfie'))}
 
                 <XStack alignItems='center' space='$3'>
                     <Checkbox size='$5' checked={consent} onCheckedChange={(v) => setConsent(v === true)}>

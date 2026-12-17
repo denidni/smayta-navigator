@@ -850,6 +850,15 @@
         "openError": "Impossible d’ouvrir le document.",
         "tooLarge": "Le PDF dépasse la taille maximale."
     },
+    "IdentityCapture": {
+        "reviewTitle": "Vérification précédente",
+        "reviewHint": "Consultez les indications de votre dossier et envoyez à nouveau les photos.",
+        "documentGuide": "Cadrez tout le document, avec les quatre coins visibles et sans reflets.",
+        "selfieGuide": "Centrez votre visage avec une lumière uniforme.",
+        "dark": "La photo semble trop sombre. Cherchez plus de lumière et reprenez-la.",
+        "light": "La photo semble trop claire. Évitez les reflets et reprenez-la.",
+        "detail": "La photo manque de détails. Vérifiez la mise au point et reprenez-la si nécessaire."
+    },
     "GoAccess": {
         "phoneTitle": "Connectez-vous avec votre téléphone",
         "codeInstructions": "Si ce numéro est autorisé, vous recevrez un code au {{phone}}.",

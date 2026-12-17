@@ -850,6 +850,15 @@
         "openError": "The document could not be opened.",
         "tooLarge": "The PDF exceeds the size limit."
     },
+    "IdentityCapture": {
+        "reviewTitle": "Previous review",
+        "reviewHint": "Check the instructions in your case and submit the photos again.",
+        "documentGuide": "Keep the whole document and its corners visible, without glare.",
+        "selfieGuide": "Centre your face in even light.",
+        "dark": "The photo looks too dark. Find more light and retake it.",
+        "light": "The photo looks too bright. Avoid direct glare and retake it.",
+        "detail": "The photo has little detail. Check focus and retake it if needed."
+    },
     "GoAccess": {
         "phoneTitle": "Sign in with your phone",
         "codeInstructions": "If your number is enabled, you will receive a code at {{phone}}.",
