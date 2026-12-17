@@ -6,7 +6,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { resizePhoto } from '../utils';
 import { assessIdentityPhoto } from '../utils/identity-photo-quality';
 import { isDocumentPreviewReadable } from '../utils/identity-preview-reading';
-import { bestMrz, mrzReadable } from '../utils/identity-result';
+import { bestMrz, documentTypeFromMrz, mrzReadable } from '../utils/identity-result';
 import {
     averagePose, backToCenter, fitProblem, pickDirections, steady, turnProgress, TURN_DIRECTIONS,
     type FacePose, type TurnDirection,
@@ -152,6 +152,24 @@ function documentFrame(width: number, height: number, passport: boolean) {
     return { x, y, width: frameWidth, height: frameHeight };
 }
 
+/**
+ * Pasa una zona de la pantalla a la foto. La vista previa llena la pantalla
+ * recortando la foto (que es más ancha): solo se ve su franja central.
+ */
+export function photoRegion(region: { left: number; top: number; width: number; height: number }, screenAspect: number, photoWidth?: number, photoHeight?: number) {
+    if (!photoWidth || !photoHeight) return region;
+    // La foto puede venir apaisada (orientación del sensor): la pantalla va en vertical.
+    const photoAspect = Math.min(photoWidth, photoHeight) / Math.max(photoWidth, photoHeight);
+    if (photoAspect > screenAspect) {
+        const visible = screenAspect / photoAspect;
+        const offset = (1 - visible) / 2;
+        return { left: offset + region.left * visible, top: region.top, width: region.width * visible, height: region.height };
+    }
+    const visible = photoAspect / screenAspect;
+    const offset = (1 - visible) / 2;
+    return { left: region.left, top: offset + region.top * visible, width: region.width, height: region.height * visible };
+}
+
 /** Zona del marco en fracciones de la pantalla, con margen, para leer solo lo que hay dentro. */
 export function frameRegion(frame: { x: number; y: number; width: number; height: number }, width: number, height: number) {
     const marginX = frame.width * 0.04;
@@ -200,10 +218,16 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
     const capture = async (snapshotText: string) => {
         const photo = await camera.current!.takePhoto({ flash: 'off' });
         const original = photo.path.replace(/^file:\/\//, '');
+        // Primero la zona del marco: la foto entera lleva mucho fondo y el marco no está en el centro.
+        const region = photoRegion(frameRegion(frame, width, height), width / height, photo.width, photo.height);
+        const framed = ocr?.cropRegion
+            ? await ocr.cropRegion(original, region.left, region.top, region.width, region.height).catch(() => null)
+            : null;
+        const source = framed ?? original;
         let cropPath: string | undefined;
         let cropText = '';
         if (ocr?.cropDocument) {
-            const candidate = await ocr.cropDocument(original, passport).catch(() => null);
+            const candidate = await ocr.cropDocument(source, passport).catch(() => null);
             const usable = candidate && (side === 'front' && !passport
                 ? isDocumentPreviewReadable(candidate.text, 'front', false)
                 : isDocumentPreviewReadable(candidate.text, side, passport) || mrzReadable(candidate.text));
@@ -212,8 +236,13 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
                 cropText = candidate.text;
             } else if (candidate) unlink(candidate.path);
         }
-        const uri = cropPath ? `file://${cropPath}` : await resizePhoto(`file://${original}`, 1800).catch(() => `file://${original}`);
-        if (uri.replace(/^file:\/\//, '') !== original) unlink(original);
+        // Siempre se vuelve a guardar como un JPEG normal y de tamaño acotado antes de enviarla.
+        const base = cropPath ?? source;
+        const uri = await resizePhoto(`file://${base}`, 1800).catch(() => `file://${base}`);
+        const kept = uri.replace(/^file:\/\//, '');
+        if (kept !== original) unlink(original);
+        if (framed && kept !== framed) unlink(framed);
+        if (cropPath && kept !== cropPath) unlink(cropPath);
         setProcessing(uri);
         const assessment = await assessIdentityPhoto(uri);
         const allText = [cropText, snapshotText, ...texts.current].filter(Boolean).join('\n');
@@ -685,7 +714,10 @@ export function IdentityGuidedCapture({ passport, documentType, onClose, onDone 
         const frontPath = front.photo.uri.replace(/^file:\/\//, '');
         const portraitPath = ocr?.cropPortrait ? await ocr.cropPortrait(frontPath).catch(() => null) : null;
         // La firma solo en el TIE recortado: su sitio en la tarjeta es fijo.
-        const signaturePath = ocr?.cropRegion && documentType === 'nie' && front.cropped
+        const mrz = bestMrz([passport ? current.frontText : current.backText]);
+        // El tipo que se lee en la MRZ manda sobre el elegido (un TIE con «DNI» marcado sigue siendo un TIE).
+        const readType = documentTypeFromMrz(mrz) ?? documentType;
+        const signaturePath = ocr?.cropRegion && readType === 'nie' && front.cropped
             ? await ocr.cropRegion(frontPath, TIE_SIGNATURE.left, TIE_SIGNATURE.top, TIE_SIGNATURE.width, TIE_SIGNATURE.height).catch(() => null)
             : null;
         onDone({
@@ -694,7 +726,7 @@ export function IdentityGuidedCapture({ passport, documentType, onClose, onDone 
             selfie,
             frontText: current.frontText ?? '',
             backText: current.backText ?? '',
-            mrz: bestMrz([passport ? current.frontText : current.backText]),
+            mrz,
             liveness: { passed, directions },
             tilt: current.tilt ?? 'incomplete',
             ...(portraitPath ? { portrait: { uri: `file://${portraitPath}`, name: 'portrait.jpg', type: 'image/jpeg' } } : {}),

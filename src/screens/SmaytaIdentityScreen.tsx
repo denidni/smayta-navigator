@@ -12,7 +12,7 @@ import { assessIdentityPhoto } from '../utils/identity-photo-quality';
 import { IdentityCamera, captureBorder, type IdentityCapture, type IdentitySide } from '../components/IdentityCamera';
 import { IdentityGuidedCapture, type GuidedResult } from '../components/IdentityGuidedCapture';
 import { IdentityResults } from '../components/IdentityResults';
-import { readCan, readPermitClass } from '../utils/identity-result';
+import { documentTypeFromMrz, readCan, readPermitClass } from '../utils/identity-result';
 
 /** Documentos que acepta Smayta según el país del documento (docs/identidad.md del repo de Smayta). */
 const DOCUMENT_TYPES: Record<string, string[]> = { ES: ['dni', 'nie', 'passport'], DZ: ['cni', 'passport'] };
@@ -116,6 +116,9 @@ const SmaytaIdentityScreen = ({ route }) => {
     /** Fin de la captura guiada: las fotos pasan al formulario y se enseñan los resultados. */
     const guidedDone = (done: GuidedResult) => {
         setGuided(false);
+        // Si la MRZ dice otro tipo del mismo país (TIE con «DNI» marcado), se corrige para el envío y los resultados.
+        const read = documentTypeFromMrz(done.mrz);
+        if (read && read !== documentType && DOCUMENT_TYPES[country].includes(read)) setDocumentType(read);
         setPhotos({ front: done.front, ...(done.back ? { back: done.back } : {}), selfie: done.selfie });
         setResult(done);
         setShowResults(true);

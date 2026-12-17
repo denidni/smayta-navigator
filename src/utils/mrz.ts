@@ -168,6 +168,8 @@ function normalizeLine(line: string): string {
     .replace(/\s+/g, "")
     .replace(/[^A-Z0-9<]/g, "")
     .replace(/[<KL]{4,}/g, fillerRun)
+    // Una K o L suelta entre dos tiras de «<» es relleno mal leído («ABDEL<<<K<<<»).
+    .replace(/<<[KL](?=<<)/g, "<<<")
 }
 
 /**

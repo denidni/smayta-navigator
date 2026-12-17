@@ -276,3 +276,16 @@ test('la foto final se hace aunque la cabeza no vuelva justo a la postura del pr
         jest.useRealTimers();
     }
 });
+
+test('la zona del marco se pasa a la foto, que es más ancha que la pantalla', () => {
+    const { photoRegion } = require('../src/components/IdentityGuidedCapture');
+    // Pantalla 0,4 (ancho/alto) y foto 3:4 tomada en apaisado (4000 × 3000): solo se ve su franja central.
+    const region = photoRegion({ left: 0.05, top: 0.16, width: 0.9, height: 0.22 }, 0.4, 4000, 3000);
+    const visible = 0.4 / 0.75;
+    expect(region.left).toBeCloseTo((1 - visible) / 2 + 0.05 * visible, 4);
+    expect(region.width).toBeCloseTo(0.9 * visible, 4);
+    expect(region.top).toBeCloseTo(0.16, 4);
+    expect(region.height).toBeCloseTo(0.22, 4);
+    // Sin medidas de la foto se deja igual.
+    expect(photoRegion({ left: 0.1, top: 0.2, width: 0.3, height: 0.4 }, 0.4)).toEqual({ left: 0.1, top: 0.2, width: 0.3, height: 0.4 });
+});
