@@ -66,7 +66,7 @@ export default function SmaytaAccountContacts() {
             </YStack>
             <YStack gap="$2">
                 <Text>{t('AccountContacts.phone')} · {t(status.confirmado ? 'AccountContacts.verified' : 'AccountContacts.unverified')}</Text>
-                {!status.confirmado && !status.activo && <Text>{t('AccountContacts.smsUnavailable')}</Text>}
+                {!status.confirmado && !status.activo && <Text>{t('AccountContacts.phoneUnavailable')}</Text>}
                 {status.activo && status.telefono && !status.confirmado && <BigButton tone="info" title={t('AccountContacts.send')} disabled={busy} onPress={() => send({ telefono: status.telefono!, pais: smaytaWebCountry() })} />}
             </YStack>
         </>}

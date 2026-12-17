@@ -809,7 +809,7 @@
         "send": "Send code",
         "confirm": "Confirm code",
         "code": "Six-digit code",
-        "smsUnavailable": "SMS verification is unavailable.",
+        "phoneUnavailable": "Mobile verification is unavailable.",
         "error": "Verification could not be completed. Try again."
     },
     "GoAccess": {

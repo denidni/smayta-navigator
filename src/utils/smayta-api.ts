@@ -340,7 +340,7 @@ export const smayta = {
     async sendContactCode(destination: ContactDestination): Promise<void> {
         await request('/store/sms/codigo', {
             method: 'POST', requireAuthentication: true,
-            body: { ...destination, idioma: getLocale(), ...('telefono' in destination ? { por: 'sms' } : {}) },
+            body: { ...destination, idioma: getLocale() },
         });
     },
 
