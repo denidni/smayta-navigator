@@ -851,6 +851,9 @@
         "tooLarge": "The PDF exceeds the size limit."
     },
     "IdentityCapture": {
+        "cameraUnavailable": "The camera could not start. If another app is using it, close that app and try again.",
+        "photoFailed": "The photo could not be saved. Take it again.",
+        "retryCamera": "Retry camera",
         "readable": "Document readable. You can take the photo now.",
         "permission": {
             "hint": "Allow SmaytaGo to use the camera. If your device shows no prompt, enable Camera in Settings.",

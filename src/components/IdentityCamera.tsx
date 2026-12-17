@@ -32,6 +32,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
     const [requestingPermission, setRequestingPermission] = useState(false);
     const [initialized, setInitialized] = useState(false);
     const [failed, setFailed] = useState(false);
+    const [photoFailed, setPhotoFailed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [capture, setCapture] = useState<IdentityCapture>();
     const [previewStarted, setPreviewStarted] = useState(false);
@@ -102,13 +103,15 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
         if (!ref.current || !initialized || taking.current) return;
         taking.current = true;
         setBusy(true);
+        setPhotoFailed(false);
         let original: string | undefined;
         try {
             const shot = await ref.current.takePhoto({ flash: 'off' });
-            original = shot.path;
-            const source = `file://${shot.path}`;
-            const uri = await resizePhoto(source, 1800);
-            if (uri !== source && uri !== original) await RNFS.unlink(original).catch(() => undefined);
+            original = shot.path.replace(/^file:\/\//, '');
+            const source = `file://${original}`;
+            const uri = await resizePhoto(source, 1800).catch(() => source);
+            const path = uri.replace(/^file:\/\//, '');
+            if (path !== original) await RNFS.unlink(original).catch(() => undefined);
             const assessment = await assessIdentityPhoto(uri);
             if (active.current) {
                 draftUri.current = uri;
@@ -118,7 +121,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
             }
         } catch {
             if (original) await RNFS.unlink(original).catch(() => undefined);
-            if (active.current) setFailed(true);
+            if (active.current) setPhotoFailed(true);
         } finally {
             taking.current = false;
             if (active.current) setBusy(false);
@@ -141,7 +144,8 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
             <YStack padding='$4' gap='$3'>
                 <Text accessibilityLiveRegion='polite'>{translate(capture ? `IdentityCapture.${capture.assessment}` :
                     permission === false ? 'IdentityCapture.permission.hint' :
-                    failed || (permission && !device) ? 'LicensePhoto.cameraError' :
+                    failed || (permission && !device) ? 'IdentityCapture.cameraUnavailable' :
+                    photoFailed ? 'IdentityCapture.photoFailed' :
                     foreground && previewStarted && readable ? 'IdentityCapture.readable' :
                     guide)}</Text>
                 <XStack gap='$2' flexWrap='wrap'>
@@ -163,7 +167,12 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                     </> : permission === false ? <>
                         <BigButton title={translate('IdentityCapture.permission.allow')} loading={requestingPermission} disabled={requestingPermission} onPress={() => void requestPermission()} />
                         <BigButton tone='info' title={translate('IdentityCapture.permission.settings')} disabled={requestingPermission} onPress={() => void Linking.openSettings().catch(() => undefined)} />
-                    </> : selfie && pose !== 'center' ?
+                    </> : failed ? <BigButton title={translate('IdentityCapture.retryCamera')} onPress={() => {
+                        setInitialized(false);
+                        setPreviewStarted(false);
+                        setReadable(false);
+                        setFailed(false);
+                    }} /> : selfie && pose !== 'center' ?
                         <BigButton title={translate('IdentityCapture.pose.next')} disabled={!usable || !initialized} onPress={() => setPose(pose === 'right' ? 'left' : 'center')} /> :
                         <BigButton title={translate('Smayta.photo.camera')} disabled={!usable || !initialized || busy} loading={busy} onPress={() => void take()} />}
                 </XStack>

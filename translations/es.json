@@ -851,6 +851,9 @@
         "tooLarge": "El PDF supera el tamaño permitido."
     },
     "IdentityCapture": {
+        "cameraUnavailable": "No se pudo iniciar la cámara. Si otra app la está usando, ciérrala y vuelve a intentarlo.",
+        "photoFailed": "No se pudo guardar la foto. Vuelve a tomarla.",
+        "retryCamera": "Reintentar cámara",
         "readable": "Documento legible. Ya puedes tomar la foto.",
         "permission": {
             "hint": "Permite que SmaytaGo use la cámara. Si el móvil no muestra el aviso, activa Cámara en Ajustes.",

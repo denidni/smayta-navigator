@@ -4,9 +4,10 @@ import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-nati
 import { Camera } from 'react-native-vision-camera';
 import { IdentityCamera, captureBorder } from '../src/components/IdentityCamera';
 import { assessIdentityPhoto } from '../src/utils/identity-photo-quality';
+import { resizePhoto } from '../src/utils';
 
 jest.mock('react-native-fs', () => ({ unlink: async () => undefined }));
-jest.mock('../src/utils', () => ({ resizePhoto: async uri => uri }));
+jest.mock('../src/utils', () => ({ resizePhoto: jest.fn(async uri => uri) }));
 jest.mock('../src/utils/identity-photo-quality', () => ({ assessIdentityPhoto: jest.fn() }));
 jest.mock('../src/utils/localize', () => ({ translate: key => key }));
 jest.mock('../src/components/SmaytaUi', () => ({ BigButton: 'TestCameraButton' }));
@@ -80,6 +81,22 @@ test('guía ambos giros antes de la selfie y muestra el resultado de calidad', a
 test('reserva el verde para una foto evaluada con buena calidad', () => {
     expect(captureBorder('clear')).toBe('#16A34A');
     for (const result of [undefined, 'unchecked', 'dark', 'light', 'detail']) expect(captureBorder(result)).toBe('#DC2626');
+});
+
+test('si falla la reducción de una foto capturada, conserva la original sin pedir permiso otra vez', async () => {
+    resizePhoto.mockRejectedValueOnce(new Error('Cannot resize'));
+    assessIdentityPhoto.mockResolvedValueOnce('unchecked');
+    let renderer;
+    const act = ReactTestRenderer.act;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='front' passport={false} onClose={jest.fn()} onUse={jest.fn()} />); });
+        await act(async () => { renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.onPress(); });
+        expect(assessIdentityPhoto).toHaveBeenLastCalledWith('file:///test-selfie.jpg');
+        expect(renderer.root.findByProps({ title: 'CameraCapture.done' })).toBeDefined();
+        expect(renderer.root.findAllByProps({ title: 'IdentityCapture.permission.allow' })).toHaveLength(0);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+    }
 });
 
 test('si Android ya denegó la cámara, ofrece volver a pedir permiso y abrir Ajustes', async () => {
