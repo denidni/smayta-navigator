@@ -8,7 +8,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { config } from '../utils';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebSignedInUrl, type DocumentKind, type MiTransportista, type VehicleKind } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, type DocumentKind, type MiTransportista, type VehicleKind } from '../utils/smayta-api';
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
@@ -377,15 +377,7 @@ const PayoutData = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiTr
     const [province, setProvince] = useState(me.province ?? '');
     const [busy, setBusy] = useState(false);
 
-    const [opening, setOpening] = useState(false);
-    const openBankAccounts = async () => {
-        setOpening(true);
-        try {
-            await Linking.openURL(await smaytaWebSignedInUrl('transportista', '/user/transportista'));
-        } finally {
-            setOpening(false);
-        }
-    };
+    const navigation = useNavigation();
 
     const save = async () => {
         setBusy(true);
@@ -429,11 +421,10 @@ const PayoutData = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiTr
             </XStack>
             <Field label={translate('Smayta.driver.province')} value={province} onChangeText={setProvince} />
             <BigButton title={translate('Smayta.driver.save')} onPress={save} loading={busy} />
-            {/* La cuenta bancaria se añade y se cambia en la web, con código por correo, justificante y revisión de Smayta. */}
             <Text color='$textSecondary' fontSize='$3'>
                 {me.iban_hint ? translate('Smayta.driver.bankAccountsSaved', { last: me.iban_hint }) : translate('Smayta.driver.bankAccountsHint')}
             </Text>
-            <BigButton title={translate('Smayta.driver.bankAccounts')} onPress={openBankAccounts} loading={opening} />
+            <BigButton title={translate('Smayta.driver.bankAccounts')} onPress={() => navigation.navigate('SmaytaBankAccounts')} />
         </YStack>
     );
 };

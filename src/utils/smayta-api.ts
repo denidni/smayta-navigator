@@ -117,6 +117,14 @@ export type DriverDocument = {
 export type AccountContacts = { activo: boolean; telefono: string | null; confirmado: boolean; correo: { email: string | null; confirmado: boolean } };
 export type ContactDestination = { canal: 'correo' } | { telefono: string; pais: 'es' | 'dz' };
 
+export type DriverBankAccount = {
+    id: string; alias: string | null; banco_nombre: string; numero: string; titular: string; moneda: string;
+    estado: 'codigo' | 'justificante' | 'revision' | 'verificada' | 'rechazada';
+    liquidar: boolean; liquidar_desde: string | null; motivo: string | null;
+};
+export type DriverBankAccounts = { pais: 'es' | 'dz'; titular: string; espera_horas: number; cuentas: DriverBankAccount[] };
+const driverBankPath = '/store/transporte/transportista/cuentas-bancarias';
+
 export type MiTransportista = {
     id: string;
     name: string;
@@ -347,6 +355,33 @@ export const smayta = {
     async confirmContact(destination: ContactDestination, code: string): Promise<{ confirmado: boolean }> {
         return request('/store/sms/verificar', {
             method: 'POST', requireAuthentication: true, body: { ...destination, codigo: code },
+        });
+    },
+
+    async driverBankAccounts(): Promise<DriverBankAccounts> {
+        return request(driverBankPath, { requireAuthentication: true });
+    },
+
+    async addDriverBankAccount(numero: string, alias: string): Promise<void> {
+        await request(driverBankPath, { method: 'POST', requireAuthentication: true, body: { numero, alias: alias || null } });
+    },
+
+    async driverBankCode(id: string, code?: string): Promise<void> {
+        const path = driverBankPath + '/' + encodeURIComponent(id) + (code ? '/confirmar' : '/codigo');
+        await request(path, { method: 'POST', requireAuthentication: true, ...(code ? { body: { codigo: code } } : {}) });
+    },
+
+    async uploadDriverBankProof(id: string, file: PhotoFile): Promise<void> {
+        const form = new FormData();
+        form.append('archivo', file as unknown as Blob);
+        await request(driverBankPath + '/' + encodeURIComponent(id) + '/justificante', {
+            method: 'POST', requireAuthentication: true, form,
+        });
+    },
+
+    async selectDriverBankAccount(id: string): Promise<void> {
+        await request(driverBankPath + '/' + encodeURIComponent(id), {
+            method: 'POST', requireAuthentication: true, body: { liquidar: true },
         });
     },
 

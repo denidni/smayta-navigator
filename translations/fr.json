@@ -812,6 +812,28 @@
         "phoneUnavailable": "La vérification du téléphone est indisponible.",
         "error": "La vérification a échoué. Réessayez."
     },
+    "BankAccounts": {
+        "title": "Comptes bancaires",
+        "add": "Ajouter un compte",
+        "alias": "Libellé (facultatif)",
+        "iban": "IBAN",
+        "rib": "RIB",
+        "code": "Code reçu par e-mail",
+        "resend": "Renvoyer le code",
+        "confirm": "Confirmer le code",
+        "upload": "Envoyer une photo du justificatif",
+        "select": "Utiliser pour les versements",
+        "wait": "Le changement prendra effet après {{hours}} heures.",
+        "active": "Compte de versement",
+        "scheduled": "Changement de compte programmé",
+        "codigo": "Code en attente",
+        "justificante": "Justificatif requis",
+        "revision": "En cours de vérification",
+        "verificada": "Vérifié",
+        "rechazada": "Refusé",
+        "error": "L’opération a échoué.",
+        "holder": "Titulaire : {{name}}"
+    },
     "GoAccess": {
         "phoneTitle": "Connectez-vous avec votre téléphone",
         "codeInstructions": "Si ce numéro est autorisé, vous recevrez un code au {{phone}}.",

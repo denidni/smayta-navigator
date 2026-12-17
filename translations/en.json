@@ -812,6 +812,28 @@
         "phoneUnavailable": "Mobile verification is unavailable.",
         "error": "Verification could not be completed. Try again."
     },
+    "BankAccounts": {
+        "title": "Bank accounts",
+        "add": "Add account",
+        "alias": "Nickname (optional)",
+        "iban": "IBAN",
+        "rib": "RIB",
+        "code": "Email code",
+        "resend": "Resend code",
+        "confirm": "Confirm code",
+        "upload": "Upload proof photo",
+        "select": "Use for payouts",
+        "wait": "The change will take effect after {{hours}} hours.",
+        "active": "Payout account",
+        "scheduled": "Account change scheduled",
+        "codigo": "Awaiting code",
+        "justificante": "Proof required",
+        "revision": "Under review",
+        "verificada": "Verified",
+        "rechazada": "Rejected",
+        "error": "The operation could not be completed.",
+        "holder": "Account holder: {{name}}"
+    },
     "GoAccess": {
         "phoneTitle": "Sign in with your phone",
         "codeInstructions": "If your number is enabled, you will receive a code at {{phone}}.",
