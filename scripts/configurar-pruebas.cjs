@@ -6,16 +6,23 @@ const profiles = require('../config/paises-pruebas.json');
 const root = path.resolve(__dirname, '..');
 const marker = '# SmaytaGo: pruebas locales sin credenciales';
 
-function configuration(country) {
+function configuration(country, env = process.env) {
     if (!['comun','es','dz'].includes(country)) throw Error('Perfil obligatorio: comun');
     const p = profiles[country === 'comun' ? 'es' : country];
     const national = {};
     for (const [code, profile] of Object.entries(profiles)) for (const [key,value] of Object.entries(profile)) {
         if (!['APP_NAME','APP_IDENTIFIER','APP_LINK_PREFIX'].includes(key)) national[code.toUpperCase()+'_'+key] = value;
     }
-    for (const code of ['ES','DZ']) { national[code+'_FLEETBASE_KEY']=''; national[code+'_SMAYTA_PUBLISHABLE_KEY']=''; national[code+'_SOCKETCLUSTER_PORT']='443'; national[code+'_SOCKETCLUSTER_SECURE']='true'; }
+    for (const code of ['ES', 'DZ']) {
+        const key = env['SMAYTAGO_PREVIEW_' + code + '_PUBLISHABLE_KEY']?.trim() ?? '';
+        if (key && !/^pk_[A-Za-z0-9_-]+$/.test(key)) throw Error('Se requiere una clave pública Smayta de pruebas para ' + code);
+        national[code + '_FLEETBASE_KEY'] = '';
+        national[code + '_SMAYTA_PUBLISHABLE_KEY'] = key;
+        national[code + '_SOCKETCLUSTER_PORT'] = '443';
+        national[code + '_SOCKETCLUSTER_SECURE'] = 'true';
+    }
     return {
-        ...p, ...national, APP_THEME: 'smayta', SMAYTA_ENTORNO: 'pruebas',
+        ...p, ...national, SMAYTA_PUBLISHABLE_KEY: national[(country === 'dz' ? 'DZ' : 'ES') + '_SMAYTA_PUBLISHABLE_KEY'], APP_THEME: 'smayta', SMAYTA_ENTORNO: 'pruebas',
         FLEETBASE_HOST: p.FLEETBASE_HOST,
         FLEETBASE_KEY: '', SOCKETCLUSTER_HOST: p.SOCKETCLUSTER_HOST,
         SOCKETCLUSTER_PORT: '443', SOCKETCLUSTER_SECURE: 'true',

@@ -11,11 +11,11 @@ import { ThemeProvider, useThemeContext } from './src/contexts/ThemeContext';
 import { ConfigProvider } from './src/contexts/ConfigContext';
 import { LanguageProvider } from './src/contexts/LanguageContext';
 import { GuestAuthProvider } from './src/contexts/GuestAuthContext';
-import { Login } from './src/navigation/stacks/AuthStack';
+import { Login, PhoneLoginVerify } from './src/navigation/stacks/AuthStack';
 import SmaytaStack from './src/navigation/stacks/SmaytaStack';
 import themeConfig from './tamagui.config';
 
-const Stack=createNativeStackNavigator({initialRouteName:'Login',screens:{Login,...SmaytaStack}});
+const Stack=createNativeStackNavigator({initialRouteName:'Login',screens:{Login,...SmaytaStack,PhoneLoginVerify}});
 const Navigation=createStaticNavigation(Stack);
 function Content(){
     const {appTheme}=useThemeContext();

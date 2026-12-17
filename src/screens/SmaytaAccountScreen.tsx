@@ -1,8 +1,10 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, Switch } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Button, Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate } from '../utils/localize';
+import { config } from '../utils';
+import { useAuth } from '../contexts/AuthContext';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, getSmaytaSessionRevision, smaytaWebUrl, smaytaWebCountry, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
@@ -16,6 +18,8 @@ import SmaytaSocialLogin from '../components/SmaytaSocialLogin';
  */
 const SmaytaAccountScreen = ({ route }) => {
     const navigation = useNavigation();
+    const { managedCountry, accessReady, login, isSendingCode } = useAuth();
+    const requestingCode = useRef(false);
     const goal = route?.params?.goal as 'signup' | 'wallet' | undefined;
     const [token, setToken] = useState(getSmaytaToken());
     const [loading, setLoading] = useState(false);
@@ -113,6 +117,23 @@ const SmaytaAccountScreen = ({ route }) => {
         );
     }
 
+    const pilotPhone = config('SMAYTA_ENTORNO') === 'pruebas' && managedCountry && accessReady &&
+        driver?.status === 'active' && driver.driver_app && Boolean(me) ? driver.phone : null;
+
+    const openPilotTrips = async () => {
+        if (!pilotPhone || requestingCode.current || !getSmaytaToken()) return;
+        requestingCode.current = true;
+        const revision = getSmaytaSessionRevision();
+        try {
+            await login(pilotPhone);
+            if (revision === getSmaytaSessionRevision()) navigation.navigate('PhoneLoginVerify');
+        } catch (error) {
+            if (revision === getSmaytaSessionRevision()) toast.error(smaytaErrorMessage(error));
+        } finally {
+            requestingCode.current = false;
+        }
+    };
+
     const wallet = cartera?.wallet;
     const balances = cartera?.driver?.balances ?? [];
 
@@ -142,6 +163,7 @@ const SmaytaAccountScreen = ({ route }) => {
                                 ? translate('Smayta.account.driverSuspended')
                                 : translate('Smayta.account.driverPending', { count: driver.missing_documents.length })}
                     </Text>
+                    {pilotPhone && <BigButton tone='primary' title={translate('PhoneLoginScreen.sendVerificationCode')} loading={isSendingCode} onPress={openPilotTrips} />}
                     <BigButton tone='info' title={translate(driver ? 'Smayta.account.openDriver' : 'Smayta.account.startSignup')} onPress={() => navigation.navigate('SmaytaDriver')} />
                 </Card>
 

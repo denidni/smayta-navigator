@@ -68,3 +68,12 @@ describe('Generación sin credenciales', () => {
         expect(JSON.parse(fs.readFileSync(google,'utf8')).project_info.project_id).toBe('ajeno');
     });
 });
+
+test('la APK de pruebas conserva una clave pública distinta por país', () => {
+    const env = { SMAYTAGO_PREVIEW_ES_PUBLISHABLE_KEY: 'pk_test_es', SMAYTAGO_PREVIEW_DZ_PUBLISHABLE_KEY: 'pk_test_dz' };
+    const app = configuration('comun', env);
+    expect(app.ES_SMAYTA_PUBLISHABLE_KEY).toBe('pk_test_es');
+    expect(app.DZ_SMAYTA_PUBLISHABLE_KEY).toBe('pk_test_dz');
+    expect(app.FLEETBASE_KEY).toBe('');
+    expect(() => configuration('comun', { SMAYTAGO_PREVIEW_ES_PUBLISHABLE_KEY: 'sk_not_public' })).toThrow();
+});
