@@ -10,7 +10,7 @@ import { translate } from '../utils/localize';
 import type { PhotoFile } from '../utils/smayta-api';
 import { BigButton } from './SmaytaUi';
 
-export type IdentityCapture = { photo: PhotoFile; assessment: PhotoAssessment };
+export type IdentityCapture = { photo: PhotoFile; assessment: PhotoAssessment; cropped?: boolean };
 export type IdentitySide = 'front' | 'back' | 'selfie';
 
 export const captureBorder = (assessment?: PhotoAssessment) => assessment === 'clear' ? '#16A34A' : '#DC2626';
@@ -58,7 +58,10 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
         };
     }, []);
 
-    const reader = Platform.OS === 'android' && !selfie ? NativeModules.SmaytaIdentityOcr as { readSnapshot(path: string): Promise<string> } | undefined : undefined;
+    const reader = Platform.OS === 'android' && !selfie ? NativeModules.SmaytaIdentityOcr as {
+        readSnapshot(path: string): Promise<string>;
+        cropDocument?(path: string, passport: boolean): Promise<{ path: string; text: string } | null>;
+    } | undefined : undefined;
     useEffect(() => {
         if (!reader || side === 'selfie' || !previewStarted || !foreground || !permission || capture || failed) return;
         let cancelled = false;
@@ -109,13 +112,23 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
             const shot = await ref.current.takePhoto({ flash: 'off' });
             original = shot.path.replace(/^file:\/\//, '');
             const source = `file://${original}`;
-            const uri = await resizePhoto(source, 1800).catch(() => source);
+            let cropped: boolean | undefined;
+            let cropPath: string | undefined;
+            if (reader?.cropDocument && side !== 'selfie') {
+                const candidate = await reader.cropDocument(original, passport).catch(() => null);
+                cropped = Boolean(candidate && isDocumentPreviewReadable(candidate.text, side, passport));
+                if (candidate) {
+                    if (cropped) cropPath = candidate.path;
+                    else void RNFS.unlink(candidate.path).catch(() => undefined);
+                }
+            }
+            const uri = cropPath ? `file://${cropPath}` : await resizePhoto(source, 1800).catch(() => source);
             const path = uri.replace(/^file:\/\//, '');
             if (path !== original) await RNFS.unlink(original).catch(() => undefined);
             const assessment = await assessIdentityPhoto(uri);
             if (active.current) {
                 draftUri.current = uri;
-                setCapture({ photo: { uri, name: `${side}.jpg`, type: 'image/jpeg' }, assessment });
+                setCapture({ photo: { uri, name: `${side}.jpg`, type: 'image/jpeg' }, assessment, ...(cropped === undefined ? {} : { cropped }) });
             } else {
                 await RNFS.unlink(uri.replace(/^file:\/\//, '')).catch(() => undefined);
             }
@@ -149,6 +162,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                     photoFailed ? 'IdentityCapture.photoFailed' :
                     foreground && previewStarted && readable ? 'IdentityCapture.readable' :
                     guide)}</Text>
+                {capture?.cropped !== undefined && <Text>{translate(capture.cropped ? 'IdentityCapture.cropped' : 'IdentityCapture.cropUnavailable')}</Text>}
                 <XStack gap='$2' flexWrap='wrap'>
                     <BigButton tone='info' title={translate('common.cancel')} disabled={busy} onPress={onClose} />
                     {capture ? <>

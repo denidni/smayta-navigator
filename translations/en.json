@@ -851,6 +851,8 @@
         "tooLarge": "The PDF exceeds the size limit."
     },
     "IdentityCapture": {
+        "cropped": "Document cropped. Check all four corners before saving.",
+        "cropUnavailable": "Could not safely crop the document. The full photo is shown.",
         "cameraUnavailable": "The camera could not start. If another app is using it, close that app and try again.",
         "photoFailed": "The photo could not be saved. Take it again.",
         "retryCamera": "Retry camera",

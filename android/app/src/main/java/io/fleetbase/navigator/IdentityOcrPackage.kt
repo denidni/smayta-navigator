@@ -2,6 +2,7 @@ package io.fleetbase.navigator
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.util.Base64
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
@@ -91,6 +92,39 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
             }
         } catch (_: Exception) {
             promise.reject("IDENTITY_PHOTO", "Could not inspect the captured image")
+        }
+    }
+
+    @ReactMethod
+    fun cropDocument(path: String, passport: Boolean, promise: Promise) {
+        var target: File? = null
+        try {
+            val source = cacheFile(path)
+            val output = File.createTempFile("smayta-document-", ".jpg", context.cacheDir)
+            target = output
+            if (!IdentityDocumentCrop.write(source, output, passport)) {
+                output.delete()
+                promise.resolve(null)
+                return
+            }
+            val image = InputImage.fromFilePath(context, Uri.fromFile(output))
+            reader.process(image)
+                .addOnSuccessListener { result ->
+                    promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply {
+                        putString("path", output.path)
+                        putString("text", result.textBlocks.flatMap { it.lines }.joinToString("\n") { it.text })
+                    })
+                }
+                .addOnFailureListener {
+                    output.delete()
+                    promise.resolve(null)
+                }
+        } catch (_: Exception) {
+            target?.delete()
+            promise.resolve(null)
+        } catch (_: LinkageError) {
+            target?.delete()
+            promise.resolve(null)
         }
     }
 

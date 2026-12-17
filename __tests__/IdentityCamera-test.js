@@ -102,6 +102,31 @@ test('si falla la reducción de una foto capturada, conserva la original sin ped
     }
 });
 
+test.each([
+    ['DOCUMENTO NACIONAL DE IDENTIDAD\n99999999R', true, 'file:///test-crop.jpg'],
+    ['Borde recortado sin número', false, 'file:///test-selfie.jpg'],
+])('usa el recorte solo cuando sigue siendo legible (%s)', async (text, cropped, uri) => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const cropDocument = jest.fn().mockResolvedValue({ path: '/test-crop.jpg', text });
+    NativeModules.SmaytaIdentityOcr = { cropDocument, readSnapshot: async () => '' };
+    assessIdentityPhoto.mockResolvedValueOnce('clear');
+    const onUse = jest.fn();
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='front' passport={false} onClose={jest.fn()} onUse={onUse} />); });
+        await act(async () => { renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.onPress(); });
+        expect(cropDocument).toHaveBeenCalledWith('/test-selfie.jpg', false);
+        expect(renderer.root.findByType(Image).props.source.uri).toBe(uri);
+        await act(async () => { renderer.root.findByProps({ title: 'CameraCapture.done' }).props.onPress(); });
+        expect(onUse).toHaveBeenCalledWith(expect.objectContaining({ cropped, photo: expect.objectContaining({ uri }) }));
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+    }
+});
+
 test('si Android ya denegó la cámara, ofrece volver a pedir permiso y abrir Ajustes', async () => {
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     const status = jest.spyOn(Camera, 'getCameraPermissionStatus').mockReturnValue('denied');

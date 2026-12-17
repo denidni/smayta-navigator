@@ -851,6 +851,8 @@
         "tooLarge": "El PDF supera el tamaño permitido."
     },
     "IdentityCapture": {
+        "cropped": "Documento recortado. Comprueba que se ven las cuatro esquinas antes de guardar.",
+        "cropUnavailable": "No se pudo recortar el documento con seguridad. Se muestra la foto completa.",
         "cameraUnavailable": "No se pudo iniciar la cámara. Si otra app la está usando, ciérrala y vuelve a intentarlo.",
         "photoFailed": "No se pudo guardar la foto. Vuelve a tomarla.",
         "retryCamera": "Reintentar cámara",
