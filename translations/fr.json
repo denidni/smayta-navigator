@@ -421,7 +421,11 @@
         "yourVerificationCodeWasSentVia": "Votre code a été envoyé par"
     },
     "Smayta": {
-        "cargoPhoto": {"view":"Voir la photo du chargement","account":"Connectez-vous à votre compte Smayta pour voir la photo.","unavailable":"Impossible d’afficher la photo du chargement."},
+        "cargoPhoto": {
+            "view": "Voir la photo du chargement",
+            "account": "Connectez-vous à votre compte Smayta pour voir la photo.",
+            "unavailable": "Impossible d’afficher la photo du chargement."
+        },
         "chooseNavigationApp": "Avec quelle application voulez-vous naviguer ?",
         "nowPickup": "Maintenant : enlèvement",
         "nowDropoff": "Maintenant : livraison",
@@ -909,5 +913,134 @@
         "requestFailed": "La demande n’a pas pu aboutir. Réessayez.",
         "countryES": "Espagne",
         "countryDZ": "Algérie"
+    },
+    "IdentityFlow": {
+        "close": "Fermer",
+        "doc": {
+            "fit": "Placez le document dans le cadre",
+            "processing": "Traitement du document...",
+            "tilt": "Inclinez le document",
+            "flip": "Retournez le document",
+            "help": "Rapprochez le document et évitez les reflets"
+        },
+        "selfie": {
+            "title": "C'est l'heure du selfie !",
+            "prepare": "Préparez-vous",
+            "light": "Bon éclairage.",
+            "accessories": "Sans accessoires : lunettes, masque, chapeau, etc.",
+            "eyes": "Caméra à hauteur des yeux.",
+            "start": "Commencer",
+            "preparing": "Préparation du service...",
+            "noFace": "Placez votre visage dans le cercle",
+            "closer": "Rapprochez-vous",
+            "farther": "Éloignez-vous",
+            "center": "Regardez le cercle de face",
+            "still": "Ne bougez pas",
+            "turn": "Tournez légèrement la tête",
+            "processing": "Traitement...",
+            "noFacePhoto": "Votre visage ne se voit pas sur la photo. Regardez le cercle de face.",
+            "directions": {
+                "up": "Vers le haut",
+                "down": "Vers le bas",
+                "left": "Vers la gauche",
+                "right": "Vers la droite"
+            }
+        },
+        "results": {
+            "title": "Résultats",
+            "back": "Retour",
+            "tabs": {
+                "general": "Résultat général",
+                "text": "Données texte",
+                "images": "Images",
+                "security": "Contrôles de sécurité",
+                "checks": "Contrôles"
+            },
+            "sexAge": "{{sex}}, {{age}} ans",
+            "sex": {
+                "M": "Masculin",
+                "F": "Féminin"
+            },
+            "noMrz": "La zone MRZ du document n'a pas pu être lue. Une personne de Smayta la vérifiera avec les photos.",
+            "legend": "— : non vérifié automatiquement ; une personne de Smayta le contrôle.",
+            "state": {
+                "ok": "Correct",
+                "failed": "Non validé",
+                "unchecked": "Non vérifié"
+            },
+            "overall": "Résultat global",
+            "liveness": "Preuve de vie",
+            "faceMatch": "Comparaison faciale",
+            "fields": {
+                "issuingCode": "Code de l'État émetteur",
+                "supportNumber": "Numéro de support",
+                "documentNumber": "Numéro du document",
+                "expiryDate": "Date d'expiration",
+                "birthDate": "Date de naissance",
+                "personalNumber": "Numéro personnel",
+                "surname": "Nom",
+                "givenNames": "Prénom",
+                "nationalityCode": "Code de nationalité",
+                "nationality": "Nationalité",
+                "sex": "Sexe",
+                "issuingState": "État émetteur",
+                "permitClass": "Type de titre",
+                "cardAccessNumber": "Numéro d'accès à la carte",
+                "age": "Âge",
+                "monthsToExpiry": "Mois avant expiration"
+            },
+            "images": {
+                "portrait": "Photo",
+                "signature": "Signature",
+                "front": "Image du document",
+                "back": "Verso du document",
+                "selfie": "Selfie"
+            },
+            "security": {
+                "holograms": "Détection des hologrammes",
+                "photoMatch": "Comparaison des photos"
+            },
+            "checks": {
+                "biometric": "Vérification biométrique",
+                "faceMatch": "Comparaison faciale",
+                "liveness": "Liveness check",
+                "document": "Vérification du document",
+                "optical": "Optiques",
+                "documentType": "Type de document",
+                "textFields": "Champs texte",
+                "imageQuality": "Qualité de l'image",
+                "authenticity": "Authenticité",
+                "rfid": "Puce RFID",
+                "bac": "Contrôle d'accès de base (BAC)",
+                "pace": "Établissement de connexion authentifiée par mot de passe (PACE)",
+                "ca": "Authentification de la puce (CA)",
+                "ta": "Authentification du terminal (TA)",
+                "aa": "Authentification active (AA)",
+                "pa": "Authentification passive (PA)"
+            }
+        },
+        "docTitle": {
+            "dni": "Espagne - Document national d'identité",
+            "nie": "Espagne - Titre de séjour (TIE)",
+            "cni": "Algérie - Carte nationale d'identité",
+            "passport": "Passeport",
+            "id_card": "Document d'identité"
+        },
+        "countries": {
+            "ESP": "Espagne",
+            "DZA": "Algérie",
+            "MAR": "Maroc",
+            "TUN": "Tunisie",
+            "FRA": "France",
+            "PRT": "Portugal",
+            "ITA": "Italie",
+            "D": "Allemagne",
+            "ROU": "Roumanie",
+            "GBR": "Royaume-Uni",
+            "NLD": "Pays-Bas",
+            "BEL": "Belgique",
+            "SEN": "Sénégal",
+            "MLI": "Mali"
+        }
     }
 }

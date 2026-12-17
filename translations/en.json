@@ -421,7 +421,11 @@
         "yourVerificationCodeWasSentVia": "Your verification code was sent via"
     },
     "Smayta": {
-        "cargoPhoto": {"view":"View cargo photo","account":"Sign in to your Smayta account to view the photo.","unavailable":"Could not view the cargo photo."},
+        "cargoPhoto": {
+            "view": "View cargo photo",
+            "account": "Sign in to your Smayta account to view the photo.",
+            "unavailable": "Could not view the cargo photo."
+        },
         "chooseNavigationApp": "Which app do you want to navigate with?",
         "nowPickup": "Now: pickup",
         "nowDropoff": "Now: delivery",
@@ -909,5 +913,134 @@
         "requestFailed": "The request could not be completed. Please try again.",
         "countryES": "Spain",
         "countryDZ": "Algeria"
+    },
+    "IdentityFlow": {
+        "close": "Close",
+        "doc": {
+            "fit": "Fit the document in the frame",
+            "processing": "Processing the document...",
+            "tilt": "Tilt the document",
+            "flip": "Turn the document over",
+            "help": "Bring the document closer and avoid glare"
+        },
+        "selfie": {
+            "title": "Time for a selfie!",
+            "prepare": "Get ready",
+            "light": "Good lighting.",
+            "accessories": "No accessories: glasses, mask, hat, etc.",
+            "eyes": "Camera at eye level.",
+            "start": "Start",
+            "preparing": "Preparing the service...",
+            "noFace": "Place your face inside the circle",
+            "closer": "Move closer",
+            "farther": "Move back",
+            "center": "Look straight at the circle",
+            "still": "Hold still",
+            "turn": "Turn your head slightly",
+            "processing": "Processing...",
+            "noFacePhoto": "Your face is not visible in the photo. Look straight at the circle.",
+            "directions": {
+                "up": "Up",
+                "down": "Down",
+                "left": "Left",
+                "right": "Right"
+            }
+        },
+        "results": {
+            "title": "Results",
+            "back": "Back",
+            "tabs": {
+                "general": "Overall result",
+                "text": "Text data",
+                "images": "Images",
+                "security": "Security checks",
+                "checks": "Checks"
+            },
+            "sexAge": "{{sex}}, Age {{age}}",
+            "sex": {
+                "M": "Male",
+                "F": "Female"
+            },
+            "noMrz": "The MRZ of the document could not be read. A person from Smayta will check it with the photos.",
+            "legend": "—: not checked automatically; a person from Smayta reviews it.",
+            "state": {
+                "ok": "Passed",
+                "failed": "Did not pass",
+                "unchecked": "Not checked"
+            },
+            "overall": "Overall result",
+            "liveness": "Liveness check",
+            "faceMatch": "Face comparison",
+            "fields": {
+                "issuingCode": "Issuing state code",
+                "supportNumber": "Support number",
+                "documentNumber": "Document number",
+                "expiryDate": "Date of expiry",
+                "birthDate": "Date of birth",
+                "personalNumber": "Personal number",
+                "surname": "Surname",
+                "givenNames": "Given names",
+                "nationalityCode": "Nationality code",
+                "nationality": "Nationality",
+                "sex": "Sex",
+                "issuingState": "Issuing state",
+                "permitClass": "Permit class",
+                "cardAccessNumber": "Card access number",
+                "age": "Age",
+                "monthsToExpiry": "Months to expiry"
+            },
+            "images": {
+                "portrait": "Photo",
+                "signature": "Signature",
+                "front": "Document image",
+                "back": "Back of the document",
+                "selfie": "Selfie"
+            },
+            "security": {
+                "holograms": "Hologram detection",
+                "photoMatch": "Photo comparison"
+            },
+            "checks": {
+                "biometric": "Biometric verification",
+                "faceMatch": "Face comparison",
+                "liveness": "Liveness check",
+                "document": "Document verification",
+                "optical": "Optical",
+                "documentType": "Document type",
+                "textFields": "Text fields",
+                "imageQuality": "Image quality",
+                "authenticity": "Authenticity",
+                "rfid": "RFID chip",
+                "bac": "Basic access control (BAC)",
+                "pace": "Password authenticated connection establishment (PACE)",
+                "ca": "Chip authentication (CA)",
+                "ta": "Terminal authentication (TA)",
+                "aa": "Active authentication (AA)",
+                "pa": "Passive authentication (PA)"
+            }
+        },
+        "docTitle": {
+            "dni": "Spain - National identity document",
+            "nie": "Spain - Residence permit (TIE)",
+            "cni": "Algeria - National identity card",
+            "passport": "Passport",
+            "id_card": "Identity document"
+        },
+        "countries": {
+            "ESP": "Spain",
+            "DZA": "Algeria",
+            "MAR": "Morocco",
+            "TUN": "Tunisia",
+            "FRA": "France",
+            "PRT": "Portugal",
+            "ITA": "Italy",
+            "D": "Germany",
+            "ROU": "Romania",
+            "GBR": "United Kingdom",
+            "NLD": "Netherlands",
+            "BEL": "Belgium",
+            "SEN": "Senegal",
+            "MLI": "Mali"
+        }
     }
 }

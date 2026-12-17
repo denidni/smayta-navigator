@@ -15,6 +15,7 @@ import com.facebook.react.uimanager.ViewManager
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.google.mlkit.vision.face.FaceLandmark
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
@@ -34,6 +35,7 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
     private val faceDetector = lazy {
         FaceDetection.getClient(FaceDetectorOptions.Builder()
             .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+            .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
             .build())
     }
 
@@ -64,10 +66,23 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
                             bounds.top >= image.height * .08 && bounds.bottom <= image.height * .92 &&
                             abs(bounds.exactCenterX() / image.width - .5) <= .20 &&
                             abs(bounds.exactCenterY() / image.height - .5) <= .22
+                        val size = bounds.width().toDouble() / image.width
+                        // Posición de la nariz respecto a los ojos, en la imagen tal como la ve la persona:
+                        // da el sentido del giro sin depender del signo de los ángulos de ML Kit.
+                        val nose = face.getLandmark(FaceLandmark.NOSE_BASE)?.position
+                        val leftEye = face.getLandmark(FaceLandmark.LEFT_EYE)?.position
+                        val rightEye = face.getLandmark(FaceLandmark.RIGHT_EYE)?.position
+                        val eyes = if (leftEye != null && rightEye != null) abs(rightEye.x - leftEye.x).toDouble() else 0.0
+                        Log.d("SmaytaIdentityFace", "yaw=${face.headEulerAngleY} pitch=${face.headEulerAngleX} size=$size centered=$centered")
                         promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply {
                             putDouble("yaw", face.headEulerAngleY.toDouble())
                             putDouble("pitch", face.headEulerAngleX.toDouble())
                             putBoolean("centered", centered)
+                            putDouble("size", size)
+                            if (nose != null && leftEye != null && rightEye != null && eyes > 1) {
+                                putDouble("noseX", (nose.x - (leftEye.x + rightEye.x) / 2) / eyes)
+                                putDouble("noseY", (nose.y - (leftEye.y + rightEye.y) / 2) / eyes)
+                            }
                         })
                     }
                 }
@@ -89,6 +104,89 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
                 .addOnFailureListener { promise.reject("IDENTITY_POSE", "Could not check the captured image") }
         } catch (_: Exception) {
             promise.reject("IDENTITY_POSE", "Could not check the captured image")
+        }
+    }
+
+    /** Inclinación del documento en una imagen de la vista previa (ver IdentityDocumentCrop.tilt). */
+    @ReactMethod
+    fun documentTilt(path: String, passport: Boolean, promise: Promise) {
+        try {
+            val tilt = IdentityDocumentCrop.tilt(cacheFile(path), passport)
+            if (tilt == null) promise.resolve(null) else promise.resolve(tilt)
+        } catch (_: Exception) {
+            promise.resolve(null)
+        } catch (_: LinkageError) {
+            promise.resolve(null)
+        }
+    }
+
+    /** Recorta el retrato (la cara con margen) de la foto del documento. null si no hay una sola cara. */
+    @ReactMethod
+    fun cropPortrait(path: String, promise: Promise) {
+        try {
+            val file = cacheFile(path)
+            val image = InputImage.fromFilePath(context, Uri.fromFile(file))
+            faceDetector.value.process(image)
+                .addOnSuccessListener { faces ->
+                    val bounds = faces.maxByOrNull { it.boundingBox.width() }?.boundingBox
+                    if (bounds == null) {
+                        promise.resolve(null)
+                        return@addOnSuccessListener
+                    }
+                    val full = BitmapFactory.decodeFile(file.path)
+                    if (full == null) {
+                        promise.resolve(null)
+                        return@addOnSuccessListener
+                    }
+                    try {
+                        // La imagen guardada ya va derecha (recortada o reducida por la app).
+                        val marginX = (bounds.width() * .35).toInt()
+                        val left = (bounds.left - marginX).coerceAtLeast(0)
+                        val top = (bounds.top - (bounds.height() * .45).toInt()).coerceAtLeast(0)
+                        val right = (bounds.right + marginX).coerceAtMost(full.width)
+                        val bottom = (bounds.bottom + (bounds.height() * .35).toInt()).coerceAtMost(full.height)
+                        promise.resolve(writeCrop(full, left, top, right - left, bottom - top, "smayta-portrait-"))
+                    } finally {
+                        full.recycle()
+                    }
+                }
+                .addOnFailureListener { promise.resolve(null) }
+        } catch (_: Exception) {
+            promise.resolve(null)
+        }
+    }
+
+    /** Recorta una zona de la foto, en fracciones del ancho y del alto (la firma del documento). */
+    @ReactMethod
+    fun cropRegion(path: String, left: Double, top: Double, width: Double, height: Double, promise: Promise) {
+        try {
+            val full = BitmapFactory.decodeFile(cacheFile(path).path) ?: throw IllegalArgumentException()
+            try {
+                val x = (full.width * left).toInt().coerceIn(0, full.width - 1)
+                val y = (full.height * top).toInt().coerceIn(0, full.height - 1)
+                val w = (full.width * width).toInt().coerceIn(1, full.width - x)
+                val h = (full.height * height).toInt().coerceIn(1, full.height - y)
+                promise.resolve(writeCrop(full, x, y, w, h, "smayta-region-"))
+            } finally {
+                full.recycle()
+            }
+        } catch (_: Exception) {
+            promise.resolve(null)
+        }
+    }
+
+    private fun writeCrop(full: Bitmap, x: Int, y: Int, width: Int, height: Int, prefix: String): String? {
+        if (width < 16 || height < 16) return null
+        val crop = Bitmap.createBitmap(full, x, y, width, height)
+        val output = File.createTempFile(prefix, ".jpg", context.cacheDir)
+        try {
+            output.outputStream().use { crop.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            return output.path
+        } catch (e: Exception) {
+            output.delete()
+            throw e
+        } finally {
+            if (crop !== full) crop.recycle()
         }
     }
 

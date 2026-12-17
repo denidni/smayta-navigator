@@ -236,6 +236,18 @@ export type IdentityView = {
     required: boolean;
     state: IdentityState;
     last: { status: string; country: string; document_type: string; submitted_at: string; reject_reason: string | null; review_note: string | null } | null;
+    /** Lo que además acepta el servidor con el envío (`capture`, `portrait`, `signature`); los antiguos no lo mandan. */
+    accepts?: string[];
+};
+
+/** Lo que ha comprobado la app durante la captura guiada (se ve en el panel de Smayta). */
+export type IdentityCaptureReport = {
+    source: 'app';
+    liveness: 'passed' | 'failed';
+    directions: string[];
+    tilt: 'done' | 'incomplete';
+    card_access_number?: string | null;
+    permit_class?: string | null;
 };
 
 // Revisión del vehículo antes de salir y mantenimiento (docs/transporte-vehiculo.md del repo de Smayta).
@@ -422,7 +434,11 @@ export const smayta = {
         return identity;
     },
 
-    async submitIdentity(input: { country: string; document_type: string; nin?: string | null; front: PhotoFile; back: PhotoFile | null; selfie: PhotoFile }): Promise<IdentityView> {
+    async submitIdentity(input: {
+        country: string; document_type: string; nin?: string | null; front: PhotoFile; back: PhotoFile | null; selfie: PhotoFile;
+        /** Solo si el servidor lo acepta (`IdentityView.accepts`). */
+        capture?: IdentityCaptureReport; portrait?: PhotoFile; signature?: PhotoFile;
+    }): Promise<IdentityView> {
         const form = new FormData();
         form.append('country', input.country);
         form.append('document_type', input.document_type);
@@ -432,6 +448,9 @@ export const smayta = {
         form.append('front', input.front as any);
         if (input.back) form.append('back', input.back as any);
         form.append('selfie', input.selfie as any);
+        if (input.capture) form.append('capture', JSON.stringify(input.capture));
+        if (input.portrait) form.append('portrait', input.portrait as any);
+        if (input.signature) form.append('signature', input.signature as any);
         const { identity } = await request<{ identity: IdentityView }>('/store/identidad', { method: 'POST', form });
         return identity;
     },
