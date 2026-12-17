@@ -865,7 +865,7 @@
         "pose": {
             "right": "Tournez la tête vers votre droite.",
             "left": "Tournez la tête vers votre gauche.",
-            "center": "Regardez droit devant et centrez votre visage dans le cercle.",
+            "center": "Regardez droit devant et placez le front et le menton dans l’ovale.",
             "next": "Continuer"
         },
         "reviewTitle": "Vérification précédente",

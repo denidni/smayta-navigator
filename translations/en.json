@@ -865,7 +865,7 @@
         "pose": {
             "right": "Turn your head to your right.",
             "left": "Turn your head to your left.",
-            "center": "Look straight ahead and centre your face in the circle.",
+            "center": "Look straight ahead and fit your forehead and chin inside the oval.",
             "next": "Continue"
         },
         "reviewTitle": "Previous review",

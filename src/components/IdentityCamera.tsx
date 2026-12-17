@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Image, Linking, Modal, NativeModules, PermissionsAndroid, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import RNFS from 'react-native-fs';
 import { Camera, useCameraDevice } from 'react-native-vision-camera';
+import Svg, { ClipPath, Defs, Image as SvgImage, Path } from 'react-native-svg';
 import { Text, XStack, YStack } from 'tamagui';
 import { resizePhoto } from '../utils';
 import { assessIdentityPhoto, type PhotoAssessment } from '../utils/identity-photo-quality';
@@ -14,6 +15,7 @@ export type IdentityCapture = { photo: PhotoFile; assessment: PhotoAssessment; c
 export type IdentitySide = 'front' | 'back' | 'selfie';
 
 export const captureBorder = (assessment?: PhotoAssessment) => assessment === 'clear' ? '#16A34A' : '#DC2626';
+const FACE_SHAPE = 'M50 3 C78 3 97 25 97 52 C97 77 77 97 50 97 C23 97 3 77 3 52 C3 25 22 3 50 3 Z';
 
 export function IdentityCamera({ side, passport, onClose, onUse }: {
     side: IdentitySide;
@@ -141,7 +143,8 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
         }
     };
 
-    const frameWidth = Math.min(width * (selfie ? 0.62 : 0.88), height * 0.45, 490);
+    const frameWidth = selfie ? Math.min(width * 0.74, height * 0.43, 420) : Math.min(width * 0.88, height * 0.45, 490);
+    const borderColor = captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined));
     const usable = permission === true && device && !failed;
     return <Modal animationType='slide' onRequestClose={() => { if (!taking.current) onClose(); }}>
         <YStack flex={1} bg='$background'>
@@ -149,11 +152,17 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                 {!capture && usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive={foreground} photo
                         androidPreviewViewType='texture-view' onInitialized={() => setInitialized(true)} onPreviewStarted={() => setPreviewStarted(true)}
                         onPreviewStopped={() => { setPreviewStarted(false); setReadable(false); }} onError={() => setFailed(true)} />}
-                <View pointerEvents='none' style={[styles.frame, { width: frameWidth,
-                    aspectRatio: selfie ? 1 : passport ? 1.42 : 1.59, borderRadius: selfie ? frameWidth / 2 : 12,
-                    borderColor: captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined)) }]}>
+                {selfie ? <View pointerEvents='none'>
+                    <Svg width={frameWidth} height={frameWidth / 0.72} viewBox='0 0 100 100' preserveAspectRatio='none'>
+                        <Defs><ClipPath id='identityFace'><Path d={FACE_SHAPE} /></ClipPath></Defs>
+                        {capture && <SvgImage href={{ uri: capture.photo.uri }} width='100%' height='100%'
+                            preserveAspectRatio='xMidYMid slice' clipPath='url(#identityFace)' />}
+                        <Path d={FACE_SHAPE} fill='none' stroke={borderColor} strokeWidth={4} vectorEffect='non-scaling-stroke' />
+                    </Svg>
+                </View> : <View pointerEvents='none' style={[styles.frame, { width: frameWidth,
+                    aspectRatio: passport ? 1.42 : 1.59, borderRadius: 12, borderColor }]}>
                     {capture && <Image source={{ uri: capture.photo.uri }} resizeMode='contain' style={styles.capturedImage} />}
-                </View>
+                </View>}
             </View>
             <YStack padding='$4' gap='$3'>
                 <Text accessibilityLiveRegion='polite'>{translate(capture ? `IdentityCapture.${capture.assessment}` :

@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Image, Linking, NativeModules, PermissionsAndroid, Platform, StyleSheet } from 'react-native';
+import { Image, Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { Camera } from 'react-native-vision-camera';
 import { IdentityCamera, captureBorder } from '../src/components/IdentityCamera';
 import { assessIdentityPhoto } from '../src/utils/identity-photo-quality';
@@ -12,6 +12,9 @@ jest.mock('../src/utils/identity-photo-quality', () => ({ assessIdentityPhoto: j
 jest.mock('../src/utils/localize', () => ({ translate: key => key }));
 jest.mock('../src/components/SmaytaUi', () => ({ BigButton: 'TestCameraButton' }));
 jest.mock('tamagui', () => ({ Text: 'TestCameraText', XStack: 'TestCameraRow', YStack: 'TestCameraColumn' }));
+jest.mock('react-native-svg', () => ({
+    __esModule: true, default: 'TestFaceFrame', ClipPath: 'TestFaceClip', Defs: 'TestFaceDefs', Image: 'TestFacePhoto', Path: 'TestFacePath',
+}));
 jest.mock('react-native-vision-camera', () => {
     const React = require('react');
     const Camera = React.forwardRef(({ onInitialized, onPreviewStarted }, ref) => {
@@ -73,9 +76,10 @@ test('guía ambos giros antes de la selfie y muestra el resultado de calidad', a
     expect(guide()).toBe('IdentityCapture.pose.center');
     await press('Smayta.photo.camera');
     expect(guide()).toBe('IdentityCapture.clear');
-    const preview = renderer.root.findByType(Image);
-    expect(preview.props.resizeMode).toBe('contain');
-    expect(StyleSheet.flatten(preview.parent.props.style)).toMatchObject({ borderColor: '#16A34A', overflow: 'hidden' });
+    const frame = renderer.root.findByType('TestFaceFrame');
+    expect(frame.props.height).toBeGreaterThan(frame.props.width * 1.3);
+    expect(frame.findByType('TestFacePhoto').props.clipPath).toBe('url(#identityFace)');
+    expect(frame.findAllByType('TestFacePath').some(path => path.props.stroke === '#16A34A')).toBe(true);
     await press('CameraCapture.done');
     expect(onUse).toHaveBeenCalledWith({ assessment: 'clear', photo: { uri: 'file:///test-selfie.jpg', name: 'selfie.jpg', type: 'image/jpeg' } });
     await act(async () => renderer.unmount());

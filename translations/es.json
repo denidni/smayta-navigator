@@ -865,7 +865,7 @@
         "pose": {
             "right": "Gira la cabeza hacia tu derecha.",
             "left": "Gira la cabeza hacia tu izquierda.",
-            "center": "Mira de frente y centra el rostro en el círculo.",
+            "center": "Mira de frente y encuadra la frente y la barbilla dentro del óvalo.",
             "next": "Continuar"
         },
         "reviewTitle": "Revisión anterior",
