@@ -64,7 +64,7 @@ test('prueba de vida: tres lados distintos y el sentido del giro por la nariz', 
 test('encaje de la cara: acercarse, alejarse o centrar', () => {
     expect(fitProblem(null)).toBe('noFace');
     expect(fitProblem({ yaw: 0, pitch: 0, centered: true, size: 0.2 })).toBe('closer');
-    expect(fitProblem({ yaw: 0, pitch: 0, centered: true, size: 0.8 })).toBe('farther');
+    expect(fitProblem({ yaw: 0, pitch: 0, centered: true, size: 0.9 })).toBe('farther');
     expect(fitProblem({ yaw: 20, pitch: 0, centered: true, size: 0.4 })).toBe('center');
     expect(fitProblem({ yaw: 2, pitch: 3, centered: true, size: 0.4 })).toBeNull();
     expect(backToCenter({ yaw: 3, pitch: 2, centered: true }, { yaw: 0, pitch: 0, centered: true })).toBe(true);

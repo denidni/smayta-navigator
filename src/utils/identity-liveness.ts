@@ -18,8 +18,8 @@ export type TurnDirection = 'up' | 'down' | 'left' | 'right';
 export const TURN_DIRECTIONS: TurnDirection[] = ['up', 'right', 'down', 'left'];
 
 /** Tamaño de la cara (ancho respecto a la imagen) para que quepa bien en el círculo. */
-export const FACE_MIN_SIZE = 0.28;
-export const FACE_MAX_SIZE = 0.66;
+export const FACE_MIN_SIZE = 0.3;
+export const FACE_MAX_SIZE = 0.82;
 
 /** Inclinación (arriba o abajo) que aún cuenta como «de frente» al empezar. */
 export const PITCH_LIMIT = 28;

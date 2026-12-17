@@ -97,7 +97,7 @@ test('documento, inclinación, reverso y selfie con prueba de vida, sin botones 
         pose = { yaw: 0, pitch: 0, centered: true, size: 0.18, noseX: 0, noseY: 0.5 };
         await wait(700);
         expect(pill(renderer)).toBe('IdentityFlow.selfie.closer');
-        pose = { yaw: 0, pitch: 0, centered: true, size: 0.75, noseX: 0, noseY: 0.5 };
+        pose = { yaw: 0, pitch: 0, centered: true, size: 0.88, noseX: 0, noseY: 0.5 };
         await wait(400);
         expect(pill(renderer)).toBe('IdentityFlow.selfie.farther');
         pose = { yaw: 1, pitch: 1, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };

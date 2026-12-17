@@ -476,9 +476,10 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
     const ocr = reader();
     const tracks = Boolean(ocr?.readFacePose);
 
-    const diameter = Math.min(width * 0.78, height * 0.42, 420);
+    // Grande y a media altura: se ve la cara con el móvil derecho, sin inclinarlo ni alejarlo.
+    const diameter = Math.min(width * 0.8, height * 0.5, 480);
     const cx = width / 2;
-    const cy = Math.max(110, height * 0.13) + diameter / 2;
+    const cy = Math.max(height * 0.4, 70 + diameter / 2);
     const r = diameter / 2;
 
     useEffect(() => {
