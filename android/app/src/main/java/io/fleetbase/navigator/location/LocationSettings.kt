@@ -10,13 +10,29 @@ import org.json.JSONObject
 class LocationSettings(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("smayta_location", Context.MODE_PRIVATE)
 
-    var url: String
-        get() = prefs.getString("url", "") ?: ""
-        set(value) = prefs.edit().putString("url", value).apply()
+    private val routing = LocationRouting(object : LocationRouting.Store {
+        override fun get(key: String) = prefs.getString(key, null)
+        override fun put(values: Map<String, String>) {
+            val editor = prefs.edit()
+            values.forEach { (key, value) -> editor.putString(key, value) }
+            if (values["routing_v2"] == "1") editor.putBoolean("enabled", false)
+            check(editor.commit()) { "Could not persist location routing" }
+        }
+    })
 
-    var headers: JSONObject
-        get() = try { JSONObject(prefs.getString("headers", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
-        set(value) = prefs.edit().putString("headers", value.toString()).apply()
+    init {
+        val raw = prefs.getString("pending", "[]") ?: "[]"
+        val pending = try {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { array.getJSONObject(it).toString() }
+        } catch (_: Exception) { emptyList() }
+        routing.migrate(prefs.getString("url", "") ?: "", pending, raw)
+    }
+
+    internal fun target() = routing.current()
+    internal fun configureTarget(url: String?, headers: String?) = routing.configure(url, headers)
+    internal fun enqueue(target: LocationRouting.Target, body: String) = routing.enqueue(target, body)
+    internal fun acknowledge(target: LocationRouting.Target, delivered: List<String>) = routing.acknowledge(target, delivered)
 
     var distanceFilter: Float
         get() = prefs.getFloat("distance_filter", 10f)
@@ -36,7 +52,7 @@ class LocationSettings(context: Context) {
 
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", false)
-        set(value) = prefs.edit().putBoolean("enabled", value).apply()
+        set(value) { check(prefs.edit().putBoolean("enabled", value).commit()) }
 
     var notificationTitle: String
         get() = prefs.getString("notification_title", "SmaytaGo") ?: "SmaytaGo"
@@ -50,17 +66,4 @@ class LocationSettings(context: Context) {
         get() = prefs.getString("channel_name", "SmaytaGo") ?: "SmaytaGo"
         set(value) = prefs.edit().putString("channel_name", value).apply()
 
-    /** Posiciones que no se pudieron enviar (sin cobertura). Se guardan las últimas [MAX_PENDING]. */
-    fun pending(): JSONArray = try { JSONArray(prefs.getString("pending", "[]") ?: "[]") } catch (e: Exception) { JSONArray() }
-
-    fun setPending(list: JSONArray) {
-        val trimmed = JSONArray()
-        val start = maxOf(0, list.length() - MAX_PENDING)
-        for (i in start until list.length()) trimmed.put(list.get(i))
-        prefs.edit().putString("pending", trimmed.toString()).apply()
-    }
-
-    companion object {
-        const val MAX_PENDING = 100
-    }
 }

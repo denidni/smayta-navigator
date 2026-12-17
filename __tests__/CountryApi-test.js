@@ -6,7 +6,7 @@ describe('Cuenta del conductor ligada al país de la app', () => {
         const own = configuration(country), other = configuration(country === 'es' ? 'dz' : 'es');
         expect(apiForCountry(get(own))).toBe(own.SMAYTA_API_URL);
         expect(() => apiForCountry(get({...own, SMAYTA_API_URL:other.SMAYTA_API_URL}))).toThrow('network');
-        expect(() => apiForCountry(get({...own, APP_IDENTIFIER:other.APP_IDENTIFIER}))).toThrow('network');
+        expect(() => apiForCountry(get({...own, APP_IDENTIFIER:'com.smayta.transporte.dz'}))).toThrow('network');
         expect(() => apiForCountry(get({...own, SMAYTA_API_URL:undefined}))).toThrow('network');
     });
     it('no cae en España si falta configuración ni admite credenciales, queries o hosts ajenos en la URL', () => {
@@ -19,3 +19,5 @@ describe('Cuenta del conductor ligada al país de la app', () => {
         expect(() => apiForCountry(get({...own, SMAYTA_ENTORNO:'produccion', SMAYTA_API_URL:'http://127.0.0.1:9000'}))).toThrow();
     });
 });
+
+test('la cuenta no transmite credenciales entre pruebas y producción del mismo país',()=>{const testing=configuration('es');expect(()=>apiForCountry(get({...testing,SMAYTA_API_URL:'https://api.smayta.es'}))).toThrow('network');expect(()=>apiForCountry(get({...testing,SMAYTA_ENTORNO:'produccion'}))).toThrow('network');expect(apiForCountry(get({...testing,SMAYTA_ENTORNO:'produccion',SMAYTA_API_URL:'https://api.smayta.es'}))).toBe('https://api.smayta.es');expect(()=>apiForCountry(get({...testing,SMAYTA_API_URL:testing.SMAYTA_API_URL+'/otra-ruta'}))).toThrow('network');});

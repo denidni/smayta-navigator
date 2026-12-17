@@ -57,7 +57,9 @@
         "languageChanged": "اللغة الحالية: {{selectedLanguage}}.",
         "photoChanged": "تم تغيير صورة الملف الشخصي.",
         "photoRemoved": "تم حذف صورة الملف الشخصي.",
-        "sourceCode": "الشيفرة المصدرية"
+        "sourceCode": "الشيفرة المصدرية",
+        "nationalHelp": "مساعدة بلدك",
+        "nationalTraining": "الأدلة والتدريب"
     },
     "ProfileScreen": {
         "organizationChanged": "تم التبديل إلى مؤسسة {{selectedOrganization}}."
@@ -419,6 +421,7 @@
         "yourVerificationCodeWasSentVia": "تم إرسال رمز التحقق عبر"
     },
     "Smayta": {
+        "cargoPhoto": {"view":"عرض صورة الشحنة","account":"سجّل الدخول إلى حساب سمايتا لعرض الصورة.","unavailable":"تعذر عرض صورة الشحنة."},
         "chooseNavigationApp": "بأي تطبيق تريد الملاحة؟",
         "nowPickup": "الآن: الاستلام",
         "nowDropoff": "الآن: التسليم",
@@ -500,7 +503,7 @@
             "signOut": "الخروج من حساب Smayta",
             "loginTitle": "ادخل بحسابك في Smayta",
             "registerTitle": "أنشئ حسابك في Smayta",
-            "sameAccount": "هو نفس حسابك في smayta.es: به تسجّل وترى رصيدك وتشتري من Smayta.",
+            "sameAccount": "هو حساب Smayta نفسه في البلد المختار: به تسجّل وترى رصيدك وتشتري من Smayta.",
             "firstName": "الاسم",
             "lastName": "اللقب",
             "phone": "الهاتف",
@@ -590,7 +593,7 @@
             "upload": "رفع صورة",
             "uploadAgain": "رفع أخرى",
             "askExpiry": "متى تنتهي صلاحية: {{document}}؟",
-            "pdfHint": "إذا كانت وثيقتك PDF (مثل الشهادة الضريبية) فارفعها من smayta.es ← حسابي ← السائق."
+            "pdfHint": "إذا كانت وثيقتك PDF فارفعها من موقع Smayta للبلد المختار ← حسابي ← السائق."
         },
         "identity": {
             "title": "تحقق من هويتك",
@@ -796,5 +799,15 @@
                 "notFound": "غير موجود"
             }
         }
+    },
+    "GoAccess": {
+        "phoneTitle": "ادخل برقم هاتفك",
+        "codeInstructions": "إذا كان الرقم مفعلاً فستتلقى رمزاً على {{phone}}.",
+        "unavailable": "يمكنك الدخول بحساب Smayta وإكمال التسجيل. استقبال الرحلات غير مفعّل بعد على هذا الخادم.",
+        "invalidCode": "الرمز غير صالح أو انتهت صلاحيته. اطلب رمزاً آخر عند الحاجة.",
+        "waitBeforeRetry": "انتظر قبل طلب رمز آخر.",
+        "requestFailed": "تعذر إكمال الطلب. حاول مرة أخرى.",
+        "countryES": "إسبانيا",
+        "countryDZ": "الجزائر"
     }
 }

@@ -57,7 +57,9 @@
         "languageChanged": "Ahora en {{selectedLanguage}}.",
         "photoChanged": "Foto de perfil cambiada.",
         "photoRemoved": "Foto de perfil eliminada.",
-        "sourceCode": "Código fuente"
+        "sourceCode": "Código fuente",
+        "nationalHelp": "Ayuda de tu país",
+        "nationalTraining": "Guías y formación"
     },
     "ProfileScreen": {
         "organizationChanged": "Ahora en la organización {{selectedOrganization}}."
@@ -419,6 +421,7 @@
         "yourVerificationCodeWasSentVia": "Te hemos enviado el código por"
     },
     "Smayta": {
+        "cargoPhoto": {"view":"Ver foto de la carga","account":"Entra con tu cuenta Smayta para ver la foto.","unavailable":"No se pudo ver la foto de la carga."},
         "chooseNavigationApp": "¿Con qué app quieres navegar?",
         "nowPickup": "Ahora: recogida",
         "nowDropoff": "Ahora: entrega",
@@ -500,7 +503,7 @@
             "signOut": "Salir de la cuenta Smayta",
             "loginTitle": "Entra con tu cuenta Smayta",
             "registerTitle": "Crea tu cuenta Smayta",
-            "sameAccount": "Es la misma cuenta que en smayta.es: con ella te das de alta, ves tu saldo y compras en Smayta.",
+            "sameAccount": "Es la misma cuenta de Smayta del país elegido: con ella te das de alta, ves tu saldo y compras en Smayta.",
             "firstName": "Nombre",
             "lastName": "Apellidos",
             "phone": "Teléfono",
@@ -590,7 +593,7 @@
             "upload": "Subir foto",
             "uploadAgain": "Subir otra",
             "askExpiry": "¿Cuándo caduca: {{document}}?",
-            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista."
+            "pdfHint": "Si tu documento es un PDF, súbelo desde la web de Smayta del país elegido → Mi cuenta → Transportista."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -796,5 +799,15 @@
                 "notFound": "No encontrado"
             }
         }
+    },
+    "GoAccess": {
+        "phoneTitle": "Entra con tu teléfono",
+        "codeInstructions": "Si el número está habilitado, recibirás un código en {{phone}}.",
+        "unavailable": "Puedes entrar con tu cuenta Smayta y completar el alta. La recepción de viajes todavía no está habilitada en esta instalación.",
+        "invalidCode": "El código no es válido o ha caducado. Pide otro si lo necesitas.",
+        "waitBeforeRetry": "Espera antes de pedir otro código.",
+        "requestFailed": "No se ha podido completar la petición. Inténtalo otra vez.",
+        "countryES": "España",
+        "countryDZ": "Argelia"
     }
 }

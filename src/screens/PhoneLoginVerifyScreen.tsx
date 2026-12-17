@@ -40,7 +40,7 @@ const PhoneLoginVerifyScreen = () => {
             <YStack flex={1} space='$3' padding='$5'>
                 <YStack mb='$4'>
                     <Text color='$gray-300' fontSize={20} fontWeight='bold'>
-                        Code sent to {phone}
+                        {translate('GoAccess.codeInstructions',{phone})}
                     </Text>
                 </YStack>
                 <OtpInput

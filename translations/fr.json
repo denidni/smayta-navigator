@@ -57,7 +57,9 @@
         "languageChanged": "Langue : {{selectedLanguage}}.",
         "photoChanged": "Photo de profil modifiée.",
         "photoRemoved": "Photo de profil supprimée.",
-        "sourceCode": "Code source"
+        "sourceCode": "Code source",
+        "nationalHelp": "Aide de votre pays",
+        "nationalTraining": "Guides et formation"
     },
     "ProfileScreen": {
         "organizationChanged": "Organisation {{selectedOrganization}} sélectionnée."
@@ -419,6 +421,7 @@
         "yourVerificationCodeWasSentVia": "Votre code a été envoyé par"
     },
     "Smayta": {
+        "cargoPhoto": {"view":"Voir la photo du chargement","account":"Connectez-vous à votre compte Smayta pour voir la photo.","unavailable":"Impossible d’afficher la photo du chargement."},
         "chooseNavigationApp": "Avec quelle application voulez-vous naviguer ?",
         "nowPickup": "Maintenant : enlèvement",
         "nowDropoff": "Maintenant : livraison",
@@ -500,7 +503,7 @@
             "signOut": "Se déconnecter du compte Smayta",
             "loginTitle": "Connectez-vous avec votre compte Smayta",
             "registerTitle": "Créez votre compte Smayta",
-            "sameAccount": "C’est le même compte que sur smayta.es : il sert à vous inscrire, voir votre solde et acheter sur Smayta.",
+            "sameAccount": "C’est le même compte Smayta pour le pays choisi : il sert à vous inscrire, voir votre solde et acheter sur Smayta.",
             "firstName": "Prénom",
             "lastName": "Nom",
             "phone": "Téléphone",
@@ -590,7 +593,7 @@
             "upload": "Envoyer une photo",
             "uploadAgain": "En envoyer un autre",
             "askExpiry": "Quand expire : {{document}} ?",
-            "pdfHint": "Si votre document est un PDF (comme le certificat censal), envoyez-le depuis smayta.es → Mon compte → Chauffeur."
+            "pdfHint": "Si votre document est un PDF, envoyez-le depuis le site Smayta du pays choisi → Mon compte → Chauffeur."
         },
         "identity": {
             "title": "Vérifiez votre identité",
@@ -796,5 +799,15 @@
                 "notFound": "Introuvable"
             }
         }
+    },
+    "GoAccess": {
+        "phoneTitle": "Connectez-vous avec votre téléphone",
+        "codeInstructions": "Si ce numéro est autorisé, vous recevrez un code au {{phone}}.",
+        "unavailable": "Vous pouvez accéder à votre compte Smayta et compléter votre inscription. La réception des courses n’est pas encore activée sur cette installation.",
+        "invalidCode": "Le code est invalide ou expiré. Demandez-en un autre si nécessaire.",
+        "waitBeforeRetry": "Patientez avant de demander un autre code.",
+        "requestFailed": "La demande n’a pas pu aboutir. Réessayez.",
+        "countryES": "Espagne",
+        "countryDZ": "Algérie"
     }
 }

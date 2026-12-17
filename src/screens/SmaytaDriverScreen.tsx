@@ -67,10 +67,10 @@ const SmaytaDriverScreen = () => {
     );
 };
 
-const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) => {
+export const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) => {
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
-    const [country, setCountry] = useState<'ES' | 'DZ'>(String(config('DEFAULT_COUNTRY', 'ES')).toUpperCase() === 'DZ' ? 'DZ' : 'ES');
+    const country: 'ES' | 'DZ' = String(config('DEFAULT_COUNTRY', '')).toUpperCase() === 'DZ' ? 'DZ' : 'ES';
     const [vehicle, setVehicle] = useState<VehicleKind | null>(null);
     const [plate, setPlate] = useState('');
     const [accept, setAccept] = useState(false);
@@ -120,19 +120,12 @@ const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) => {
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType='phone-pad'
-                placeholder='+34 600 000 000'
+                placeholder={country === 'DZ' ? '+213 600 000 000' : '+34 600 000 000'}
             />
             <Text color='$textSecondary' fontSize='$3' fontWeight='bold'>
                 {translate('Smayta.driver.country')}
             </Text>
-            <Chips
-                options={[
-                    { value: 'ES', label: translate('Smayta.driver.countryES') },
-                    { value: 'DZ', label: translate('Smayta.driver.countryDZ') },
-                ]}
-                value={country}
-                onChange={setCountry}
-            />
+            <Text color='$textPrimary' testID='smayta-driver-country'>{translate('Smayta.driver.country' + country)}</Text>
             <Text color='$textSecondary' fontSize='$3' fontWeight='bold'>
                 {translate('Smayta.driver.vehicle')}
             </Text>
@@ -150,7 +143,7 @@ const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) => {
                     {translate('Smayta.driver.acceptConditions')}
                 </Text>
             </XStack>
-            <Button bg='transparent' onPress={() => Linking.openURL(config('TERMS_URL', 'https://smayta.es/info/condiciones'))}>
+            <Button bg='transparent' onPress={() => Linking.openURL(config('TERMS_URL', ''))}>
                 <Button.Text color='$textSecondary' textDecorationLine='underline'>
                     {translate('Smayta.driver.readConditions')}
                 </Button.Text>

@@ -1,10 +1,12 @@
+import { getSelectedCountry, storageNamespace } from '../utils/smayta-country-profile';
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 
 type StorageValue = string | number | boolean | object | null | undefined;
 type StorageSetter<T> = (value: T | ((current: T | undefined) => T | undefined) | undefined) => void;
 
-const nativeStorage = createMMKV();
+const namespace = storageNamespace(getSelectedCountry());
+const nativeStorage = createMMKV(namespace ? { id: namespace } : undefined);
 const parsedValueCache = new Map<string, { rawValue: string; value: StorageValue }>();
 
 function deserializeStoredString(key: string, value: string): StorageValue {

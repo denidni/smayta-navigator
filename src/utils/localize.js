@@ -1,6 +1,6 @@
 import { getLangNameFromCode } from 'language-name-map';
 import { getString } from '../utils/storage';
-import { get, navigatorConfig } from '../utils';
+import { config, get, navigatorConfig } from '../utils';
 import en from '../../translations/en.json';
 import es from '../../translations/es.json';
 import fr from '../../translations/fr.json';
@@ -20,7 +20,7 @@ export function getAvailableLocales() {
 }
 
 export function getLocale() {
-    return getString('_locale') ?? navigatorConfig('defaultLocale', 'en');
+    return getString('_locale') ?? config('DEFAULT_LOCALE', navigatorConfig('defaultLocale', 'en'));
 }
 
 export function getLanguage() {

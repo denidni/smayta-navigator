@@ -2,13 +2,16 @@ const {configuration} = require('../scripts/configurar-pruebas.cjs');
 const fs = require('fs');
 const path = require('path');
 
-describe('Compilaciones nacionales de pruebas', () => {
-    it('mantiene país, destinos, identificador y esquema coherentes y separados', () => {
+describe('App común con perfiles nacionales de pruebas', () => {
+    it('mantiene destinos separados dentro de una identidad común', () => {
         const es = configuration('es'), dz = configuration('dz');
         expect(es.DEFAULT_COUNTRY).toBe('ES'); expect(dz.DEFAULT_COUNTRY).toBe('DZ');
-        expect(es.APP_IDENTIFIER).toBe('com.smayta.transporte'); expect(dz.APP_IDENTIFIER).toBe('com.smayta.transporte.dz');
-        expect(es.APP_LINK_PREFIX).toBe('smaytatransporte'); expect(dz.APP_LINK_PREFIX).toBe('smaytatransporte-dz');
+        expect(es.APP_IDENTIFIER).toBe('com.smayta.transporte'); expect(dz.APP_IDENTIFIER).toBe('com.smayta.transporte');
+        expect(es.APP_LINK_PREFIX).toBe('smaytatransporte'); expect(dz.APP_LINK_PREFIX).toBe('smaytatransporte');
         expect(es.SMAYTA_API_URL).not.toBe(dz.SMAYTA_API_URL);
+        expect(dz.FLEETBASE_HOST).toBe('');
+        expect(dz.DZ_FLEETBASE_HOST).toBe('');
+        expect(configuration('comun').APP_IDENTIFIER).toBe('com.smayta.transporte');
         expect(es.PRIVACY_URL).toContain('/es/info/privacidad'); expect(dz.PRIVACY_URL).toContain('/dz/info/donnees-personnelles');
         for (const p of [es,dz]) {
             expect(p.FLEETBASE_KEY).toBe('');

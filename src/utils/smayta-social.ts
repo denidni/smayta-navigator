@@ -1,3 +1,4 @@
+import { verifyApiCountry } from './smayta-country';
 import { AppState, Linking, Platform } from 'react-native';
 import 'react-native-get-random-values';
 import { config } from './index';
@@ -53,6 +54,7 @@ function esperarVuelta(dest: string): Promise<string | null> {
 export type ResultadoSocial = { ok: true } | { error: string } | null;
 
 export async function entrarConProveedor(proveedor: Proveedor): Promise<ResultadoSocial> {
+    try { await verifyApiCountry(config); } catch { return {error: 'network'}; }
     const dest = destino();
     const bytes = new Uint8Array(48);
     (globalThis as any).crypto.getRandomValues(bytes);

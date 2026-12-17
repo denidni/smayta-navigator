@@ -57,7 +57,9 @@
         "languageChanged": "Now using {{selectedLanguage}}.",
         "photoChanged": "Profile photo changed.",
         "photoRemoved": "Profile photo removed.",
-        "sourceCode": "Source code"
+        "sourceCode": "Source code",
+        "nationalHelp": "Help for your country",
+        "nationalTraining": "Guides and training"
     },
     "ProfileScreen": {
         "organizationChanged": "Switched to {{selectedOrganization}} organization."
@@ -419,6 +421,7 @@
         "yourVerificationCodeWasSentVia": "Your verification code was sent via"
     },
     "Smayta": {
+        "cargoPhoto": {"view":"View cargo photo","account":"Sign in to your Smayta account to view the photo.","unavailable":"Could not view the cargo photo."},
         "chooseNavigationApp": "Which app do you want to navigate with?",
         "nowPickup": "Now: pickup",
         "nowDropoff": "Now: delivery",
@@ -500,7 +503,7 @@
             "signOut": "Sign out of Smayta account",
             "loginTitle": "Sign in with your Smayta account",
             "registerTitle": "Create your Smayta account",
-            "sameAccount": "It is the same account as on smayta.es: use it to sign up, see your balance and shop on Smayta.",
+            "sameAccount": "It is the same Smayta account for your selected country: use it to sign up, see your balance and shop on Smayta.",
             "firstName": "First name",
             "lastName": "Last name",
             "phone": "Phone",
@@ -590,7 +593,7 @@
             "upload": "Upload photo",
             "uploadAgain": "Upload another",
             "askExpiry": "When does it expire: {{document}}?",
-            "pdfHint": "If your document is a PDF (like the census certificate), upload it at smayta.es → My account → Driver."
+            "pdfHint": "If your document is a PDF, upload it from the Smayta website for your selected country → My account → Driver."
         },
         "identity": {
             "title": "Verify your identity",
@@ -796,5 +799,15 @@
                 "notFound": "Not found"
             }
         }
+    },
+    "GoAccess": {
+        "phoneTitle": "Sign in with your phone",
+        "codeInstructions": "If your number is enabled, you will receive a code at {{phone}}.",
+        "unavailable": "You can sign in with your Smayta account and complete registration. Receiving trips is not enabled on this installation yet.",
+        "invalidCode": "The code is invalid or expired. Request another if needed.",
+        "waitBeforeRetry": "Wait before requesting another code.",
+        "requestFailed": "The request could not be completed. Please try again.",
+        "countryES": "Spain",
+        "countryDZ": "Algeria"
     }
 }

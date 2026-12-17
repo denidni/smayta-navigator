@@ -58,6 +58,10 @@ class LocationService : Service(), LocationListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!settings.enabled || settings.target().url.isBlank()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (!hasPermission(this)) {
             LocationEvents.error("permission_denied")
             stopSelf()
@@ -118,48 +122,46 @@ class LocationService : Service(), LocationListener {
     }
 
     private fun send(location: Location, force: Boolean) {
+        if (!settings.enabled) return
+        val target = settings.target()
+        if (target.url.isBlank()) return
         val previous = lastSent
         if (!force && previous != null && previous.distanceTo(location) < settings.distanceFilter) return
         lastSent = location
         val body = LocationPayload.server(this, location)
-        sender.execute { deliver(body) }
+        sender.execute { deliver(target, body) }
     }
 
     /** Manda las posiciones pendientes y la nueva, en orden; si no hay cobertura las guarda. */
-    private fun deliver(body: JSONObject) {
-        val url = settings.url
-        if (url.isBlank()) return
-        val queue = settings.pending()
-        queue.put(body)
-        val left = JSONArray()
-        var failed = false
-        for (i in 0 until queue.length()) {
-            val item = queue.getJSONObject(i)
-            if (failed || !post(url, item)) {
-                failed = true
-                left.put(item)
-            }
+    private fun deliver(target: LocationRouting.Target, body: JSONObject) {
+        // Persistir antes de transmitir; ni URL ni credenciales se releen de otro conductor.
+        val queue = settings.enqueue(target, body.toString())
+        val delivered = mutableListOf<String>()
+        for (item in queue) {
+            if (!post(target, item)) break
+            delivered.add(item)
         }
-        settings.setPending(left)
+        settings.acknowledge(target, delivered)
     }
 
-    private fun post(url: String, body: JSONObject): Boolean {
+    private fun post(target: LocationRouting.Target, body: String): Boolean {
         var connection: HttpURLConnection? = null
         return try {
-            connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connection = (URL(target.url).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
                 requestMethod = "POST"
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 doOutput = true
-                val headers = settings.headers
+                val headers = JSONObject(target.headers)
                 headers.keys().forEach { key -> setRequestProperty(key, headers.optString(key)) }
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("Accept", "application/json")
             }
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val code = connection.responseCode
-            // 4xx (sesión caducada, datos no válidos) no se reintenta: solo errores de red o del servidor.
-            code in 200..499
+            // Un error o redirección conserva la posición en su cola nacional.
+            code in 200..299
         } catch (e: Exception) {
             false
         } finally {

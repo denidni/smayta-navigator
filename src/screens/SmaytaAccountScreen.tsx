@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Button, Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebUrl, smaytaWebCountry, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, getSmaytaSessionRevision, smaytaWebUrl, smaytaWebCountry, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
 import { BigButton, Card, Field, smaytaErrorMessage } from '../components/SmaytaUi';
 import SmaytaSocialLogin from '../components/SmaytaSocialLogin';
@@ -19,6 +19,7 @@ const SmaytaAccountScreen = ({ route }) => {
     const goal = route?.params?.goal as 'signup' | 'wallet' | undefined;
     const [token, setToken] = useState(getSmaytaToken());
     const [loading, setLoading] = useState(false);
+    const [restoring,setRestoring]=useState(true);
     const [me, setMe] = useState<any>(null);
     const [driver, setDriver] = useState<MiTransportista | null>(null);
     const [cartera, setCartera] = useState<Cartera | null>(null);
@@ -31,8 +32,10 @@ const SmaytaAccountScreen = ({ route }) => {
             setPrivacidad(null);
             return null;
         }
+        const revision=getSmaytaSessionRevision();
         try {
             const e = await smayta.privacyStatus();
+            if(revision!==getSmaytaSessionRevision())return null;
             const v = e.pendiente ? e.version : null;
             setPrivacidad(v);
             return v;
@@ -43,25 +46,29 @@ const SmaytaAccountScreen = ({ route }) => {
 
     const load = useCallback(async () => {
         if (!getSmaytaToken()) return;
+        const revision=getSmaytaSessionRevision();
         setLoading(true);
         try {
-            checkPrivacy();
+            void checkPrivacy();
             const [customer, transportista] = await Promise.all([smayta.me(), smayta.transportista()]);
+            const wallet=await smayta.cartera().catch(()=>null);
+            if(revision!==getSmaytaSessionRevision()){if(!getSmaytaToken()){setToken(null);setMe(null);setDriver(null);setCartera(null);}return;}
             setMe(customer);
             setDriver(transportista);
-            setCartera(await smayta.cartera().catch(() => null));
+            setCartera(wallet);
         } catch (err) {
-            toast.error(smaytaErrorMessage(err));
-            setToken(getSmaytaToken());
+            if(revision===getSmaytaSessionRevision())toast.error(smaytaErrorMessage(err));
+            if(revision===getSmaytaSessionRevision()||!getSmaytaToken())setToken(getSmaytaToken());
         } finally {
-            setLoading(false);
+            if(revision===getSmaytaSessionRevision()||!getSmaytaToken())setLoading(false);
         }
     }, [checkPrivacy]);
 
     useFocusEffect(
         useCallback(() => {
-            setToken(getSmaytaToken());
-            load();
+            let alive=true;setRestoring(true);
+            void smayta.restore().then(()=>{if(alive){setToken(getSmaytaToken());void load();}}).catch(err=>{if(alive)toast.error(smaytaErrorMessage(err));}).finally(()=>{if(alive)setRestoring(false);});
+            return()=>{alive=false;};
         }, [load])
     );
 
@@ -79,15 +86,17 @@ const SmaytaAccountScreen = ({ route }) => {
         else goTo(goal);
     };
 
-    const signOut = () => {
-        smayta.logout();
+    const signOut = async () => {
         setToken(null);
         setMe(null);
         setDriver(null);
         setCartera(null);
         setPrivacidad(null);
+        setLoading(false);
+        try{await smayta.logout();}catch(err){toast.error(smaytaErrorMessage(err));}
     };
 
+    if(restoring)return <YStack flex={1} alignItems="center" justifyContent="center"><Spinner/></YStack>;
     if (!token) return <SignIn onDone={onLoggedIn} />;
 
     if (privacidad) {
@@ -260,7 +269,7 @@ const PrivacyNotice = ({ version, onAccepted, onSignOut }: { version: string; on
                         {translate('Smayta.account.privacyLaw')}
                     </Text>
                 </XStack>
-                <BigButton title={translate('Smayta.account.privacyContinue')} onPress={aceptar} loading={busy} disabled={!marcada} />
+                <BigButton tone='primary' title={translate('Smayta.account.privacyContinue')} onPress={aceptar} loading={busy} disabled={!marcada} />
                 <Button bg='transparent' onPress={onSignOut}>
                     <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
                 </Button>
@@ -280,7 +289,8 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
     const [busy, setBusy] = useState(false);
     const isRegister = mode === 'register';
     // Argelia (ley 18-07): la casilla de la política de datos es obligatoria para crear la cuenta.
-    const privacyRequired = smaytaWebCountry() === 'dz';
+    const country = smaytaWebCountry();
+    const privacyRequired = country === 'dz';
     const ready =
         /\S+@\S+\.\S+/.test(email.trim()) && password.length >= (isRegister ? 8 : 1) && (!isRegister || (firstName.trim() && lastName.trim() && /^\+?[0-9 ]{6,20}$/.test(phone.trim()) && (privacy || !privacyRequired)));
 
@@ -320,7 +330,7 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
                             onChangeText={setPhone}
                             keyboardType='phone-pad'
                             autoComplete='tel'
-                            placeholder='+34 600 000 000'
+                            placeholder={country === 'dz' ? '+213 600 000 000' : '+34 600 000 000'}
                         />
                     </>
                 )}
@@ -349,7 +359,7 @@ const SignIn = ({ onDone }: { onDone: () => void }) => {
                         </Text>
                     </XStack>
                 )}
-                <BigButton title={translate(isRegister ? 'Smayta.account.register' : 'Smayta.account.login')} onPress={submit} loading={busy} disabled={!ready} />
+                <BigButton tone='primary' title={translate(isRegister ? 'Smayta.account.register' : 'Smayta.account.login')} onPress={submit} loading={busy} disabled={!ready} />
                 <Button bg='transparent' onPress={() => setMode(isRegister ? 'login' : 'register')}>
                     <Button.Text color='$textPrimary' textDecorationLine='underline'>
                         {translate(isRegister ? 'Smayta.account.haveAccount' : 'Smayta.account.noAccount')}

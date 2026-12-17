@@ -1,3 +1,4 @@
+import {signalNationalOnline} from './session-revocation-lifecycle';
 /**
  * SmaytaGo: la cuenta de Smayta del conductor dentro de la app.
  *
@@ -17,8 +18,9 @@
  * El token de la sesión se guarda en el móvil y no sale de él.
  */
 import { config } from './index';
-import { apiForCountry } from './smayta-country';
-import { getString, setString, remove } from './storage';
+import { apiForCountry, verifyApiCountry } from './smayta-country';
+import { getString, remove } from './storage';
+import type {createSecureGoSession} from './smayta-secure-session';
 import { getLocale } from './localize';
 
 const TOKEN_KEY = '_smayta_token';
@@ -34,17 +36,25 @@ export class SmaytaApiError extends Error {
 }
 
 export const smaytaApiUrl = () => apiForCountry(config);
-export const smaytaWebUrl = () => String(config('SMAYTA_WEB_URL', 'https://tienda.2-29-220-121.sslip.io')).replace(/\/+$/, '');
+export const smaytaWebUrl = () => String(config('SMAYTA_WEB_URL', '')).replace(/\/+$/, '');
 const publishableKey = () => String(config('SMAYTA_PUBLISHABLE_KEY', ''));
 
-export const getSmaytaToken = (): string | null => getString(TOKEN_KEY) || null;
-export const setSmaytaToken = (token: string) => setString(TOKEN_KEY, token);
-export const clearSmaytaToken = () => remove(TOKEN_KEY);
+let activeSession:ReturnType<typeof createSecureGoSession>|null=null;
+const session=()=>activeSession??=require('./smayta-secure-session').createSecureGoSession(config,{read:()=>getString(TOKEN_KEY)||null,remove:()=>remove(TOKEN_KEY)},(path:string,body:unknown,token?:string)=>request(path,{method:'POST',body,token:token??null}));
+export const getSmaytaToken = ():string|null => activeSession?.peek()??null;
+export const getSmaytaSessionRevision = ():number => activeSession?.revision()??0;
+export const setSmaytaToken = (token:string) => session().primary({token});
+export const clearSmaytaToken = () => session().logout();
 
-type RequestInit = { method?: string; body?: unknown; form?: FormData; token?: string | null; headers?: Record<string, string> };
+type RequestInit = { method?: string; requireAuthentication?: boolean; body?: unknown; form?: FormData; token?: string | null; redirect?: 'error'; headers?: Record<string, string> };
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const token = init.token !== undefined ? init.token : getSmaytaToken();
+    const revision=getSmaytaSessionRevision();
+    await verifyApiCountry(config);
+    const token=init.token!==undefined?init.token:await session().access();
+    if(init.token===undefined&&revision!==getSmaytaSessionRevision())throw new SmaytaApiError(409,'session_changed');
+    if(init.requireAuthentication&&!token)throw new SmaytaApiError(401,'cargo_photo_account');
+    if(init.token===undefined&&!token&&!['GET','HEAD'].includes(init.method??'GET'))throw new SmaytaApiError(401,'session_expired');
     const headers: Record<string, string> = {
         'x-publishable-api-key': publishableKey(),
         'accept-language': getLocale(),
@@ -53,28 +63,40 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (token) headers.authorization = `Bearer ${token}`;
     if (init.body !== undefined) headers['content-type'] = 'application/json';
 
-    let response: Response;
-    try {
-        response = await fetch(`${smaytaApiUrl()}${path}`, {
-            method: init.method ?? 'GET',
-            headers,
-            body: init.form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
-        });
-    } catch {
-        throw new SmaytaApiError(0, 'network');
-    }
-    const text = await response.text();
+    const timed=path.startsWith('/auth/')||path==='/store/entrar-social/canjear';
+    const controller=timed?new AbortController():null;
+    const timeout=controller?setTimeout(()=>controller.abort(),15000):null;
+    let response:Response,text:string;
+    try{
+        response=await fetch(`${smaytaApiUrl()}${path}`,{method:init.method??'GET',headers,credentials:'omit',redirect:'error',signal:controller?.signal,body:init.form??(init.body!==undefined?JSON.stringify(init.body):undefined)});
+        text=await response.text();
+        const selected=String(config('DEFAULT_COUNTRY','')).toLowerCase();
+        if(response.ok&&!path.startsWith('/auth/app-sessions/')&&(selected==='es'||selected==='dz'))signalNationalOnline(selected);
+    }catch{throw new SmaytaApiError(0,'network');}
+    finally{if(timeout!==null)clearTimeout(timeout);}
     let json: any = null;
     try {
         json = text ? JSON.parse(text) : null;
     } catch {
         json = null;
     }
+    if(init.token===undefined&&revision!==getSmaytaSessionRevision())throw new SmaytaApiError(409,'session_changed');
     if (!response.ok) {
-        if (response.status === 401 && token && init.token === undefined) clearSmaytaToken();
+        if (response.status === 401 && token && init.token === undefined && revision===getSmaytaSessionRevision()) await clearSmaytaToken();
         throw new SmaytaApiError(response.status, json?.message || `HTTP ${response.status}`, typeof json?.code === 'string' ? json.code : undefined);
     }
     return json as T;
+}
+
+/** No consume enlaces de Fleetbase: pide la imagen al servidor nacional con la cuenta del conductor. */
+export async function loadPrivateCargoPhoto(tripId: string): Promise<string> {
+    if (!/^viaje_[a-zA-Z0-9_-]{1,94}$/.test(tripId)) throw new SmaytaApiError(404, 'cargo_photo_unavailable');
+    const revision = getSmaytaSessionRevision(), origin = smaytaApiUrl();
+    const response = await request<{ jpeg?: unknown }>('/store/transporte/viajes/' + tripId + '/foto-carga', { requireAuthentication: true });
+    if (getSmaytaSessionRevision() !== revision || smaytaApiUrl() !== origin || typeof response?.jpeg !== 'string' || response.jpeg.length > 690000 || !/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(response.jpeg)) {
+        throw new SmaytaApiError(404, 'cargo_photo_unavailable');
+    }
+    return 'data:image/jpeg;base64,' + response.jpeg;
 }
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).
@@ -254,8 +276,9 @@ export type PhotoFile = { uri: string; name: string; type: string };
 
 export const smayta = {
     async login(email: string, password: string): Promise<void> {
-        const { token } = await request<{ token: string }>('/auth/customer/emailpass', { method: 'POST', body: { email: email.trim(), password }, token: null });
-        setSmaytaToken(token);
+        const attempt=session().beginPrimary();
+        const payload = await request<{ token:string;app_session_enrollment?:string }>('/auth/customer/emailpass', { method: 'POST', body: { email: email.trim(), password }, token: null });
+        await session().primary(payload,attempt);
     },
 
     /** Botones de «Continuar con Google/Apple/Facebook» que tiene encendidos el servidor del país. */
@@ -266,9 +289,10 @@ export const smayta = {
 
     /** Cambia el código de la vuelta (con el verificador PKCE) por la sesión de la cuenta Smayta. */
     async socialExchange(codigo: string, verificador: string): Promise<void> {
-        const { token } = await request<{ token: string }>('/store/entrar-social/canjear', { method: 'POST', body: { codigo, verificador }, token: null });
-        if (!token) throw new SmaytaApiError(400, 'fallo');
-        setSmaytaToken(token);
+        const attempt=session().beginPrimary();
+        const payload = await request<{token:string;app_session_enrollment?:string}>('/store/entrar-social/canjear', { method: 'POST', body: { codigo, verificador }, token: null });
+        if (!payload.token) throw new SmaytaApiError(400, 'fallo');
+        await session().primary(payload,attempt);
     },
 
     /** ¿Tiene que aceptar la política de datos? (Argelia, ley 18-07; docs/privacidad.md de Smayta). */
@@ -296,9 +320,10 @@ export const smayta = {
         await this.login(email, input.password);
     },
 
-    logout() {
-        clearSmaytaToken();
-    },
+    resume:async()=>{await session().resume();},
+    restore:async()=>{await session().restore();},
+
+    logout:clearSmaytaToken,
 
     async me(): Promise<{ id: string; email: string; first_name: string | null; last_name: string | null; phone: string | null }> {
         const { customer } = await request<{ customer: any }>('/store/customers/me?fields=id,email,first_name,last_name,phone');

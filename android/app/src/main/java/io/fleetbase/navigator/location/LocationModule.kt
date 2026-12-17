@@ -30,7 +30,8 @@ class LocationModule(private val reactContext: ReactApplicationContext) : ReactC
 
     @ReactMethod
     fun configure(config: ReadableMap, promise: Promise) {
-        if (config.hasKey("url")) settings.url = config.getString("url") ?: ""
+        val url = if (config.hasKey("url")) config.getString("url") ?: "" else null
+        var targetHeaders: String? = null
         if (config.hasKey("headers") && config.getType("headers") == ReadableType.Map) {
             val headers = JSONObject()
             val map = config.getMap("headers")!!
@@ -39,8 +40,9 @@ class LocationModule(private val reactContext: ReactApplicationContext) : ReactC
                 val key = it.nextKey()
                 headers.put(key, map.getString(key) ?: "")
             }
-            settings.headers = headers
+            targetHeaders = headers.toString()
         }
+        settings.configureTarget(url, targetHeaders)
         if (config.hasKey("distanceFilter")) settings.distanceFilter = config.getDouble("distanceFilter").toFloat()
         if (config.hasKey("interval")) settings.intervalMs = config.getDouble("interval").toLong()
         if (config.hasKey("heartbeatInterval")) settings.heartbeatMs = config.getDouble("heartbeatInterval").toLong().coerceAtLeast(15_000L)
@@ -53,6 +55,7 @@ class LocationModule(private val reactContext: ReactApplicationContext) : ReactC
 
     @ReactMethod
     fun start(promise: Promise) {
+        if (settings.target().url.isBlank()) { promise.reject("target_missing", "Tracking server is not configured"); return }
         if (!LocationService.hasPermission(reactContext)) {
             promise.reject("permission_denied", "Location permission not granted")
             return
