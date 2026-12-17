@@ -27,8 +27,9 @@ internal object IdentityDocumentCrop {
         val small = Mat()
         val gray = Mat()
         val edges = Mat()
+        val colorChannel = Mat()
         val hierarchy = Mat()
-        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(3.0, 3.0))
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(7.0, 7.0))
         val contours = ArrayList<MatOfPoint>()
         try {
             if (image.empty()) return false
@@ -39,16 +40,22 @@ internal object IdentityDocumentCrop {
             val target = if (passport) 1.42 else 1.59
             val guideArea = small.cols().toDouble() * small.rows()
             val center = Point(small.cols() / 2.0, small.rows() / 2.0)
-            val candidates = (0..2).flatMap { mode ->
+            val candidates = (0..4).flatMap { mode ->
                 when (mode) {
                     0 -> Imgproc.Canny(gray, edges, 30.0, 100.0)
                     1 -> Imgproc.Canny(gray, edges, 15.0, 50.0)
-                    else -> Imgproc.threshold(gray, edges, 0.0, 255.0, Imgproc.THRESH_BINARY or Imgproc.THRESH_OTSU)
+                    2 -> Imgproc.threshold(gray, edges, 0.0, 255.0, Imgproc.THRESH_BINARY or Imgproc.THRESH_OTSU)
+                    3 -> Imgproc.adaptiveThreshold(gray, edges, 255.0, Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C, Imgproc.THRESH_BINARY_INV, 31, 5.0)
+                    else -> {
+                        Core.extractChannel(small, colorChannel, 2)
+                        Imgproc.GaussianBlur(colorChannel, colorChannel, Size(5.0, 5.0), 0.0)
+                        Imgproc.Canny(colorChannel, edges, 20.0, 65.0)
+                    }
                 }
                 Imgproc.morphologyEx(edges, edges, Imgproc.MORPH_CLOSE, kernel)
                 Imgproc.findContours(edges, contours, hierarchy, Imgproc.RETR_LIST, Imgproc.CHAIN_APPROX_SIMPLE)
                 val found = contours
-                    .filter { abs(Imgproc.contourArea(it)) / guideArea in 0.045..0.85 }
+                    .filter { abs(Imgproc.contourArea(it)) / guideArea in 0.035..0.85 }
                     .sortedByDescending { abs(Imgproc.contourArea(it)) }
                     .take(32)
                     .mapNotNull { candidate(it, center, target) }
@@ -61,7 +68,7 @@ internal object IdentityDocumentCrop {
             return straighten(image, best.map { Point(it.x / scale, it.y / scale) }, output)
         } finally {
             contours.forEach { it.release() }
-            listOf(image, small, gray, edges, hierarchy, kernel).forEach { it.release() }
+            listOf(image, small, gray, edges, colorChannel, hierarchy, kernel).forEach { it.release() }
         }
     }
 
@@ -70,28 +77,43 @@ internal object IdentityDocumentCrop {
         val polygon = MatOfPoint2f()
         val quad = MatOfPoint()
         try {
-            Imgproc.approxPolyDP(curve, polygon, Imgproc.arcLength(curve, true) * 0.022, true)
-            val points = polygon.toArray()
-            if (points.size != 4) return null
-            quad.fromArray(*points)
-            if (!Imgproc.isContourConvex(quad)) return null
-            val top = points.sortedBy { it.y }.take(2).sortedBy { it.x }
-            val bottom = points.sortedBy { it.y }.takeLast(2).sortedBy { it.x }
-            val (tl, tr) = top
-            val (bl, br) = bottom
-            val width = (distance(tl, tr) + distance(bl, br)) / 2
-            val height = (distance(tl, bl) + distance(tr, br)) / 2
-            val ratio = width / height
-            val dx = abs(points.map { it.x }.average() - center.x) / (center.x * 2)
-            val dy = abs(points.map { it.y }.average() - center.y) / (center.y * 2)
-            val deviation = abs(ratio / target - 1)
-            if (deviation > 0.30 || dx > .20 || dy > .20) return null
-            return (2 * deviation + dx + dy) to listOf(tl, tr, br, bl)
+            val perimeter = Imgproc.arcLength(curve, true)
+            for (factor in listOf(.018, .028, .042)) {
+                Imgproc.approxPolyDP(curve, polygon, perimeter * factor, true)
+                val points = polygon.toArray()
+                if (points.size != 4) continue
+                quad.fromArray(*points)
+                if (Imgproc.isContourConvex(quad)) score(points, center, target)?.let { return it }
+            }
+            val rectangle = Imgproc.minAreaRect(curve)
+            val rectangleArea = rectangle.size.area()
+            val fill = abs(Imgproc.contourArea(contour)) / rectangleArea
+            if (fill !in 0.76..1.0) return null
+            val bounds = Array(4) { Point() }
+            rectangle.points(bounds)
+            return score(bounds, center, target)?.let { (value, corners) -> (value + .12) to corners }
         } finally {
             curve.release()
             polygon.release()
             quad.release()
         }
+    }
+
+    private fun score(points: Array<Point>, center: Point, target: Double): Pair<Double, List<Point>>? {
+        val ordered = points.sortedBy { it.y }
+        val top = ordered.take(2).sortedBy { it.x }
+        val bottom = ordered.takeLast(2).sortedBy { it.x }
+        val (tl, tr) = top
+        val (bl, br) = bottom
+        val width = (distance(tl, tr) + distance(bl, br)) / 2
+        val height = (distance(tl, bl) + distance(tr, br)) / 2
+        if (height <= 0) return null
+        val ratio = width / height
+        val dx = abs(points.map { it.x }.average() - center.x) / (center.x * 2)
+        val dy = abs(points.map { it.y }.average() - center.y) / (center.y * 2)
+        val deviation = abs(ratio / target - 1)
+        if (deviation > 0.30 || dx > .20 || dy > .20) return null
+        return (2 * deviation + dx + dy) to listOf(tl, tr, br, bl)
     }
 
     private fun distance(a: Point, b: Point) = hypot(a.x - b.x, a.y - b.y)
