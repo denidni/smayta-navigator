@@ -33,7 +33,7 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
     private val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val faceDetector = lazy {
         FaceDetection.getClient(FaceDetectorOptions.Builder()
-            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
             .build())
     }
 
@@ -53,17 +53,21 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
                 .addOnSuccessListener { faces ->
                     val face = faces.singleOrNull()
                     val bounds = face?.boundingBox
-                    if (face == null || bounds == null ||
-                        bounds.left < image.width * .10 || bounds.right > image.width * .90 ||
-                        bounds.top < image.height * .12 || bounds.bottom > image.height * .88 ||
-                        bounds.width() < image.width * .18 || abs(bounds.exactCenterX() / image.width - .5) > .19 ||
-                        abs(bounds.exactCenterY() / image.height - .5) > .21 ||
-                        abs(face.headEulerAngleX) > 35 || abs(face.headEulerAngleZ) > 20) {
+                    if (face == null || bounds == null || bounds.width() < image.width * .15 ||
+                        bounds.height() < image.height * .12 || bounds.exactCenterX() !in 0f..image.width.toFloat() ||
+                        bounds.exactCenterY() !in 0f..image.height.toFloat() || abs(face.headEulerAngleZ) > 28) {
                         promise.resolve(null)
                     } else {
+                        // Durante un giro lateral el borde aparente y el centro de la cara se desplazan.
+                        // El encuadre estricto se comprueba al inicio y antes del disparo.
+                        val centered = bounds.left >= image.width * .06 && bounds.right <= image.width * .94 &&
+                            bounds.top >= image.height * .08 && bounds.bottom <= image.height * .92 &&
+                            abs(bounds.exactCenterX() / image.width - .5) <= .20 &&
+                            abs(bounds.exactCenterY() / image.height - .5) <= .22
                         promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply {
                             putDouble("yaw", face.headEulerAngleY.toDouble())
                             putDouble("pitch", face.headEulerAngleX.toDouble())
+                            putBoolean("centered", centered)
                         })
                     }
                 }

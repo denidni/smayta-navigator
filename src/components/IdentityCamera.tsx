@@ -22,7 +22,7 @@ function faceOutline(x: number, y: number, width: number, height: number) {
 const FACE_SHAPE = faceOutline(0, 0, 100, 100);
 const POSES = ['align', 'up', 'down', 'right', 'left', 'center'] as const;
 const POSE_ARROW = { up: 0, right: 90, down: 180, left: 270 } as const;
-type FaceAngles = { yaw: number; pitch: number };
+type FaceAngles = { yaw: number; pitch: number; centered: boolean };
 
 export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     side: IdentitySide;
@@ -101,12 +101,12 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                         setFaceVisible(angles !== null);
                         const yaw = angles ? angles.yaw - (baseline.current?.yaw ?? 0) : NaN;
                         const pitch = angles ? angles.pitch - (baseline.current?.pitch ?? 0) : NaN;
-                        const aligned = pose === 'align' ? Math.abs(yaw) <= 13 && Math.abs(pitch) <= 15
+                        const aligned = pose === 'align' ? angles?.centered && Math.abs(yaw) <= 13 && Math.abs(pitch) <= 15
                             : pose === 'up' ? pitch >= 8 && Math.abs(yaw) < 18
                             : pose === 'down' ? pitch <= -8 && Math.abs(yaw) < 18
-                            : pose === 'right' ? yaw >= 12 && Math.abs(pitch) < 20
-                            : pose === 'left' ? yaw <= -12 && Math.abs(pitch) < 20
-                            : Math.abs(yaw) <= 10 && Math.abs(pitch) <= 10;
+                            : pose === 'right' ? yaw >= 10 && Math.abs(pitch) < 28
+                            : pose === 'left' ? yaw <= -10 && Math.abs(pitch) < 28
+                            : angles?.centered && Math.abs(yaw) <= 10 && Math.abs(pitch) <= 10;
                         matches = aligned ? matches + 1 : 0;
                         if (pose === 'center') setReadable(matches >= 2);
                         else if (matches >= 2) {
