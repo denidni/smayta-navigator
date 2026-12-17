@@ -2,6 +2,17 @@ import { createDriverAccess } from '../src/utils/driver-access';
 import { driverIssuer,driverSessionReady,persistDriverSession,isDriverSessionToken } from '../src/utils/driver-session';
 import { createDriverClient } from '../src/utils/driver-client';
 
+test('valida seis dígitos antes de consultar la API y normaliza los dígitos locales', async () => {
+ const fetcher = jest.fn(async url => response(url.endsWith('/verificar') ? result : meta));
+ const access = createDriverAccess(get, fetcher);
+ for (const invalid of ['', '12345', '1234567', '123a56']) {
+  await expect(access.verify('challenge', invalid)).rejects.toThrow('SMAYTAGO_CODE_INVALID');
+ }
+ expect(fetcher).not.toHaveBeenCalled();
+ await access.verify('challenge', '٠١۲٣۴٥');
+ expect(JSON.parse(fetcher.mock.calls.at(-1)[1].body).code).toBe('012345');
+});
+
 const token='42|0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const env={DEFAULT_COUNTRY:'ES',APP_IDENTIFIER:'com.smayta.transporte',APP_LINK_PREFIX:'smaytatransporte',SMAYTA_ENTORNO:'produccion',SMAYTA_API_URL:'https://api.smayta.es',SMAYTA_WEB_URL:'https://smayta.es',FLEETBASE_HOST:'https://api-transporte.smayta.es',SOCKETCLUSTER_HOST:'socket-transporte.smayta.es',SOCKETCLUSTER_PORT:'443',SOCKETCLUSTER_SECURE:'true'};
 const get=(key,fallback)=>env[key]??fallback;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView, Pressable, Keyboard, StyleSheet } from 'react-native';
 import { Spinner, Button, Input, Stack, Text, YStack, XStack, useTheme } from 'tamagui';
@@ -8,6 +8,7 @@ import { faCheck, faArrowRotateRight, faCircleInfo } from '@fortawesome/free-sol
 import { OtpInput } from 'react-native-otp-entry';
 import { useAuth } from '../contexts/AuthContext';
 import { navigatorConfig } from '../utils';
+import { driverVerificationCode } from '../utils/driver-access';
 import LinearGradient from 'react-native-linear-gradient';
 
 import { translate } from '../utils/localize';
@@ -15,15 +16,16 @@ const PhoneLoginVerifyScreen = () => {
     const navigation = useNavigation();
     const theme = useTheme();
     const { phone, verifyCode, isVerifyingCode, loginMethod } = useAuth();
-    const [code, setCode] = useState(null);
+    const [code, setCode] = useState('');
+    const verifiedCode = driverVerificationCode(code);
 
-    const handleVerifyCode = async (code) => {
-        if (isVerifyingCode) {
+    const handleVerifyCode = async () => {
+        if (isVerifyingCode || !verifiedCode) {
             return;
         }
 
         try {
-            await verifyCode(code);
+            await verifyCode(verifiedCode);
         } catch (error) {
             toast.error(error.message);
         }
@@ -46,17 +48,18 @@ const PhoneLoginVerifyScreen = () => {
                 <OtpInput
                     numberOfDigits={6}
                     onTextChange={setCode}
-                    onFilled={handleVerifyCode}
+                    disabled={isVerifyingCode}
+                    textInputProps={{ autoComplete: 'one-time-code', textContentType: 'oneTimeCode', accessibilityLabel: translate('PhoneLoginVerifyScreen.verifyCode') }}
                     focusColor={theme.primary.val}
                     theme={{ pinCodeContainerStyle: { borderColor: theme['blue-300'].val, height: 50, width: 50 }, pinCodeTextStyle: { color: theme.primary.val, fontSize: 25 } }}
                 />
-                <Button size='$5' onPress={() => handleVerifyCode(code)} bg='$primary' width='100%' opacity={isVerifyingCode ? 0.75 : 1} disabled={isVerifyingCode} rounded>
+                <Button size='$5' onPress={handleVerifyCode} bg='$primary' width='100%' opacity={isVerifyingCode ? 0.75 : 1} disabled={isVerifyingCode || !verifiedCode} rounded>
                     <Button.Icon>{isVerifyingCode ? <Spinner color='$white' /> : <FontAwesomeIcon icon={faCheck} color={theme.white.val} />}</Button.Icon>
                     <Button.Text color='$gray-200' fontWeight='bold'>
                         {translate('PhoneLoginVerifyScreen.verifyCode')}
                     </Button.Text>
                 </Button>
-                <Button size='$5' onPress={handleRetry} bg='$secondary' width='100%' rounded>
+                <Button size='$5' onPress={handleRetry} disabled={isVerifyingCode} bg='$secondary' width='100%' rounded>
                     <Button.Icon>
                         <FontAwesomeIcon icon={faArrowRotateRight} color={theme['gray-500'].val} />
                     </Button.Icon>

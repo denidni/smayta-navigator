@@ -4,6 +4,12 @@ import { driverIssuer } from './driver-session';
 export class DriverAccessError extends Error {
     constructor(code,status=0){super(code);this.code=code;this.status=status;}
 }
+export function driverVerificationCode(value) {
+    if (typeof value !== 'string') return null;
+    const code = value.replace(/[٠-٩۰-۹]/g, digit => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10));
+    return /^[0-9]{6}$/.test(code) ? code : null;
+}
+
 export function createDriverAccess(get,fetcher=(...args)=>fetch(...args)){
     const country=()=>String(get('DEFAULT_COUNTRY','')).toLowerCase();
     const check=body=>body&&body.country===country()&&body.currency_code===(country()==='dz'?'dzd':'eur');
@@ -31,7 +37,9 @@ export function createDriverAccess(get,fetcher=(...args)=>fetch(...args)){
             if(data.fleetbase_url!==driverIssuer(get)?.fleetbase||!/^gologin_[a-f0-9]{64}$/.test(data.challenge_id))throw new DriverAccessError('SMAYTAGO_SESSION_INVALID');
             return data;
         },
-        async verify(challenge_id,code){
+        async verify(challenge_id,value){
+            const code = driverVerificationCode(value);
+            if (!code) throw new DriverAccessError('SMAYTAGO_CODE_INVALID');
             if(!await ready())throw new DriverAccessError('SMAYTAGO_LOGIN_UNAVAILABLE');
             return request('/transporte-app/verificar',{challenge_id,code});
         },
