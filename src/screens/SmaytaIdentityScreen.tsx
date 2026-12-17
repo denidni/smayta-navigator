@@ -131,10 +131,10 @@ const SmaytaIdentityScreen = ({ route }) => {
             <Text color='$textPrimary' fontWeight='bold'>{label}</Text>
             <Text color='$textSecondary'>{translate(side === 'selfie' ? 'IdentityCapture.selfieGuide' : 'IdentityCapture.documentGuide')}</Text>
             {capture && <>
-                <View style={{ alignSelf: 'center', width: face ? 180 : '100%', height: 180, borderWidth: 3, borderRadius: face ? 90 : 12, borderColor: captureBorder(capture.assessment), overflow: 'hidden' }}>
+                <View style={{ alignSelf: 'center', width: face ? 180 : '100%', height: 180, borderWidth: 3, borderRadius: face ? 90 : 12, borderColor: captureBorder((face ? capture.faceVerified : capture.documentRead) ? capture.assessment : undefined), overflow: 'hidden' }}>
                     <Image accessibilityLabel={label} source={{ uri: capture.photo.uri }} style={{ width: '100%', height: '100%' }} resizeMode={face ? 'cover' : 'contain'} />
                 </View>
-                <Text accessibilityLiveRegion='polite'>{translate('IdentityCapture.' + capture.assessment)}</Text>
+                <Text accessibilityLiveRegion='polite'>{translate(face && !capture.faceVerified ? 'IdentityCapture.pose.reviewOnly' : 'IdentityCapture.' + capture.assessment)}</Text>
             </>}
             <BigButton tone='info' title={translate(capture ? 'Smayta.identity.retake' : 'Smayta.photo.camera')} disabled={busy || Boolean(picking)} onPress={() => setCameraSide(side)} />
             {!face && <BigButton tone='info' title={translate('Smayta.photo.gallery')} loading={picking === side} disabled={busy || Boolean(picking)} onPress={() => void pickSide(side)} />}

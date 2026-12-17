@@ -74,6 +74,21 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun photoHasFace(path: String, promise: Promise) {
+        try {
+            val image = InputImage.fromFilePath(context, Uri.fromFile(cacheFile(path)))
+            faceDetector.value.process(image)
+                .addOnSuccessListener { faces ->
+                    val bounds = faces.singleOrNull()?.boundingBox
+                    promise.resolve(bounds != null && bounds.width() >= image.width * .15 && bounds.height() >= image.height * .15)
+                }
+                .addOnFailureListener { promise.reject("IDENTITY_POSE", "Could not check the captured image") }
+        } catch (_: Exception) {
+            promise.reject("IDENTITY_POSE", "Could not check the captured image")
+        }
+    }
+
+    @ReactMethod
     fun readSnapshot(path: String, promise: Promise) {
         try {
             val full = BitmapFactory.decodeFile(cacheFile(path).path) ?: throw IllegalArgumentException()

@@ -877,6 +877,9 @@
             "settings": "Abrir Ajustes"
         },
         "pose": {
+            "reviewOnly": "Selfie pendiente de verificación.",
+            "noFacePhoto": "No se detectó un rostro en la foto. Vuelva a mirar de frente.",
+            "findFace": "Mantenga el rostro dentro del óvalo y siga la indicación.",
             "align": "Mira de frente y centra tu rostro en el óvalo.",
             "up": "Levanta un poco la barbilla.",
             "down": "Baja un poco la barbilla.",

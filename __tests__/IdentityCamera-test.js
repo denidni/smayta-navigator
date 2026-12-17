@@ -75,11 +75,11 @@ test('guía ambos giros antes de la selfie y muestra el resultado de calidad', a
     }
     expect(guide()).toBe('IdentityCapture.pose.center');
     await press('Smayta.photo.camera');
-    expect(guide()).toBe('IdentityCapture.clear');
+    expect(guide()).toBe('IdentityCapture.pose.reviewOnly');
     const frame = renderer.root.findByType('TestFaceFrame');
     expect(frame.props.height).toBeGreaterThan(frame.props.width * 1.3);
     expect(frame.findByType('TestFacePhoto').props.clipPath).toBe('url(#identityFace)');
-    expect(frame.findAllByType('TestFacePath').some(path => path.props.stroke === '#16A34A')).toBe(true);
+    expect(frame.findAllByType('TestFacePath').some(path => path.props.stroke === '#DC2626')).toBe(true);
     await press('CameraCapture.done');
     expect(onUse).toHaveBeenCalledWith({ assessment: 'clear', photo: { uri: 'file:///test-selfie.jpg', name: 'selfie.jpg', type: 'image/jpeg' } });
     await act(async () => renderer.unmount());
@@ -185,7 +185,7 @@ test.each(['selfie', 'front'])('el marco de %s muestra la cámara sobre blanco y
     }
 });
 
-test('si la selfie no detecta un rostro, tras la espera ofrece una foto manual para revisión', async () => {
+test('si la selfie no detecta un rostro, muestra ayuda y no permite tomar una foto del techo', async () => {
     jest.useFakeTimers();
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     NativeModules.SmaytaIdentityOcr = { readFacePose: async () => null };
@@ -196,7 +196,36 @@ test('si la selfie no detecta un rostro, tras la espera ofrece una foto manual p
             step={{ number: 3, total: 3, title: 'Selfie' }} onClose={jest.fn()} onUse={jest.fn()} />); });
         expect(renderer.root.findAllByType('TestCameraButton')).toHaveLength(0);
         await act(async () => { await jest.advanceTimersByTimeAsync(12000); });
-        expect(renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.disabled).toBe(false);
+        expect(renderer.root.findAllByType('TestCameraText').map(node => node.props.children)).toContain('IdentityCapture.pose.findFace');
+        expect(renderer.root.findAllByProps({ title: 'Smayta.photo.camera' })).toHaveLength(0);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+        jest.useRealTimers();
+    }
+});
+
+test('descarta el disparo si el rostro sale del encuadre después de completar los movimientos', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    let angles = { yaw: 0, pitch: 0 };
+    const photoHasFace = jest.fn().mockResolvedValue(false);
+    const onUse = jest.fn();
+    NativeModules.SmaytaIdentityOcr = { readFacePose: async () => angles, photoHasFace };
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='selfie' passport={false} onClose={jest.fn()} onUse={onUse} />); });
+        for (const [yaw, pitch] of [[0, 0], [0, 18], [0, -18], [24, 0], [-24, 0], [0, 0]]) {
+            angles = { yaw, pitch };
+            await act(async () => { await jest.advanceTimersByTimeAsync(900); });
+        }
+        await act(async () => { renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.onPress(); });
+        expect(photoHasFace).toHaveBeenCalledWith('/test-selfie.jpg');
+        expect(renderer.root.findAllByType('TestFacePhoto')).toHaveLength(0);
+        expect(renderer.root.findByType('TestCameraText').props.children).toBe('IdentityCapture.pose.noFacePhoto');
+        expect(onUse).not.toHaveBeenCalled();
     } finally {
         if (renderer) await act(async () => renderer.unmount());
         delete NativeModules.SmaytaIdentityOcr;

@@ -877,6 +877,9 @@
             "settings": "Open Settings"
         },
         "pose": {
+            "reviewOnly": "Selfie pending verification.",
+            "noFacePhoto": "No face was detected in the photo. Look straight ahead again.",
+            "findFace": "Keep your face inside the oval and follow the prompt.",
             "align": "Look straight ahead and centre your face in the oval.",
             "up": "Lift your chin slightly.",
             "down": "Lower your chin slightly.",

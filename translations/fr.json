@@ -877,6 +877,9 @@
             "settings": "Ouvrir les réglages"
         },
         "pose": {
+            "reviewOnly": "Selfie en attente de vérification.",
+            "noFacePhoto": "Aucun visage détecté sur la photo. Regardez de nouveau droit devant.",
+            "findFace": "Gardez votre visage dans l’ovale et suivez la consigne.",
             "align": "Regardez droit devant et centrez votre visage dans l’ovale.",
             "up": "Relevez légèrement le menton.",
             "down": "Baissez légèrement le menton.",
