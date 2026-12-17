@@ -4,8 +4,9 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebSignedInUrl, type Cartera, type MyCash } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, getSmaytaSessionRevision, smaytaWebSignedInUrl, type PhotoFile, type Cartera, type MyCash } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
+import { pickPdf, removePickedPdf } from '../utils/pick-pdf';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
@@ -95,17 +96,21 @@ const SmaytaWalletScreen = () => {
         }
     };
 
-    const uploadReceipt = async (depositId: string) => {
-        const photo = await pickPhoto({ name: 'justificante' });
-        if (!photo) return;
+    const uploadReceipt = async (depositId: string, source: 'pdf' | 'photo') => {
+        if (uploading) return;
+        const revision = getSmaytaSessionRevision();
+        let file: PhotoFile | null = null;
         setUploading(depositId);
         try {
-            await smayta.uploadCashReceipt(depositId, photo);
+            file = source === 'pdf' ? await pickPdf(5) : await pickPhoto({ name: 'justificante' });
+            if (!file || revision !== getSmaytaSessionRevision()) return;
+            await smayta.uploadCashReceipt(depositId, file);
             toast.success(translate('Smayta.cash.receiptSent'));
             await load();
         } catch (err) {
-            toast.error(smaytaErrorMessage(err));
+            toast.error(err instanceof Error && err.message === 'document_too_large' ? translate('DocumentFiles.tooLarge') : smaytaErrorMessage(err));
         } finally {
+            if (file?.type === 'application/pdf') await removePickedPdf(file);
             setUploading(null);
         }
     };
@@ -217,7 +222,10 @@ const SmaytaWalletScreen = () => {
                                 {d.status === 'review' ? (
                                     <Text color='$warningText'>{translate('Smayta.cash.receiptReview')}</Text>
                                 ) : (
-                                    <BigButton tone='info' title={translate('Smayta.cash.uploadReceipt')} onPress={() => uploadReceipt(d.id)} loading={uploading === d.id} />
+                                    <YStack gap="$2">
+                                        <BigButton tone='info' title={translate('DocumentFiles.choosePdf')} onPress={() => void uploadReceipt(d.id, 'pdf')} loading={uploading === d.id} disabled={Boolean(uploading)} />
+                                        <BigButton tone='info' title={translate('Smayta.cash.uploadReceipt')} onPress={() => void uploadReceipt(d.id, 'photo')} disabled={Boolean(uploading)} />
+                                    </YStack>
                                 )}
                             </Card>
                         ))}
