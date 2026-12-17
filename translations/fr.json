@@ -863,6 +863,7 @@
             "settings": "Ouvrir les réglages"
         },
         "pose": {
+            "ready": "Visage centré. Vous pouvez prendre la photo.",
             "right": "Tournez la tête vers votre droite.",
             "left": "Tournez la tête vers votre gauche.",
             "center": "Regardez droit devant et placez le front et le menton dans l’ovale.",

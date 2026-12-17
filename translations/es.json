@@ -863,6 +863,7 @@
             "settings": "Abrir Ajustes"
         },
         "pose": {
+            "ready": "Rostro centrado. Ya puedes tomar la foto.",
             "right": "Gira la cabeza hacia tu derecha.",
             "left": "Gira la cabeza hacia tu izquierda.",
             "center": "Mira de frente y encuadra la frente y la barbilla dentro del óvalo.",

@@ -60,27 +60,41 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
         };
     }, []);
 
-    const reader = Platform.OS === 'android' && !selfie ? NativeModules.SmaytaIdentityOcr as {
+    const reader = Platform.OS === 'android' ? NativeModules.SmaytaIdentityOcr as {
         readSnapshot(path: string): Promise<string>;
+        readFacePose?(path: string): Promise<number | null>;
         cropDocument?(path: string, passport: boolean): Promise<{ path: string; text: string } | null>;
     } | undefined : undefined;
+    const tracksPose = selfie && Boolean(reader?.readFacePose);
     useEffect(() => {
-        if (!reader || side === 'selfie' || !previewStarted || !foreground || !permission || capture || failed) return;
+        if (!reader || (side === 'selfie' && !tracksPose) || !previewStarted || !foreground || !permission || capture || failed) return;
         let cancelled = false;
+        let matches = 0;
         let timer: ReturnType<typeof setTimeout>;
         const scan = async () => {
             let path: string | undefined;
             try {
                 if (!taking.current && ref.current) {
                     path = (await ref.current.takeSnapshot({ quality: 90 })).path;
-                    const text = await reader.readSnapshot(path);
-                    if (!cancelled) setReadable(isDocumentPreviewReadable(text, side, passport));
+                    if (side === 'selfie') {
+                        const yaw = await reader.readFacePose!(path);
+                        if (cancelled) return;
+                        const aligned = yaw !== null && Number.isFinite(yaw) &&
+                            (pose === 'right' ? yaw >= 17 : pose === 'left' ? yaw <= -17 : Math.abs(yaw) <= 10);
+                        matches = aligned ? matches + 1 : 0;
+                        if (pose === 'center') setReadable(matches >= 2);
+                        else if (matches >= 2) setPose(pose === 'right' ? 'left' : 'center');
+                    } else {
+                        const text = await reader.readSnapshot(path);
+                        if (!cancelled) setReadable(isDocumentPreviewReadable(text, side, passport));
+                    }
                 }
             } catch {
+                matches = 0;
                 if (!cancelled) setReadable(false);
             } finally {
                 if (path) void RNFS.unlink(path).catch(() => undefined);
-                if (!cancelled) timer = setTimeout(() => void scan(), 700);
+                if (!cancelled) timer = setTimeout(() => void scan(), tracksPose ? 300 : 700);
             }
         };
         timer = setTimeout(() => void scan(), 250);
@@ -88,7 +102,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [reader, side, passport, previewStarted, foreground, permission, capture, failed]);
+    }, [reader, side, passport, previewStarted, foreground, permission, capture, failed, pose, tracksPose]);
 
     const requestPermission = async () => {
         setRequestingPermission(true);
@@ -105,7 +119,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
     };
 
     const take = async () => {
-        if (!ref.current || !initialized || taking.current) return;
+        if (!ref.current || !initialized || taking.current || (tracksPose && !readable)) return;
         taking.current = true;
         setBusy(true);
         setPhotoFailed(false);
@@ -169,7 +183,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                     permission === false ? 'IdentityCapture.permission.hint' :
                     failed || (permission && !device) ? 'IdentityCapture.cameraUnavailable' :
                     photoFailed ? 'IdentityCapture.photoFailed' :
-                    foreground && previewStarted && readable ? 'IdentityCapture.readable' :
+                    foreground && previewStarted && readable ? (selfie ? 'IdentityCapture.pose.ready' : 'IdentityCapture.readable') :
                     guide)}</Text>
                 {capture?.cropped !== undefined && <Text>{translate(capture.cropped ? 'IdentityCapture.cropped' : 'IdentityCapture.cropUnavailable')}</Text>}
                 <XStack gap='$2' flexWrap='wrap'>
@@ -196,9 +210,9 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                         setPreviewStarted(false);
                         setReadable(false);
                         setFailed(false);
-                    }} /> : selfie && pose !== 'center' ?
+                    }} /> : selfie && pose !== 'center' && !tracksPose ?
                         <BigButton title={translate('IdentityCapture.pose.next')} disabled={!usable || !initialized} onPress={() => setPose(pose === 'right' ? 'left' : 'center')} /> :
-                        <BigButton title={translate('Smayta.photo.camera')} disabled={!usable || !initialized || busy} loading={busy} onPress={() => void take()} />}
+                        <BigButton title={translate('Smayta.photo.camera')} disabled={!usable || !initialized || busy || (tracksPose && !readable)} loading={busy} onPress={() => void take()} />}
                 </XStack>
             </YStack>
         </YStack>

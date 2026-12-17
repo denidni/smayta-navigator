@@ -90,6 +90,44 @@ test('reserva el verde para una foto evaluada con buena calidad', () => {
     for (const result of [undefined, 'unchecked', 'dark', 'light', 'detail']) expect(captureBorder(result)).toBe('#DC2626');
 });
 
+test('en Android detecta los dos giros y habilita la selfie solo al mirar de frente', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    let yaw = -24;
+    NativeModules.SmaytaIdentityOcr = { readFacePose: async () => yaw };
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='selfie' passport={false} onClose={jest.fn()} onUse={jest.fn()} />); });
+        const hint = () => renderer.root.findByType('TestCameraText').props.children;
+        const advance = async () => {
+            await act(async () => { await jest.advanceTimersByTimeAsync(900); });
+        };
+        expect(renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.disabled).toBe(true);
+        await advance();
+        expect(hint()).toBe('IdentityCapture.pose.right');
+        yaw = 24;
+        await advance();
+        expect(hint()).toBe('IdentityCapture.pose.left');
+        yaw = -24;
+        await advance();
+        expect(hint()).toBe('IdentityCapture.pose.center');
+        yaw = 4;
+        await advance();
+        expect(hint()).toBe('IdentityCapture.pose.ready');
+        expect(renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.disabled).toBe(false);
+        expect(renderer.root.findAllByType('TestFacePath').some(path => path.props.stroke === '#16A34A')).toBe(true);
+        yaw = null;
+        await advance();
+        expect(renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.disabled).toBe(true);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+        jest.useRealTimers();
+    }
+});
+
 test('si falla la reducción de una foto capturada, conserva la original sin pedir permiso otra vez', async () => {
     resizePhoto.mockRejectedValueOnce(new Error('Cannot resize'));
     assessIdentityPhoto.mockResolvedValueOnce('unchecked');

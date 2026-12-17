@@ -13,9 +13,12 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.uimanager.ViewManager
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
+import kotlin.math.abs
 
 class IdentityOcrPackage : ReactPackage {
     override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
@@ -28,6 +31,11 @@ class IdentityOcrPackage : ReactPackage {
 private class IdentityOcrModule(private val context: ReactApplicationContext) :
     ReactContextBaseJavaModule(context) {
     private val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private val faceDetector = lazy {
+        FaceDetection.getClient(FaceDetectorOptions.Builder()
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+            .build())
+    }
 
     override fun getName() = "SmaytaIdentityOcr"
 
@@ -35,6 +43,31 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
         val file = File(path).canonicalFile
         require(file.parentFile == context.cacheDir.canonicalFile && file.isFile)
         return file
+    }
+
+    @ReactMethod
+    fun readFacePose(path: String, promise: Promise) {
+        try {
+            val image = InputImage.fromFilePath(context, Uri.fromFile(cacheFile(path)))
+            faceDetector.value.process(image)
+                .addOnSuccessListener { faces ->
+                    val face = faces.singleOrNull()
+                    val bounds = face?.boundingBox
+                    if (face == null || bounds == null ||
+                        bounds.left < image.width * .10 || bounds.right > image.width * .90 ||
+                        bounds.top < image.height * .12 || bounds.bottom > image.height * .88 ||
+                        bounds.width() < image.width * .24 || abs(bounds.exactCenterX() / image.width - .5) > .16 ||
+                        abs(bounds.exactCenterY() / image.height - .5) > .17 ||
+                        abs(face.headEulerAngleX) > 24 || abs(face.headEulerAngleZ) > 20) {
+                        promise.resolve(null)
+                    } else {
+                        promise.resolve(face.headEulerAngleY.toDouble())
+                    }
+                }
+                .addOnFailureListener { promise.reject("IDENTITY_POSE", "Could not check the face position") }
+        } catch (_: Exception) {
+            promise.reject("IDENTITY_POSE", "Could not check the face position")
+        }
     }
 
     @ReactMethod
@@ -133,6 +166,7 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
 
     override fun invalidate() {
         reader.close()
+        if (faceDetector.isInitialized()) faceDetector.value.close()
         super.invalidate()
     }
 }
