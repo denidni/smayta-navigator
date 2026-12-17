@@ -2,6 +2,7 @@ import ImageResizer from '@bam.tech/react-native-image-resizer';
 import { toByteArray } from 'base64-js';
 import { decode } from 'jpeg-js';
 import RNFS from 'react-native-fs';
+import { NativeModules, Platform } from 'react-native';
 
 export type PhotoWarning = 'dark' | 'light' | 'detail';
 export type PhotoAssessment = PhotoWarning | 'clear' | 'unchecked';
@@ -29,6 +30,18 @@ export function warningFromPixels(data: Uint8Array, width: number, height: numbe
 }
 
 export async function assessIdentityPhoto(uri: string): Promise<PhotoAssessment> {
+    const native = Platform.OS === 'android' ? NativeModules.SmaytaIdentityOcr : undefined;
+    if (native?.photoThumbnail && uri.startsWith('file://')) {
+        try {
+            const photo: { width: number; height: number; rgba: string } = await native.photoThumbnail(decodeURI(uri.slice(7)));
+            const pixels = toByteArray(photo.rgba);
+            if (photo.width >= 2 && photo.height >= 2 && pixels.length === photo.width * photo.height * 4) {
+                return warningFromPixels(pixels, photo.width, photo.height) ?? 'clear';
+            }
+        } catch {
+            // Fotos de galería fuera de la caché: conserva el lector general.
+        }
+    }
     let thumbnail: string | undefined;
     try {
         const image = await ImageResizer.createResizedImage(uri, 320, 320, 'JPEG', 85, 0, undefined, false, { mode: 'contain' });

@@ -1,4 +1,17 @@
 const weights = [7, 3, 1];
+const spanishLetters = 'TRWAGMYFPDXBNJZSQVHLCKE';
+const niePrefixes: Record<string, string> = { X: '0', Y: '1', Z: '2' };
+
+function hasSpanishIdentityNumber(text: string): boolean {
+    const candidates = text.matchAll(/\b([XYZ]?[ .-]*\d(?:[ .-]*\d){6,7})[ .-]*([A-Z])\b/g);
+    for (const [, rawNumber, letter] of candidates) {
+        const number = rawNumber.replace(/[ .-]/g, '');
+        if (number.length !== 8) continue;
+        const decimal = niePrefixes[number[0]] ? niePrefixes[number[0]] + number.slice(1) : number;
+        if (spanishLetters[Number(decimal) % spanishLetters.length] === letter) return true;
+    }
+    return false;
+}
 
 function check(value: string, digit: string): boolean {
     const sum = Array.from(value).reduce((total, character, index) => {
@@ -17,8 +30,8 @@ export function isDocumentPreviewReadable(text: string, side: 'front' | 'back', 
     const lines = text.toUpperCase().split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     if (!passport && side === 'front') {
         const visible = lines.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        const spanishCard = /DOCUMENTO NACIONAL|IDENTIDAD|RESIDENCIA|EXTRANJERO/.test(visible) &&
-            /\b(?:[XYZ]\s*\d{7}|\d{8})\s*[A-Z]\b/.test(visible);
+        const spanishCard = /DOCUMENTO NACIONAL|IDENTIDAD|RESIDENCIA|EXTRANJERO|RESIDENCE PERMIT|TITRE DE SEJOUR/.test(visible) &&
+            hasSpanishIdentityNumber(visible);
         const algerianCard = (/بطاقة|الجزائر|IDENTITE|ALGERIE/.test(visible) || /\b\d{18}\b/.test(visible)) &&
             /\b\d{9}\b/.test(visible) && /\b\d{4}[.\/-]\d{2}[.\/-]\d{2}\b/.test(visible);
         return spanishCard || algerianCard;

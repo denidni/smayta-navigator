@@ -24,3 +24,10 @@ test('el anverso requiere texto reconocible y no da verde a un número suelto', 
     expect(isDocumentPreviewReadable('123456789\n123456789012345678\n2032.01.01', 'front', false)).toBe(true);
     expect(isDocumentPreviewReadable('99999999R', 'front', false)).toBe(false);
 });
+
+test('lee una TIE con el NIE separado por el OCR y exige la letra correcta', () => {
+    const label = 'RESIDENCE PERMIT / TITRE DE SÉJOUR\nNIE:';
+    expect(isDocumentPreviewReadable(label + ' Y 999 99 99 G', 'front', false)).toBe(true);
+    expect(isDocumentPreviewReadable(label + ' Y 999 99 99 R', 'front', false)).toBe(false);
+    expect(isDocumentPreviewReadable('PERMISO DE RESIDENCIA\nNIE: Y9999999G', 'front', false)).toBe(true);
+});
