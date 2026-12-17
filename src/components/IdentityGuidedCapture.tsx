@@ -495,9 +495,10 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
     }, [tracks, phase]);
 
     const takeSelfie = async () => {
-        setPhase('processing');
         try {
+            // La foto se hace antes de tapar la cámara: si se quita la vista mientras dispara, VisionCamera cierra la app.
             const shot = await camera.current!.takePhoto({ flash: 'off' });
+            setPhase('processing');
             const original = shot.path.replace(/^file:\/\//, '');
             const hasFace = ocr?.photoHasFace ? await ocr.photoHasFace(original).catch(() => false) : undefined;
             if (hasFace === false) {
@@ -611,7 +612,8 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
             : phase === 'still' ? 'IdentityFlow.selfie.still'
                 : phase === 'turn' ? 'IdentityFlow.selfie.turn'
                     : phase === 'final' ? noFacePhoto ? 'IdentityFlow.selfie.noFacePhoto' : 'IdentityFlow.selfie.center' : null;
-    const showCamera = permission && device && phase !== 'processing' && phase !== 'done';
+    // La cámara sigue montada mientras se procesa (solo se tapa): quitarla con una foto o captura en curso cierra la app.
+    const showCamera = permission && device;
     const overlayFace = phase === 'preparing' || phase === 'turn';
     const overlayOpacity = phase === 'preparing' ? 1 : 0.78 * (1 - Math.min(1, progress));
     const ring = 2 * Math.PI * (r + 5);
@@ -619,7 +621,7 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
     const mask = `M0 0 H${width} V${height} H0 Z M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
 
     return <View style={[styles.fill, { backgroundColor: LIGHT }]} testID='identity-selfie'>
-        {showCamera && <Camera ref={camera} device={device} style={StyleSheet.absoluteFill} isActive={foreground} photo
+        {showCamera && <Camera ref={camera} device={device} style={StyleSheet.absoluteFill} isActive={foreground && phase !== 'done'} photo
             androidPreviewViewType='texture-view' onPreviewStarted={() => setPreviewStarted(true)} onPreviewStopped={() => setPreviewStarted(false)} />}
         {phase !== 'processing' && phase !== 'done' && <Svg pointerEvents='none' style={StyleSheet.absoluteFill} width={width} height={height}>
             <Path d={mask} fill={LIGHT} fillRule='evenodd' />
@@ -638,11 +640,11 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
             style={[styles.faceIcon, { left: cx - r * 0.55, top: cy - r * 0.6, opacity: phase === 'preparing' ? 1 : Math.max(0, 1 - progress * 1.4) }]}>
             <FaceIcon size={r * 1.1} direction={phase === 'turn' ? direction : undefined} />
         </View>}
-        {phase === 'processing' && <View style={styles.processing}>
+        {phase === 'processing' && <View style={[styles.processing, { backgroundColor: LIGHT }]}>
             <ActivityIndicator color={SMAYTA_ORANGE} />
             <Text style={styles.processingText}>{translate('IdentityFlow.selfie.processing')}</Text>
         </View>}
-        {phase === 'done' && <View style={styles.processing} testID='identity-selfie-done'>
+        {phase === 'done' && <View style={[styles.processing, { backgroundColor: LIGHT }]} testID='identity-selfie-done'>
             <Svg width={76} height={76} viewBox='0 0 76 76'>
                 <Circle cx={38} cy={38} r={35} stroke={GREEN} strokeWidth={3} fill='none' />
                 <Path d='M24 39l10 10 19-21' stroke={GREEN} strokeWidth={3.5} fill='none' strokeLinecap='round' strokeLinejoin='round' />
