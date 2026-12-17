@@ -877,6 +877,9 @@
             "settings": "Open Settings"
         },
         "pose": {
+            "up": "Lift your chin slightly.",
+            "down": "Lower your chin slightly.",
+            "help": "If the movement is not detected, centre your face in good light or take the photo manually.",
             "ready": "Face centred. You can take the photo now.",
             "right": "Turn your head to your right.",
             "left": "Turn your head to your left.",

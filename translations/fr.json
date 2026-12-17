@@ -877,6 +877,9 @@
             "settings": "Ouvrir les réglages"
         },
         "pose": {
+            "up": "Relevez légèrement le menton.",
+            "down": "Baissez légèrement le menton.",
+            "help": "Si le mouvement est mal détecté, centrez le visage avec un bon éclairage ou prenez la photo manuellement.",
             "ready": "Visage centré. Vous pouvez prendre la photo.",
             "right": "Tournez la tête vers votre droite.",
             "left": "Tournez la tête vers votre gauche.",

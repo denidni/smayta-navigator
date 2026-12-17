@@ -56,12 +56,15 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
                     if (face == null || bounds == null ||
                         bounds.left < image.width * .10 || bounds.right > image.width * .90 ||
                         bounds.top < image.height * .12 || bounds.bottom > image.height * .88 ||
-                        bounds.width() < image.width * .24 || abs(bounds.exactCenterX() / image.width - .5) > .16 ||
-                        abs(bounds.exactCenterY() / image.height - .5) > .17 ||
-                        abs(face.headEulerAngleX) > 24 || abs(face.headEulerAngleZ) > 20) {
+                        bounds.width() < image.width * .18 || abs(bounds.exactCenterX() / image.width - .5) > .19 ||
+                        abs(bounds.exactCenterY() / image.height - .5) > .21 ||
+                        abs(face.headEulerAngleX) > 35 || abs(face.headEulerAngleZ) > 20) {
                         promise.resolve(null)
                     } else {
-                        promise.resolve(face.headEulerAngleY.toDouble())
+                        promise.resolve(com.facebook.react.bridge.Arguments.createMap().apply {
+                            putDouble("yaw", face.headEulerAngleY.toDouble())
+                            putDouble("pitch", face.headEulerAngleX.toDouble())
+                        })
                     }
                 }
                 .addOnFailureListener { promise.reject("IDENTITY_POSE", "Could not check the face position") }

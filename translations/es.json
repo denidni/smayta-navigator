@@ -877,6 +877,9 @@
             "settings": "Abrir Ajustes"
         },
         "pose": {
+            "up": "Levanta un poco la barbilla.",
+            "down": "Baja un poco la barbilla.",
+            "help": "Si no detecta el gesto, centra el rostro con buena luz o toma la foto manualmente.",
             "ready": "Rostro centrado. Ya puedes tomar la foto.",
             "right": "Gira la cabeza hacia tu derecha.",
             "left": "Gira la cabeza hacia tu izquierda.",

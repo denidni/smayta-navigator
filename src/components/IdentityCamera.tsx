@@ -20,6 +20,8 @@ function faceOutline(x: number, y: number, width: number, height: number) {
     return `M${point(.5, .03)} C${point(.78, .03)} ${point(.97, .25)} ${point(.97, .52)} C${point(.97, .77)} ${point(.77, .97)} ${point(.5, .97)} C${point(.23, .97)} ${point(.03, .77)} ${point(.03, .52)} C${point(.03, .25)} ${point(.22, .03)} ${point(.5, .03)} Z`;
 }
 const FACE_SHAPE = faceOutline(0, 0, 100, 100);
+const POSES = ['up', 'down', 'right', 'left', 'center'] as const;
+const POSE_ARROW = { up: 0, right: 90, down: 180, left: 270 } as const;
 
 export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     side: IdentitySide;
@@ -50,7 +52,8 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     const [advanceCapture, setAdvanceCapture] = useState(false);
     const [needsHelp, setNeedsHelp] = useState(false);
     const [viewport, setViewport] = useState({ width: 0, height: 0 });
-    const [pose, setPose] = useState<'right' | 'left' | 'center'>('right');
+    const [poseIndex, setPoseIndex] = useState(0);
+    const pose = POSES[poseIndex];
     const guide = selfie ? `IdentityCapture.pose.${pose}` : step && side === 'back'
         ? 'IdentityCapture.flow.flip' : 'IdentityCapture.documentGuide';
 
@@ -73,7 +76,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
 
     const reader = Platform.OS === 'android' ? NativeModules.SmaytaIdentityOcr as {
         readSnapshot(path: string): Promise<string>;
-        readFacePose?(path: string): Promise<number | null>;
+        readFacePose?(path: string): Promise<{ yaw: number; pitch: number } | null>;
         cropDocument?(path: string, passport: boolean): Promise<{ path: string; text: string } | null>;
     } | undefined : undefined;
     const tracksPose = selfie && Boolean(reader?.readFacePose);
@@ -88,13 +91,17 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                 if (!taking.current && ref.current) {
                     path = (await ref.current.takeSnapshot({ quality: 90 })).path;
                     if (side === 'selfie') {
-                        const yaw = await reader.readFacePose!(path);
+                        const angles = await reader.readFacePose!(path);
                         if (cancelled) return;
-                        const aligned = yaw !== null && Number.isFinite(yaw) &&
-                            (pose === 'right' ? yaw >= 17 : pose === 'left' ? yaw <= -17 : Math.abs(yaw) <= 10);
+                        const { yaw, pitch } = angles ?? { yaw: NaN, pitch: NaN };
+                        const aligned = pose === 'up' ? pitch >= 10 && Math.abs(yaw) < 18
+                            : pose === 'down' ? pitch <= -10 && Math.abs(yaw) < 18
+                            : pose === 'right' ? yaw >= 13 && Math.abs(pitch) < 20
+                            : pose === 'left' ? yaw <= -13 && Math.abs(pitch) < 20
+                            : Math.abs(yaw) <= 10 && Math.abs(pitch) <= 10;
                         matches = aligned ? matches + 1 : 0;
                         if (pose === 'center') setReadable(matches >= 2);
-                        else if (matches >= 2) setPose(pose === 'right' ? 'left' : 'center');
+                        else if (matches >= 2) setPoseIndex(poseIndex + 1);
                     } else {
                         const text = await reader.readSnapshot(path);
                         if (!cancelled) setReadable(isDocumentPreviewReadable(text, side, passport));
@@ -113,7 +120,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [reader, side, passport, previewStarted, foreground, permission, capture, failed, pose, tracksPose]);
+    }, [reader, side, passport, previewStarted, foreground, permission, capture, failed, pose, poseIndex, tracksPose]);
 
     const requestPermission = async () => {
         setRequestingPermission(true);
@@ -130,7 +137,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     };
 
     const take = useCallback(async () => {
-        if (!ref.current || !initialized || taking.current || (tracksPose && !readable)) return;
+        if (!ref.current || !initialized || taking.current || (tracksPose && !readable && !needsHelp)) return;
         taking.current = true;
         setBusy(true);
         setPhotoFailed(false);
@@ -168,7 +175,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
             taking.current = false;
             if (active.current) setBusy(false);
         }
-    }, [initialized, manualRetake, passport, readable, reader, side, step, tracksPose]);
+    }, [initialized, manualRetake, needsHelp, passport, readable, reader, side, step, tracksPose]);
 
     const useCurrentPhoto = useCallback(() => {
         if (!capture || confirmedCapture.current) return;
@@ -191,40 +198,54 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
 
     useEffect(() => {
         setNeedsHelp(false);
-        if (!step || selfie || !reader || !previewStarted || !foreground || readable || capture || failed) return;
+        if ((!step && !tracksPose) || !reader || !previewStarted || !foreground || readable || capture || failed) return;
         const timer = setTimeout(() => setNeedsHelp(true), 12000);
         return () => clearTimeout(timer);
-    }, [step, selfie, reader, previewStarted, foreground, readable, capture, failed]);
+    }, [step, tracksPose, reader, previewStarted, foreground, readable, capture, failed, poseIndex]);
 
     const cameraWidth = viewport.width || width;
     const cameraHeight = viewport.height || height;
-    const frameWidth = selfie ? Math.min(cameraWidth * 0.74, cameraHeight * 0.60, 420) : Math.min(cameraWidth * 0.88, height * 0.45, 490);
+    const frameWidth = selfie ? Math.min(cameraWidth * 0.74, cameraHeight * 0.49, 420) : Math.min(cameraWidth * 0.88, cameraHeight * 0.78, 490);
     const faceHeight = frameWidth / 0.72;
-    const portraitMask = `M0 0 H${cameraWidth} V${cameraHeight} H0 Z ${faceOutline((cameraWidth - frameWidth) / 2, (cameraHeight - faceHeight) / 2, frameWidth, faceHeight)}`;
+    const frameHeight = selfie ? faceHeight : frameWidth / (passport ? 1.42 : 1.59);
+    const x = (cameraWidth - frameWidth) / 2;
+    const y = (cameraHeight - frameHeight) / 2;
+    const r = 12;
+    const right = x + frameWidth;
+    const bottom = y + frameHeight;
+    const documentOpening = `M${x+r} ${y} H${right-r} Q${right} ${y} ${right} ${y+r} V${bottom-r} Q${right} ${bottom} ${right-r} ${bottom} H${x+r} Q${x} ${bottom} ${x} ${bottom-r} V${y+r} Q${x} ${y} ${x+r} ${y} Z`;
+    const frameMask = `M0 0 H${cameraWidth} V${cameraHeight} H0 Z ${selfie ? faceOutline(x, y, frameWidth, frameHeight) : documentOpening}`;
     const borderColor = captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined));
     const usable = permission === true && device && !failed;
     const automatic = Boolean(step && reader && (!selfie || tracksPose) && !manualRetake);
     const hideActions = automatic && (capture ? advanceCapture : !needsHelp && !failed && !photoFailed && permission !== false && (!permission || Boolean(device)));
     const close = () => { if (!taking.current) onClose(); };
+    const message = capture ? advanceCapture ? 'IdentityCapture.flow.captured' : `IdentityCapture.${capture.assessment}` :
+        permission === false ? 'IdentityCapture.permission.hint' :
+        failed || (permission && !device) ? 'IdentityCapture.cameraUnavailable' :
+        photoFailed ? 'IdentityCapture.photoFailed' :
+        foreground && previewStarted && readable ? (selfie ? 'IdentityCapture.pose.ready' : step && !manualRetake ? 'IdentityCapture.flow.hold' : 'IdentityCapture.readable') :
+        needsHelp && !selfie ? 'IdentityCapture.flow.holdFailed' : guide;
+    const showArrow = selfie && !capture && usable && pose !== 'center' && !photoFailed;
     return <Modal animationType={step ? 'none' : 'slide'} onRequestClose={close}>
-        <YStack flex={1} bg={selfie ? '#FFFFFF' : '$background'} onAccessibilityEscape={close}>
-            {step && <YStack padding='$4' backgroundColor={selfie ? '#FFFFFF' : '$background'}>
-                <Text color={selfie ? '#241E19' : '$textPrimary'} fontSize='$6' fontWeight='bold'>{step.title}</Text>
+        <YStack flex={1} bg='#FFFFFF' onAccessibilityEscape={close}>
+            {step && <YStack padding='$4' backgroundColor='#FFFFFF'>
+                <Text color='#241E19' fontSize='$6' fontWeight='bold'>{step.title}</Text>
                 <View style={styles.progress} accessibilityRole='progressbar'
                     accessibilityValue={{ min: 0, max: step.total, now: step.number }}>
                     <View style={[styles.progressFill, { flex: step.number }]} />
                     {step.number < step.total && <View style={{ flex: step.total - step.number }} />}
                 </View>
             </YStack>}
-            <View style={[styles.viewport, selfie && styles.faceViewport]} onLayout={({ nativeEvent: { layout } }) => {
+            <View style={styles.viewport} onLayout={({ nativeEvent: { layout } }) => {
                 setViewport(current => current.width === layout.width && current.height === layout.height ? current : { width: layout.width, height: layout.height });
             }}>
                 {!capture && usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive={foreground} photo
                         androidPreviewViewType='texture-view' onInitialized={() => setInitialized(true)} onPreviewStarted={() => setPreviewStarted(true)}
                         onPreviewStopped={() => { setPreviewStarted(false); setReadable(false); }} onError={() => setFailed(true)} />}
-                {selfie && !capture && usable && viewport.width > 0 && <View pointerEvents='none' style={StyleSheet.absoluteFill}>
+                {!capture && usable && viewport.width > 0 && <View pointerEvents='none' style={StyleSheet.absoluteFill}>
                     <Svg width={cameraWidth} height={cameraHeight}>
-                        <Path d={portraitMask} fill='#FFFFFF' fillRule='evenodd' />
+                        <Path d={frameMask} fill='#FFFFFF' fillRule='evenodd' />
                     </Svg>
                 </View>}
                 {selfie ? <View pointerEvents='none'>
@@ -238,17 +259,17 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                     aspectRatio: passport ? 1.42 : 1.59, borderRadius: 12, borderColor }]}>
                     {capture && <Image source={{ uri: capture.photo.uri }} resizeMode='contain' style={styles.capturedImage} />}
                 </View>}
+                <View style={[styles.frameMessage, { top: bottom + 12 }]}>
+                    {showArrow && <Svg width={20} height={20} viewBox='0 0 24 24' style={{ transform: [{ rotate: `${POSE_ARROW[pose]}deg` }] }}>
+                        <Path d='M12 20V4m-6 6 6-6 6 6' fill='none' stroke='#C0571A' strokeWidth={2} strokeLinecap='round' strokeLinejoin='round' />
+                    </Svg>}
+                    <Text textAlign='center' color='#241E19' accessibilityLiveRegion='polite'>{translate(message)}</Text>
+                    {capture?.cropped !== undefined && !hideActions && <Text textAlign='center' color='#241E19'>{translate(capture.cropped ? 'IdentityCapture.cropped' : 'IdentityCapture.cropUnavailable')}</Text>}
+                </View>
             </View>
-            <YStack padding='$4' gap='$3' backgroundColor={selfie ? '#FFFFFF' : hideActions ? '#111827' : '$background'}>
-                <Text textAlign={selfie ? 'center' : undefined} color={selfie ? '#241E19' : hideActions ? '#FFFFFF' : '$textPrimary'} accessibilityLiveRegion='polite'>{translate(capture ? advanceCapture ? 'IdentityCapture.flow.captured' : `IdentityCapture.${capture.assessment}` :
-                    permission === false ? 'IdentityCapture.permission.hint' :
-                    failed || (permission && !device) ? 'IdentityCapture.cameraUnavailable' :
-                    photoFailed ? 'IdentityCapture.photoFailed' :
-                    foreground && previewStarted && readable ? (step && !manualRetake ? 'IdentityCapture.flow.hold' : selfie ? 'IdentityCapture.pose.ready' : 'IdentityCapture.readable') :
-                    needsHelp ? 'IdentityCapture.flow.holdFailed' :
-                    guide)}</Text>
-                {capture?.cropped !== undefined && !hideActions && <Text>{translate(capture.cropped ? 'IdentityCapture.cropped' : 'IdentityCapture.cropUnavailable')}</Text>}
-                {!hideActions && <XStack gap='$2' flexWrap='wrap'>
+            {!hideActions && <YStack padding='$4' gap='$3' backgroundColor='#FFFFFF'>
+                {selfie && needsHelp && !capture && <Text color='#241E19'>{translate('IdentityCapture.pose.help')}</Text>}
+                <XStack gap='$2' flexWrap='wrap'>
                     <BigButton tone='info' title={translate('common.cancel')} disabled={busy} onPress={onClose} />
                     {capture ? <>
                         <BigButton tone='info' title={translate('Smayta.identity.retake')} onPress={() => {
@@ -259,7 +280,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                             setReadable(false);
                             setManualRetake(!step);
                             setAdvanceCapture(false);
-                            setPose('right');
+                            setPoseIndex(0);
                             setCapture(undefined);
                         }} />
                         <BigButton title={translate(step ? 'IdentityCapture.flow.usePhoto' : 'CameraCapture.done')} onPress={useCurrentPhoto} />
@@ -272,17 +293,17 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                         setReadable(false);
                         setFailed(false);
                     }} /> : selfie && pose !== 'center' && !tracksPose ?
-                        <BigButton title={translate('IdentityCapture.pose.next')} disabled={!usable || !initialized} onPress={() => setPose(pose === 'right' ? 'left' : 'center')} /> :
-                        <BigButton title={translate('Smayta.photo.camera')} disabled={!usable || !initialized || busy || (tracksPose && !readable)} loading={busy} onPress={() => void take()} />}
-                </XStack>}
-            </YStack>
+                        <BigButton title={translate('IdentityCapture.pose.next')} disabled={!usable || !initialized} onPress={() => setPoseIndex(poseIndex + 1)} /> :
+                        <BigButton title={translate('Smayta.photo.camera')} disabled={!usable || !initialized || busy || (tracksPose && !readable && !needsHelp)} loading={busy} onPress={() => void take()} />}
+                </XStack>
+            </YStack>}
         </YStack>
     </Modal>;
 }
 
 const styles = StyleSheet.create({
-    viewport: { flex: 1, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center' },
-    faceViewport: { backgroundColor: '#FFFFFF' },
+    viewport: { flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+    frameMessage: { position: 'absolute', left: 16, right: 16, alignItems: 'center', gap: 4, paddingHorizontal: 8, backgroundColor: '#FFFFFF' },
     frame: { borderWidth: 4, overflow: 'hidden' },
     capturedImage: { width: '100%', height: '100%' },
     progress: { flexDirection: 'row', height: 4, marginTop: 8, borderRadius: 2, backgroundColor: '#DED5CC', overflow: 'hidden' },
