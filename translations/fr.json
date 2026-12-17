@@ -851,6 +851,11 @@
         "tooLarge": "Le PDF dépasse la taille maximale."
     },
     "IdentityCapture": {
+        "permission": {
+            "hint": "Autorisez SmaytaGo à utiliser la caméra. Si aucune demande ne s’affiche, activez la caméra dans les réglages.",
+            "allow": "Autoriser la caméra",
+            "settings": "Ouvrir les réglages"
+        },
         "pose": {
             "right": "Tournez la tête vers votre droite.",
             "left": "Tournez la tête vers votre gauche.",

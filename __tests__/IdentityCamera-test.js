@@ -1,5 +1,7 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { Linking, PermissionsAndroid, Platform } from 'react-native';
+import { Camera } from 'react-native-vision-camera';
 import { IdentityCamera, captureBorder } from '../src/components/IdentityCamera';
 import { assessIdentityPhoto } from '../src/utils/identity-photo-quality';
 
@@ -47,4 +49,31 @@ test('guía ambos giros antes de la selfie y muestra el resultado de calidad', a
 test('reserva el verde para una foto evaluada con buena calidad', () => {
     expect(captureBorder('clear')).toBe('#16A34A');
     for (const result of [undefined, 'unchecked', 'dark', 'light', 'detail']) expect(captureBorder(result)).toBe('#DC2626');
+});
+
+test('si Android ya denegó la cámara, ofrece volver a pedir permiso y abrir Ajustes', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const status = jest.spyOn(Camera, 'getCameraPermissionStatus').mockReturnValue('denied');
+    const request = jest.spyOn(PermissionsAndroid, 'request').mockResolvedValueOnce('never_ask_again').mockResolvedValueOnce('granted');
+    const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='front' passport={false} onClose={jest.fn()} onUse={jest.fn()} />); });
+        const press = async title => {
+            await act(async () => { renderer.root.findByProps({ title }).props.onPress(); });
+        };
+        await press('IdentityCapture.permission.allow');
+        expect(request).toHaveBeenCalledWith(PermissionsAndroid.PERMISSIONS.CAMERA);
+        await press('IdentityCapture.permission.settings');
+        expect(settings).toHaveBeenCalledTimes(1);
+        await press('IdentityCapture.permission.allow');
+        expect(renderer.root.findByProps({ title: 'Smayta.photo.camera' }).props.disabled).toBe(false);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        os.restore();
+        status.mockRestore();
+        request.mockRestore();
+        settings.mockRestore();
+    }
 });

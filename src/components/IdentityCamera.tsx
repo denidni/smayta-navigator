@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppState, Image, Linking, Modal, PermissionsAndroid, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import RNFS from 'react-native-fs';
 import { Camera, useCameraDevice } from 'react-native-vision-camera';
 import { Text, XStack, YStack } from 'tamagui';
@@ -28,6 +28,7 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
     const active = useRef(false);
     const draftUri = useRef<string | undefined>(undefined);
     const [permission, setPermission] = useState<boolean>();
+    const [requestingPermission, setRequestingPermission] = useState(false);
     const [initialized, setInitialized] = useState(false);
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -37,20 +38,33 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
 
     useEffect(() => {
         active.current = true;
-        const request = async () => {
-            const current = Camera.getCameraPermissionStatus();
-            return current === 'not-determined' ? Camera.requestCameraPermission() : current;
+        const check = () => {
+            setPermission(Camera.getCameraPermissionStatus() === 'granted');
         };
-        void request().then(status => {
-            if (active.current) setPermission(status === 'granted');
-        }).catch(() => {
-            if (active.current) setPermission(false);
+        check();
+        const subscription = AppState.addEventListener('change', state => {
+            if (state === 'active') check();
         });
         return () => {
             active.current = false;
+            subscription.remove();
             if (draftUri.current) void RNFS.unlink(draftUri.current.replace(/^file:\/\//, '')).catch(() => undefined);
         };
     }, []);
+
+    const requestPermission = async () => {
+        setRequestingPermission(true);
+        try {
+            const granted = Platform.OS === 'android'
+                ? await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA) === PermissionsAndroid.RESULTS.GRANTED
+                : await Camera.requestCameraPermission() === 'granted';
+            if (active.current) setPermission(granted);
+        } catch {
+            if (active.current) setPermission(false);
+        } finally {
+            if (active.current) setRequestingPermission(false);
+        }
+    };
 
     const take = async () => {
         if (!ref.current || !initialized || taking.current) return;
@@ -93,7 +107,8 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
             </View>
             <YStack padding='$4' gap='$3'>
                 <Text accessibilityLiveRegion='polite'>{translate(capture ? `IdentityCapture.${capture.assessment}` :
-                    failed || permission === false || (permission && !device) ? 'LicensePhoto.cameraError' :
+                    permission === false ? 'IdentityCapture.permission.hint' :
+                    failed || (permission && !device) ? 'LicensePhoto.cameraError' :
                     guide)}</Text>
                 <XStack gap='$2' flexWrap='wrap'>
                     <BigButton tone='info' title={translate('common.cancel')} disabled={busy} onPress={onClose} />
@@ -109,6 +124,9 @@ export function IdentityCamera({ side, passport, onClose, onUse }: {
                             draftUri.current = undefined;
                             onUse(capture);
                         }} />
+                    </> : permission === false ? <>
+                        <BigButton title={translate('IdentityCapture.permission.allow')} loading={requestingPermission} disabled={requestingPermission} onPress={() => void requestPermission()} />
+                        <BigButton tone='info' title={translate('IdentityCapture.permission.settings')} disabled={requestingPermission} onPress={() => void Linking.openSettings().catch(() => undefined)} />
                     </> : selfie && pose !== 'center' ?
                         <BigButton title={translate('IdentityCapture.pose.next')} disabled={!usable || !initialized} onPress={() => setPose(pose === 'right' ? 'left' : 'center')} /> :
                         <BigButton title={translate('Smayta.photo.camera')} disabled={!usable || !initialized || busy} loading={busy} onPress={() => void take()} />}

@@ -851,6 +851,11 @@
         "tooLarge": "The PDF exceeds the size limit."
     },
     "IdentityCapture": {
+        "permission": {
+            "hint": "Allow SmaytaGo to use the camera. If your device shows no prompt, enable Camera in Settings.",
+            "allow": "Allow camera",
+            "settings": "Open Settings"
+        },
         "pose": {
             "right": "Turn your head to your right.",
             "left": "Turn your head to your left.",
