@@ -45,7 +45,19 @@ type Reader = {
     cropDocument?(path: string, passport: boolean): Promise<{ path: string; text: string } | null>;
     cropPortrait?(path: string): Promise<string | null>;
     cropRegion?(path: string, left: number, top: number, width: number, height: number): Promise<string | null>;
+    normalizePhoto?(path: string, maxSide: number): Promise<string | null>;
 };
+
+/**
+ * La foto derecha (la cámara la guarda tumbada, con la orientación en el EXIF)
+ * y en un JPEG normal de lado mayor `maxSide`. Sin el módulo nativo, se reduce en JS.
+ */
+async function uprightPhoto(ocr: Reader | undefined, path: string, maxSide: number): Promise<string> {
+    const upright = ocr?.normalizePhoto ? await ocr.normalizePhoto(path, maxSide).catch(() => null) : null;
+    if (upright) return upright;
+    const resized = await resizePhoto(`file://${path}`, maxSide).catch(() => `file://${path}`);
+    return resized.replace(/^file:\/\//, '');
+}
 
 const reader = () => (Platform.OS === 'android' ? NativeModules.SmaytaIdentityOcr as Reader | undefined : undefined);
 
@@ -226,7 +238,10 @@ function DocumentStep({ kind, side, onClose, onCaptured }: {
 
     const capture = async (snapshotText: string) => {
         const photo = await camera.current!.takePhoto({ flash: 'off' });
-        const original = photo.path.replace(/^file:\/\//, '');
+        const taken = photo.path.replace(/^file:\/\//, '');
+        // Derecha antes de recortar: el recorte lee los píxeles tal cual, sin mirar el EXIF.
+        const original = await uprightPhoto(ocr, taken, 2400);
+        if (original !== taken) unlink(taken);
         // Primero la zona del marco: la foto entera lleva mucho fondo y el marco no está en el centro.
         const region = photoRegion(frameRegion(frame, width, height), width / height, photo.width, photo.height);
         const framed = ocr?.cropRegion
@@ -245,8 +260,9 @@ function DocumentStep({ kind, side, onClose, onCaptured }: {
         }
         // Siempre se vuelve a guardar como un JPEG normal y de tamaño acotado antes de enviarla.
         const base = cropPath ?? source;
-        const uri = await resizePhoto(`file://${base}`, 1800).catch(() => `file://${base}`);
-        const kept = uri.replace(/^file:\/\//, '');
+        const kept = await uprightPhoto(ocr, base, 1800);
+        const uri = `file://${kept}`;
+        if (base !== kept && base !== original && base !== framed && base !== cropPath) unlink(base);
         if (kept !== original) unlink(original);
         if (framed && kept !== framed) unlink(framed);
         if (cropPath && kept !== cropPath) unlink(cropPath);
@@ -408,8 +424,10 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
                 setPhase('fit');
                 return;
             }
-            const uri = await resizePhoto(`file://${original}`, 1800).catch(() => `file://${original}`);
-            if (uri.replace(/^file:\/\//, '') !== original) unlink(original);
+            // Derecha y en un JPEG normal: el servidor no pudo abrir la selfie tal como la guarda la cámara.
+            const kept = await uprightPhoto(ocr, original, 1800);
+            const uri = `file://${kept}`;
+            if (kept !== original) unlink(original);
             const assessment = await assessIdentityPhoto(uri);
             setPhase('done');
             await new Promise(resolve => setTimeout(resolve, 900));

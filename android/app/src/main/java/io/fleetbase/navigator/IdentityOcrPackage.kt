@@ -2,6 +2,8 @@ package io.fleetbase.navigator
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
 import android.util.Log
@@ -178,6 +180,51 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
                 }
                 .addOnFailureListener { promise.resolve(null) }
         } catch (_: Exception) {
+            promise.resolve(null)
+        }
+    }
+
+    /**
+     * Deja la foto de la cámara derecha y en un JPEG normal: la cámara la guarda
+     * tumbada con la orientación en el EXIF, y ni los recortes (que leen los
+     * píxeles tal cual) ni el servidor deben depender de eso. Lado mayor como
+     * mucho `maxSide`. Devuelve la ruta del JPEG nuevo, o null si no se puede abrir.
+     */
+    @ReactMethod
+    fun normalizePhoto(path: String, maxSide: Double, promise: Promise) {
+        try {
+            val file = cacheFile(path)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, bounds)
+            val longest = maxOf(bounds.outWidth, bounds.outHeight)
+            if (longest <= 0) throw IllegalArgumentException()
+            var sample = 1
+            while (longest / (sample * 2) >= maxSide) sample *= 2
+            val decoded = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: throw IllegalArgumentException()
+            val degrees = when (ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+            val scale = minOf(1.0, maxSide / maxOf(decoded.width, decoded.height)).toFloat()
+            val matrix = Matrix().apply {
+                postScale(scale, scale)
+                postRotate(degrees)
+            }
+            val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            if (upright !== decoded) decoded.recycle()
+            val output = File.createTempFile("smayta-photo-", ".jpg", context.cacheDir)
+            try {
+                output.outputStream().use { upright.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            } finally {
+                upright.recycle()
+            }
+            promise.resolve(output.path)
+        } catch (_: Exception) {
+            promise.resolve(null)
+        } catch (_: OutOfMemoryError) {
             promise.resolve(null)
         }
     }
