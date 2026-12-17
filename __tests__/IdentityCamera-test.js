@@ -104,11 +104,13 @@ test.each([
     try {
         await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='front' passport={false}
             step={{ number: 1, total: 3, title: 'Anverso' }} onClose={jest.fn()} onUse={onUse} />); });
+        expect(renderer.root.findAllByType('TestCameraButton')).toHaveLength(0);
         await act(async () => { await jest.advanceTimersByTimeAsync(250); });
         expect(onUse).not.toHaveBeenCalled();
         await act(async () => { await jest.advanceTimersByTimeAsync(450); });
         expect(renderer.root.findByType(Image).props.source.uri).toBe('file:///test-selfie.jpg');
         expect(onUse).not.toHaveBeenCalled();
+        if (autoAdvance) expect(renderer.root.findAllByType('TestCameraButton')).toHaveLength(0);
         await act(async () => { await jest.advanceTimersByTimeAsync(850); });
         if (!autoAdvance) {
             expect(onUse).not.toHaveBeenCalled();
@@ -158,6 +160,21 @@ test('en Android detecta los dos giros y habilita la selfie solo al mirar de fre
         delete NativeModules.SmaytaIdentityOcr;
         os.restore();
         jest.useRealTimers();
+    }
+});
+
+test('en la selfie la máscara blanca deja visible solo el óvalo de la cámara', async () => {
+    let renderer;
+    const act = ReactTestRenderer.act;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='selfie' passport={false} onClose={jest.fn()} onUse={jest.fn()} />); });
+        const layout = renderer.root.findAll(node => typeof node.props.onLayout === 'function')[0];
+        await act(async () => { layout.props.onLayout({ nativeEvent: { layout: { width: 360, height: 600 } } }); });
+        const mask = renderer.root.findAllByType('TestFacePath').find(node => node.props.fillRule === 'evenodd');
+        expect(mask.props.fill).toBe('#FFFFFF');
+        expect(mask.props.d).toMatch(/^M0 0 H360 V600 H0 Z M/);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
     }
 });
 

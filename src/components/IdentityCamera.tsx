@@ -15,7 +15,11 @@ export type IdentityCapture = { photo: PhotoFile; assessment: PhotoAssessment; c
 export type IdentitySide = 'front' | 'back' | 'selfie';
 
 export const captureBorder = (assessment?: PhotoAssessment) => assessment === 'clear' ? '#16A34A' : '#DC2626';
-const FACE_SHAPE = 'M50 3 C78 3 97 25 97 52 C97 77 77 97 50 97 C23 97 3 77 3 52 C3 25 22 3 50 3 Z';
+function faceOutline(x: number, y: number, width: number, height: number) {
+    const point = (a: number, b: number) => `${x + a * width} ${y + b * height}`;
+    return `M${point(.5, .03)} C${point(.78, .03)} ${point(.97, .25)} ${point(.97, .52)} C${point(.97, .77)} ${point(.77, .97)} ${point(.5, .97)} C${point(.23, .97)} ${point(.03, .77)} ${point(.03, .52)} C${point(.03, .25)} ${point(.22, .03)} ${point(.5, .03)} Z`;
+}
+const FACE_SHAPE = faceOutline(0, 0, 100, 100);
 
 export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     side: IdentitySide;
@@ -44,6 +48,8 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
     const [readable, setReadable] = useState(false);
     const [manualRetake, setManualRetake] = useState(false);
     const [advanceCapture, setAdvanceCapture] = useState(false);
+    const [needsHelp, setNeedsHelp] = useState(false);
+    const [viewport, setViewport] = useState({ width: 0, height: 0 });
     const [pose, setPose] = useState<'right' | 'left' | 'center'>('right');
     const guide = selfie ? `IdentityCapture.pose.${pose}` : step && side === 'back'
         ? 'IdentityCapture.flow.flip' : 'IdentityCapture.documentGuide';
@@ -183,26 +189,46 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
         return () => clearTimeout(timer);
     }, [capture, advanceCapture, foreground, useCurrentPhoto]);
 
-    const frameWidth = selfie ? Math.min(width * 0.74, height * 0.43, 420) : Math.min(width * 0.88, height * 0.45, 490);
+    useEffect(() => {
+        setNeedsHelp(false);
+        if (!step || selfie || !reader || !previewStarted || !foreground || readable || capture || failed) return;
+        const timer = setTimeout(() => setNeedsHelp(true), 12000);
+        return () => clearTimeout(timer);
+    }, [step, selfie, reader, previewStarted, foreground, readable, capture, failed]);
+
+    const cameraWidth = viewport.width || width;
+    const cameraHeight = viewport.height || height;
+    const frameWidth = selfie ? Math.min(cameraWidth * 0.74, cameraHeight * 0.60, 420) : Math.min(cameraWidth * 0.88, height * 0.45, 490);
+    const faceHeight = frameWidth / 0.72;
+    const portraitMask = `M0 0 H${cameraWidth} V${cameraHeight} H0 Z ${faceOutline((cameraWidth - frameWidth) / 2, (cameraHeight - faceHeight) / 2, frameWidth, faceHeight)}`;
     const borderColor = captureBorder(capture?.assessment ?? (foreground && previewStarted && !failed && readable ? 'clear' : undefined));
     const usable = permission === true && device && !failed;
-    return <Modal animationType={step ? 'none' : 'slide'} onRequestClose={() => { if (!taking.current) onClose(); }}>
-        <YStack flex={1} bg='$background'>
-            {step && <YStack padding='$4' backgroundColor='$background'>
-                <Text color='$textSecondary'>{step.number} / {step.total}</Text>
-                <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>{step.title}</Text>
+    const automatic = Boolean(step && reader && (!selfie || tracksPose) && !manualRetake);
+    const hideActions = automatic && (capture ? advanceCapture : !needsHelp && !failed && !photoFailed && permission !== false && (!permission || Boolean(device)));
+    const close = () => { if (!taking.current) onClose(); };
+    return <Modal animationType={step ? 'none' : 'slide'} onRequestClose={close}>
+        <YStack flex={1} bg={selfie ? '#FFFFFF' : '$background'} onAccessibilityEscape={close}>
+            {step && <YStack padding='$4' backgroundColor={selfie ? '#FFFFFF' : '$background'}>
+                <Text color={selfie ? '#241E19' : '$textPrimary'} fontSize='$6' fontWeight='bold'>{step.title}</Text>
                 <View style={styles.progress} accessibilityRole='progressbar'
                     accessibilityValue={{ min: 0, max: step.total, now: step.number }}>
                     <View style={[styles.progressFill, { flex: step.number }]} />
                     {step.number < step.total && <View style={{ flex: step.total - step.number }} />}
                 </View>
             </YStack>}
-            <View style={styles.viewport}>
+            <View style={[styles.viewport, selfie && styles.faceViewport]} onLayout={({ nativeEvent: { layout } }) => {
+                setViewport(current => current.width === layout.width && current.height === layout.height ? current : { width: layout.width, height: layout.height });
+            }}>
                 {!capture && usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive={foreground} photo
                         androidPreviewViewType='texture-view' onInitialized={() => setInitialized(true)} onPreviewStarted={() => setPreviewStarted(true)}
                         onPreviewStopped={() => { setPreviewStarted(false); setReadable(false); }} onError={() => setFailed(true)} />}
+                {selfie && !capture && usable && viewport.width > 0 && <View pointerEvents='none' style={StyleSheet.absoluteFill}>
+                    <Svg width={cameraWidth} height={cameraHeight}>
+                        <Path d={portraitMask} fill='#FFFFFF' fillRule='evenodd' />
+                    </Svg>
+                </View>}
                 {selfie ? <View pointerEvents='none'>
-                    <Svg width={frameWidth} height={frameWidth / 0.72} viewBox='0 0 100 100' preserveAspectRatio='none'>
+                    <Svg width={frameWidth} height={faceHeight} viewBox='0 0 100 100' preserveAspectRatio='none'>
                         <Defs><ClipPath id='identityFace'><Path d={FACE_SHAPE} /></ClipPath></Defs>
                         {capture && <SvgImage href={{ uri: capture.photo.uri }} width='100%' height='100%'
                             preserveAspectRatio='xMidYMid slice' clipPath='url(#identityFace)' />}
@@ -213,15 +239,16 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                     {capture && <Image source={{ uri: capture.photo.uri }} resizeMode='contain' style={styles.capturedImage} />}
                 </View>}
             </View>
-            <YStack padding='$4' gap='$3'>
-                <Text accessibilityLiveRegion='polite'>{translate(capture ? advanceCapture ? 'IdentityCapture.flow.captured' : `IdentityCapture.${capture.assessment}` :
+            <YStack padding='$4' gap='$3' backgroundColor={selfie ? '#FFFFFF' : hideActions ? '#111827' : '$background'}>
+                <Text textAlign={selfie ? 'center' : undefined} color={selfie ? '#241E19' : hideActions ? '#FFFFFF' : '$textPrimary'} accessibilityLiveRegion='polite'>{translate(capture ? advanceCapture ? 'IdentityCapture.flow.captured' : `IdentityCapture.${capture.assessment}` :
                     permission === false ? 'IdentityCapture.permission.hint' :
                     failed || (permission && !device) ? 'IdentityCapture.cameraUnavailable' :
                     photoFailed ? 'IdentityCapture.photoFailed' :
                     foreground && previewStarted && readable ? (step && !manualRetake ? 'IdentityCapture.flow.hold' : selfie ? 'IdentityCapture.pose.ready' : 'IdentityCapture.readable') :
+                    needsHelp ? 'IdentityCapture.flow.holdFailed' :
                     guide)}</Text>
-                {capture?.cropped !== undefined && <Text>{translate(capture.cropped ? 'IdentityCapture.cropped' : 'IdentityCapture.cropUnavailable')}</Text>}
-                <XStack gap='$2' flexWrap='wrap'>
+                {capture?.cropped !== undefined && !hideActions && <Text>{translate(capture.cropped ? 'IdentityCapture.cropped' : 'IdentityCapture.cropUnavailable')}</Text>}
+                {!hideActions && <XStack gap='$2' flexWrap='wrap'>
                     <BigButton tone='info' title={translate('common.cancel')} disabled={busy} onPress={onClose} />
                     {capture ? <>
                         <BigButton tone='info' title={translate('Smayta.identity.retake')} onPress={() => {
@@ -230,7 +257,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                             setInitialized(false);
                             setPreviewStarted(false);
                             setReadable(false);
-                            setManualRetake(true);
+                            setManualRetake(!step);
                             setAdvanceCapture(false);
                             setPose('right');
                             setCapture(undefined);
@@ -247,7 +274,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
                     }} /> : selfie && pose !== 'center' && !tracksPose ?
                         <BigButton title={translate('IdentityCapture.pose.next')} disabled={!usable || !initialized} onPress={() => setPose(pose === 'right' ? 'left' : 'center')} /> :
                         <BigButton title={translate('Smayta.photo.camera')} disabled={!usable || !initialized || busy || (tracksPose && !readable)} loading={busy} onPress={() => void take()} />}
-                </XStack>
+                </XStack>}
             </YStack>
         </YStack>
     </Modal>;
@@ -255,6 +282,7 @@ export function IdentityCamera({ side, passport, step, onClose, onUse }: {
 
 const styles = StyleSheet.create({
     viewport: { flex: 1, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center' },
+    faceViewport: { backgroundColor: '#FFFFFF' },
     frame: { borderWidth: 4, overflow: 'hidden' },
     capturedImage: { width: '100%', height: '100%' },
     progress: { flexDirection: 'row', height: 4, marginTop: 8, borderRadius: 2, backgroundColor: '#DED5CC', overflow: 'hidden' },

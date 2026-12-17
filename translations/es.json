@@ -852,6 +852,7 @@
     },
     "IdentityCapture": {
         "flow": {
+            "holdFailed": "Acerca el documento y evita reflejos. También puedes tomar la foto manualmente.",
             "captured": "Foto lista. Continuando al siguiente paso.",
             "flip": "Da la vuelta a la tarjeta y encuadra el reverso completo.",
             "title": "Captura guiada",

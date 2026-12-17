@@ -852,6 +852,7 @@
     },
     "IdentityCapture": {
         "flow": {
+            "holdFailed": "Move the document closer and avoid glare. You can also take the photo manually.",
             "captured": "Photo ready. Moving to the next step.",
             "flip": "Turn the card over and fit the entire back inside the frame.",
             "title": "Guided capture",

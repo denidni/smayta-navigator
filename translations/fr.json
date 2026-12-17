@@ -852,6 +852,7 @@
     },
     "IdentityCapture": {
         "flow": {
+            "holdFailed": "Rapprochez le document et évitez les reflets. Vous pouvez aussi prendre la photo manuellement.",
             "captured": "Photo prête. Passage à l’étape suivante.",
             "flip": "Retournez la carte et placez tout le verso dans le cadre.",
             "title": "Capture guidée",
