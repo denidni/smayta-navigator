@@ -45,7 +45,7 @@ const guidedResult = (passport) => ({
 test.each([
     ['nie', false, ['capture', 'portrait', 'signature']],
     ['passport', true, []],
-])('la captura guiada lleva a los resultados y envía una sola vez (%s)', async (type, passport, accepts) => {
+])('con el consentimiento dado antes, la captura guiada envía sola y enseña «en revisión», sin resultados (%s)', async (type, passport, accepts) => {
     jest.clearAllMocks();
     smayta.identity.mockResolvedValue({ required: true, state: 'missing', last: null, accepts });
     let renderer;
@@ -53,22 +53,19 @@ test.each([
     try {
         await act(async () => { renderer = ReactTestRenderer.create(<SmaytaIdentityScreen route={{ params: { country: 'ES' } }} />); });
         await act(async () => { renderer.root.findAllByType('FlowChips')[1].props.onChange(type); });
-        await act(async () => { renderer.root.findByProps({ title: 'IdentityCapture.flow.start' }).props.onPress(); });
+        const start = () => renderer.root.findByProps({ title: 'IdentityCapture.flow.start' });
+        // Sin el consentimiento no se puede empezar.
+        expect(start().props.disabled).toBe(true);
+        await act(async () => { renderer.root.findByProps({ testID: 'identity-consent' }).props.onCheckedChange(true); });
+        expect(start().props.disabled).toBe(false);
+        await act(async () => { start().props.onPress(); });
         const guided = renderer.root.findByType('FlowGuided');
         expect(guided.props.passport).toBe(passport);
         expect(guided.props.documentType).toBe(type);
-        await act(async () => { guided.props.onDone(guidedResult(passport)); });
+        await act(async () => { await guided.props.onDone(guidedResult(passport)); });
         expect(renderer.root.findAllByType('FlowGuided')).toHaveLength(0);
-        const results = renderer.root.findByType('FlowResults');
-        expect(results.props.result.liveness.passed).toBe(true);
-        let footer;
-        await act(async () => { footer = ReactTestRenderer.create(results.props.footer); });
-        const send = () => footer.root.findByProps({ title: 'Smayta.identity.send' });
-        expect(send().props.disabled).toBe(true);
-        expect(smayta.submitIdentity).not.toHaveBeenCalled();
-        await act(async () => { footer.root.findByType('FlowCheckbox').props.onCheckedChange(true); });
-        await act(async () => { footer.update(renderer.root.findByType('FlowResults').props.footer); });
-        await act(async () => { await send().props.onPress(); });
+        // La persona no ve los resultados: los revisa Smayta en el panel.
+        expect(renderer.root.findAllByType('FlowResults')).toHaveLength(0);
         expect(smayta.submitIdentity).toHaveBeenCalledTimes(1);
         const sent = smayta.submitIdentity.mock.calls[0][0];
         expect(sent).toMatchObject({ document_type: type, front: { uri: 'file:///front.jpg' }, selfie: { uri: 'file:///selfie.jpg' },

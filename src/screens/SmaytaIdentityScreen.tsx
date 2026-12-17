@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Image, Modal, ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Checkbox, Text, XStack, YStack } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -11,7 +11,6 @@ import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '..
 import { assessIdentityPhoto } from '../utils/identity-photo-quality';
 import { IdentityCamera, captureBorder, type IdentityCapture, type IdentitySide } from '../components/IdentityCamera';
 import { IdentityGuidedCapture, type GuidedResult } from '../components/IdentityGuidedCapture';
-import { IdentityResults } from '../components/IdentityResults';
 import { documentTypeFromMrz, readCan, readPermitClass } from '../utils/identity-result';
 
 /** Documentos que acepta Smayta según el país del documento (docs/identidad.md del repo de Smayta). */
@@ -43,7 +42,6 @@ const SmaytaIdentityScreen = ({ route }) => {
     const [last, setLast] = useState<IdentityView['last']>(null);
     const [accepts, setAccepts] = useState<string[]>([]);
     const [result, setResult] = useState<GuidedResult | null>(null);
-    const [showResults, setShowResults] = useState(false);
     useFocusEffect(useCallback(() => {
         let open = true;
         const revision = getSmaytaSessionRevision();
@@ -113,39 +111,51 @@ const SmaytaIdentityScreen = ({ route }) => {
         setNin('');
     };
 
-    /** Fin de la captura guiada: las fotos pasan al formulario y se enseñan los resultados. */
+    /**
+     * Fin de la captura guiada: se envía sin enseñar los resultados (los ve Smayta
+     * en el panel) y la persona ve que está en revisión. El consentimiento se da
+     * antes de empezar la captura.
+     */
     const guidedDone = (done: GuidedResult) => {
         setGuided(false);
-        // Si la MRZ dice otro tipo del mismo país (TIE con «DNI» marcado), se corrige para el envío y los resultados.
+        // Si la MRZ dice otro tipo del mismo país (TIE con «DNI» marcado), se corrige para el envío.
         const read = documentTypeFromMrz(done.mrz);
-        if (read && read !== documentType && DOCUMENT_TYPES[country].includes(read)) setDocumentType(read);
-        setPhotos({ front: done.front, ...(done.back ? { back: done.back } : {}), selfie: done.selfie });
+        const type = read && DOCUMENT_TYPES[country].includes(read) ? read : documentType;
+        if (type !== documentType) setDocumentType(type);
+        const captured = { front: done.front, ...(done.back ? { back: done.back } : {}), selfie: done.selfie };
+        setPhotos(captured);
         setResult(done);
-        setShowResults(true);
+        void send(captured, done, type);
     };
 
-    const submit = async () => {
-        if (!ready || !front || !selfie || operation.current) return;
+    const submit = () => {
+        if (!ready) return;
+        void send(photos, result, documentType);
+    };
+
+    const send = async (sent: Partial<Record<IdentitySide, IdentityCapture>>, guidedResult: GuidedResult | null, type: string) => {
+        const { front, back, selfie } = sent;
+        const withBack = type !== 'passport';
+        if (!front || !selfie || (withBack && !back) || !consent || !ninOk || operation.current) return;
         operation.current = true;
         setBusy(true);
         try {
             // Lo que ha comprobado la app, solo si las fotos son las de la captura guiada y el servidor lo acepta.
-            const report = result && result.front === front && result.selfie === selfie ? result : null;
-            const spanishCard = country === 'ES' && documentType !== 'passport';
+            const report = guidedResult && guidedResult.front === front && guidedResult.selfie === selfie ? guidedResult : null;
+            const spanishCard = country === 'ES' && type !== 'passport';
             await smayta.submitIdentity({
-                country, document_type: documentType, nin: askNin ? ninDigits : null, front: front.photo, back: needsBack ? back?.photo ?? null : null, selfie: selfie.photo,
+                country, document_type: type, nin: askNin ? ninDigits : null, front: front.photo, back: withBack ? back?.photo ?? null : null, selfie: selfie.photo,
                 ...(report && accepts.includes('capture') ? { capture: {
                     source: 'app' as const,
                     liveness: report.liveness.passed ? 'passed' as const : 'failed' as const,
                     directions: report.liveness.directions,
                     tilt: report.tilt,
                     card_access_number: spanishCard ? readCan(report.frontText) : null,
-                    permit_class: documentType === 'nie' ? readPermitClass(report.frontText) : null,
+                    permit_class: type === 'nie' ? readPermitClass(report.frontText) : null,
                 } } : {}),
                 ...(report?.portrait && accepts.includes('portrait') ? { portrait: report.portrait } : {}),
                 ...(report?.signature && accepts.includes('signature') ? { signature: report.signature } : {}),
             });
-            setShowResults(false);
             toast.success(translate('Smayta.identity.sent'));
             setSubmitted(true);
         } catch (err) {
@@ -223,46 +233,30 @@ const SmaytaIdentityScreen = ({ route }) => {
                 <Card>
                     <Text color='$textPrimary' fontWeight='bold'>{translate('IdentityCapture.flow.title')}</Text>
                     <Text color='$textSecondary'>{translate(needsBack ? 'IdentityCapture.flow.card' : 'IdentityCapture.flow.passport')}</Text>
+                    <XStack alignItems='center' space='$3'>
+                        <Checkbox size='$5' checked={consent} onCheckedChange={(v) => setConsent(v === true)} testID='identity-consent'>
+                            <Checkbox.Indicator>
+                                <FontAwesomeIcon icon={faCheck} />
+                            </Checkbox.Indicator>
+                        </Checkbox>
+                        <Text color='$textPrimary' flex={1} onPress={() => setConsent(!consent)}>
+                            {translate('Smayta.identity.consent')}
+                        </Text>
+                    </XStack>
                     {nextSide && <BigButton
                         title={translate(sides.some(side => photos[side]) ? 'IdentityCapture.flow.resume' : 'IdentityCapture.flow.start')}
-                        disabled={busy || Boolean(picking)}
+                        disabled={busy || Boolean(picking) || !consent || !ninOk}
                         onPress={() => setGuided(true)}
                     />}
-                    {result && !nextSide && <BigButton tone='info' title={translate('IdentityFlow.results.title')} onPress={() => setShowResults(true)} />}
+                    {busy && <Text color='$textSecondary'>{translate('IdentityFlow.selfie.processing')}</Text>}
                 </Card>
                 {sides.map(side => <React.Fragment key={side}>{renderPhotoStep(side, sideLabel(side))}</React.Fragment>)}
 
-                <XStack alignItems='center' space='$3'>
-                    <Checkbox size='$5' checked={consent} onCheckedChange={(v) => setConsent(v === true)}>
-                        <Checkbox.Indicator>
-                            <FontAwesomeIcon icon={faCheck} />
-                        </Checkbox.Indicator>
-                    </Checkbox>
-                    <Text color='$textPrimary' flex={1} onPress={() => setConsent(!consent)}>
-                        {translate('Smayta.identity.consent')}
-                    </Text>
-                </XStack>
                 <BigButton title={translate('Smayta.identity.send')} onPress={submit} loading={busy} disabled={!ready} />
                 {cameraSide && <IdentityCamera key={cameraSide} side={cameraSide} passport={!needsBack}
                     onClose={closeCamera} onUse={capture => useCapture(cameraSide, capture)} />}
                 {guided && <IdentityGuidedCapture passport={!needsBack} documentType={documentType}
                     onClose={() => setGuided(false)} onDone={guidedDone} />}
-                {showResults && result && <Modal animationType='slide' onRequestClose={() => setShowResults(false)} statusBarTranslucent>
-                    <IdentityResults result={result} documentType={documentType} onBack={() => setShowResults(false)} footer={<YStack marginTop='$5' space='$3'>
-                        <XStack alignItems='center' space='$3'>
-                            <Checkbox size='$5' checked={consent} onCheckedChange={(v) => setConsent(v === true)}>
-                                <Checkbox.Indicator>
-                                    <FontAwesomeIcon icon={faCheck} />
-                                </Checkbox.Indicator>
-                            </Checkbox>
-                            <Text color='#F2F2F4' flex={1} onPress={() => setConsent(!consent)}>
-                                {translate('Smayta.identity.consent')}
-                            </Text>
-                        </XStack>
-                        {askNin && !ninOk && <Text color='#F2F2F4'>{translate('Smayta.identity.ninHint')}</Text>}
-                        <BigButton title={translate('Smayta.identity.send')} onPress={submit} loading={busy} disabled={!ready} />
-                    </YStack>} />
-                </Modal>}
             </YStack>
         </ScrollView>
     );
