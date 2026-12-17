@@ -242,6 +242,41 @@ test('descarta el disparo si el rostro sale del encuadre después de completar l
     }
 });
 
+test('completa el giro lateral y toma y guarda automáticamente la selfie al volver de frente', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    let angles = { yaw: 0, pitch: 0, centered: true };
+    const photoHasFace = jest.fn().mockResolvedValue(true);
+    const onUse = jest.fn();
+    NativeModules.SmaytaIdentityOcr = { readFacePose: async () => angles, photoHasFace };
+    assessIdentityPhoto.mockResolvedValueOnce('clear');
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityCamera side='selfie' passport={false}
+            step={{ number: 3, total: 3, title: 'Selfie' }} onClose={jest.fn()} onUse={onUse} />); });
+        for (const [yaw, pitch, centered] of [[0, 0, true], [0, 16, true], [0, -16, true], [14, 23, false], [-15, 23, false]]) {
+            angles = { yaw, pitch, centered };
+            await act(async () => { await jest.advanceTimersByTimeAsync(900); });
+        }
+        expect(photoHasFace).not.toHaveBeenCalled();
+        angles = { yaw: 2, pitch: 2, centered: true };
+        await act(async () => { await jest.advanceTimersByTimeAsync(550); });
+        expect(renderer.root.findAllByType('TestFacePath').some(path => path.props.stroke === '#16A34A')).toBe(true);
+        expect(photoHasFace).not.toHaveBeenCalled();
+        await act(async () => { await jest.advanceTimersByTimeAsync(450); });
+        expect(photoHasFace).toHaveBeenCalledWith('/test-selfie.jpg');
+        await act(async () => { await jest.advanceTimersByTimeAsync(850); });
+        expect(onUse).toHaveBeenCalledTimes(1);
+        expect(onUse).toHaveBeenCalledWith(expect.objectContaining({ faceVerified: true }));
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+        jest.useRealTimers();
+    }
+});
+
 test('si falla la reducción de una foto capturada, conserva la original sin pedir permiso otra vez', async () => {
     resizePhoto.mockRejectedValueOnce(new Error('Cannot resize'));
     assessIdentityPhoto.mockResolvedValueOnce('unchecked');
