@@ -42,7 +42,6 @@ export function bestMrz(texts: (string | null | undefined)[], now?: Date): MrzRe
     }, null);
 }
 
-/** La MRZ se ve y se puede leer (para disparar la foto del reverso o del pasaporte). */
 /** Tipo de documento según la MRZ: «IR» de España es el TIE, «ID» el DNI; «P» el pasaporte; «ID» de Argelia la CNI. */
 export function documentTypeFromMrz(mrz: MrzResult | null): 'dni' | 'nie' | 'cni' | 'passport' | null {
     if (!mrz) return null;
@@ -52,6 +51,7 @@ export function documentTypeFromMrz(mrz: MrzResult | null): 'dni' | 'nie' | 'cni
     return null;
 }
 
+/** La MRZ se ve y se puede leer (para disparar la foto del reverso o del pasaporte). */
 export function mrzReadable(text: string): boolean {
     const mrz = findMrz(text);
     return Boolean(mrz && mrz.checks.document_number && mrz.checks.birth_date && mrz.checks.expiry_date);

@@ -12,6 +12,7 @@ import { smayta, getSmaytaToken, type DocumentKind, type MiTransportista, type P
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 import { saveDrivingLicensePdf, removeDrivingLicensePdf } from '../utils/driving-license-pdf';
+import { LicenseGuidedCapture, type LicenseResult } from '../components/IdentityGuidedCapture';
 import { pickPdf, removePickedPdf } from '../utils/pick-pdf';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
@@ -162,6 +163,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
     const [askDateFor, setAskDateFor] = useState<DocumentKind | null>(null);
     const [pendingPhoto, setPendingPhoto] = useState<PhotoFile | null>(null);
     const [licenseSides, setLicenseSides] = useState<{ front?: PhotoFile; back?: PhotoFile }>({});
+    const [licenseGuided, setLicenseGuided] = useState(false);
     const [choosingSide, setChoosingSide] = useState(false);
     const [choosingPdf, setChoosingPdf] = useState(false);
     const [csv, setCsv] = useState('');
@@ -209,12 +211,12 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
         } finally { setChoosingSide(false); }
     };
 
-    const uploadLicense = async (expiresAt: string) => {
-        if (!licenseSides.front || !licenseSides.back) return;
+    const uploadLicense = async (expiresAt: string, sides = licenseSides) => {
+        if (!sides.front || !sides.back) return;
         setUploading('driving_license');
         let file: PhotoFile | undefined;
         try {
-            file = await saveDrivingLicensePdf(licenseSides.front, licenseSides.back);
+            file = await saveDrivingLicensePdf(sides.front, sides.back);
             if (await upload('driving_license', file, expiresAt)) setLicenseSides({});
         } catch {
             toast.error(translate('LicensePhoto.pdfError'));
@@ -222,6 +224,15 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
             if (file) await removeDrivingLicensePdf(file);
             setUploading(null);
         }
+    };
+
+    /** Carné por la captura guiada: con la caducidad leída (campo 4b o MRZ) se sube solo; si no, se pregunta la fecha. */
+    const licenseDone = (result: LicenseResult) => {
+        setLicenseGuided(false);
+        const sides = { front: result.front.photo, back: result.back.photo };
+        setLicenseSides(sides);
+        if (result.detected.expires_at) void uploadLicense(result.detected.expires_at, sides);
+        else setAskDateFor('driving_license');
     };
 
     const statusText =
@@ -276,6 +287,9 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                             </Text>
                             {!!doc?.review_note && <Text color='$textPrimary'>{doc.review_note}</Text>}
                             {kind === 'driving_license' && (!doc || missing || doc.status === 'rejected') && <>
+                                <BigButton title={translate('LicensePhoto.guided')} loading={uploading === kind} disabled={choosingSide || Boolean(uploading)}
+                                    onPress={() => setLicenseGuided(true)} />
+                                <Text color='$textSecondary' fontSize='$3'>{translate('LicensePhoto.orManual')}</Text>
                                 {(['front', 'back'] as const).map(side => <YStack key={side} gap='$2'>
                                     <Text fontWeight='bold'>{translate('LicensePhoto.' + side)}</Text>
                                     {licenseSides[side] && <Image source={{ uri: licenseSides[side].uri }} resizeMode='contain' style={{ width: '100%', height: 140 }} accessibilityLabel={translate('LicensePhoto.' + side)} />}
@@ -333,6 +347,8 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                     />
                 </Card>
             )}
+
+            {licenseGuided && <LicenseGuidedCapture onClose={() => setLicenseGuided(false)} onDone={licenseDone} />}
 
             <VehicleData me={me} onChange={onChange} />
 

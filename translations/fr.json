@@ -632,7 +632,10 @@
             },
             "nin": "Numéro d'identification national (NIN)",
             "ninHint": "Les 18 chiffres de « رقم التعريف الوطني » au recto de votre CNI biométrique (pas le numéro de carte à 9 chiffres).",
-            "ninInvalid": "Saisissez un NIN valide : 18 chiffres."
+            "ninInvalid": "Saisissez un NIN valide : 18 chiffres.",
+            "anyDocument": "Vous pouvez utiliser le DNI, le TIE (NIE) ou le passeport espagnols, ou la CNI ou le passeport algériens. L'application reconnaît lequel.",
+            "notRecognised": "Nous n'avons pas reconnu le document. Indiquez lequel :",
+            "needBack": "Il manque la photo du verso : refaites les photos."
         },
         "wallet": {
             "title": "Solde et portefeuille",
@@ -845,7 +848,9 @@
         "back": "Verso du permis",
         "continue": "Continuer avec les deux faces",
         "cameraError": "Impossible d’ouvrir l’appareil photo ou la galerie. Vérifiez l’autorisation et réessayez.",
-        "pdfError": "Impossible de préparer le permis. Sélectionnez de nouveau les deux faces."
+        "pdfError": "Impossible de préparer le permis. Sélectionnez de nouveau les deux faces.",
+        "guided": "Photographier le permis",
+        "orManual": "Ou envoyez chaque face séparément :"
     },
     "DocumentFiles": {
         "choosePdf": "Choisir un PDF",
@@ -921,7 +926,12 @@
             "processing": "Traitement du document...",
             "tilt": "Inclinez le document",
             "flip": "Retournez le document",
-            "help": "Rapprochez le document et évitez les reflets"
+            "help": "Rapprochez le document et évitez les reflets",
+            "fitBack": "Placez le verso dans le cadre",
+            "license": "Placez le recto du permis de conduire",
+            "licenseBack": "Placez le verso du permis de conduire",
+            "manual": "Si la photo ne se prend pas seule, appuyez sur le bouton",
+            "shutter": "Prendre la photo"
         },
         "selfie": {
             "title": "C'est l'heure du selfie !",

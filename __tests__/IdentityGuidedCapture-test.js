@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { NativeModules, Platform } from 'react-native';
-import { IdentityGuidedCapture } from '../src/components/IdentityGuidedCapture';
+import { IdentityGuidedCapture, LicenseGuidedCapture } from '../src/components/IdentityGuidedCapture';
 import { assessIdentityPhoto } from '../src/utils/identity-photo-quality';
 
 jest.mock('react-native-fs', () => ({ unlink: async () => undefined }));
@@ -38,27 +38,28 @@ const has = (renderer, id) => renderer.root.findAll(node => node.props.testID ==
 // Solo la X de cerrar (y «Empezar» en la preparación de la selfie) se pueden pulsar.
 const buttons = renderer => [...new Set(renderer.root.findAll(node => typeof node.type !== 'string' && node.props.accessibilityRole === 'button' && node.props.testID).map(node => node.props.testID))];
 
-test('documento, inclinación, reverso y selfie con prueba de vida, sin botones durante la captura', async () => {
+const PASSPORT = 'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10';
+const wait = async ms => { for (let t = 0; t < ms; t += 250) await ReactTestRenderer.act(async () => { await jest.advanceTimersByTimeAsync(Math.min(250, ms - t)); }); };
+const FACE = { yaw: 1, pitch: 1, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
+
+test('como en Uber: anverso, reverso y selfie que se hace sola; sin inclinación ni giros, y el documento se detecta', async () => {
     jest.useFakeTimers();
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     let screen = 'front';
-    let tilt = 0;
     let pose = null;
     NativeModules.SmaytaIdentityOcr = {
         readSnapshot: jest.fn(async () => (screen === 'front' ? FRONT : screen === 'back' ? TD1 : '')),
         cropDocument: jest.fn(async () => null),
-        documentTilt: jest.fn(async () => tilt),
         readFacePose: jest.fn(async () => pose),
         photoHasFace: jest.fn(async () => true),
         cropPortrait: jest.fn(async () => '/portrait.jpg'),
-        cropRegion: jest.fn(async () => '/signature.jpg'),
+        cropRegion: jest.fn(async () => null),
     };
     const onDone = jest.fn();
     const act = ReactTestRenderer.act;
-    const wait = async ms => { for (let t = 0; t < ms; t += 250) await act(async () => { await jest.advanceTimersByTimeAsync(Math.min(250, ms - t)); }); };
     let renderer;
     try {
-        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture passport={false} documentType='dni' onClose={jest.fn()} onDone={onDone} />); });
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture onClose={jest.fn()} onDone={onDone} />); });
         expect(has(renderer, 'identity-document-front')).toBe(true);
         expect(buttons(renderer)).toEqual(['identity-close']);
         screen = 'none';
@@ -69,74 +70,39 @@ test('documento, inclinación, reverso y selfie con prueba de vida, sin botones 
         expect(pill(renderer)).toBe('IdentityFlow.doc.processing');
         await wait(1500);
 
-        // Inclinación: primero la ilustración, luego las casillas de cada lado.
-        expect(has(renderer, 'identity-tilt')).toBe(true);
-        expect(has(renderer, 'identity-tilt-illustration')).toBe(true);
-        expect(pill(renderer)).toBe('IdentityFlow.doc.tilt');
-        expect(buttons(renderer)).toEqual(['identity-close']);
-        await wait(1800);
-        tilt = 0.09;
-        await wait(700);
-        tilt = -0.1;
-        await wait(700);
-        await wait(500);
-
+        // Justo después del anverso, el reverso: sin paso de inclinación.
+        expect(has(renderer, 'identity-tilt')).toBe(false);
         expect(has(renderer, 'identity-document-back')).toBe(true);
         expect(pill(renderer)).toBe('IdentityFlow.doc.flip');
         screen = 'back';
         await wait(2500);
-        await wait(1000);
-        await wait(1500);
+        await wait(2500);
 
         expect(has(renderer, 'identity-selfie-intro')).toBe(true);
-        expect(buttons(renderer).sort()).toEqual(['identity-close', 'identity-selfie-start']);
         await act(async () => { renderer.root.findByProps({ testID: 'identity-selfie-start' }).props.onPress(); });
-        expect(pill(renderer)).toBe('IdentityFlow.selfie.preparing');
         await wait(1300);
-
-        pose = { yaw: 0, pitch: 0, centered: true, size: 0.18, noseX: 0, noseY: 0.5 };
+        pose = { ...FACE, size: 0.18 };
         await wait(700);
         expect(pill(renderer)).toBe('IdentityFlow.selfie.closer');
-        pose = { yaw: 0, pitch: 0, centered: true, size: 0.88, noseX: 0, noseY: 0.5 };
-        await wait(400);
-        expect(pill(renderer)).toBe('IdentityFlow.selfie.farther');
-        pose = { yaw: 1, pitch: 1, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
+        pose = FACE;
         await wait(1000);
         expect(pill(renderer)).toBe('IdentityFlow.selfie.still');
-        await wait(2400);
-        expect(pill(renderer)).toBe('IdentityFlow.selfie.turn');
-        expect(buttons(renderer)).toEqual(['identity-close']);
-
-        const moves = {
-            up: { yaw: 1, pitch: 11, noseX: 0, noseY: 0.4 },
-            down: { yaw: 1, pitch: -11, noseX: 0, noseY: 0.6 },
-            right: { yaw: 16, pitch: 1, noseX: 0.2, noseY: 0.5 },
-            left: { yaw: -16, pitch: 1, noseX: -0.2, noseY: 0.5 },
-        };
-        const asked = [];
-        for (let i = 0; i < 3; i++) {
-            const direction = ['up', 'down', 'right', 'left'].find(d => has(renderer, `identity-turn-${d}`));
-            asked.push(direction);
-            pose = { ...moves[direction], centered: false, size: 0.45 };
-            await wait(1000);
-        }
-        expect(new Set(asked).size).toBe(3);
-        expect(pill(renderer)).toBe('IdentityFlow.selfie.center');
-        pose = { yaw: 1, pitch: 1, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
-        await wait(1000);
-        expect(NativeModules.SmaytaIdentityOcr.photoHasFace).toHaveBeenCalled();
+        await wait(2500);
+        // Ni giros de cabeza ni foto final aparte: quieta un momento y la foto se hace sola.
+        expect(['up', 'down', 'left', 'right'].some(d => has(renderer, `identity-turn-${d}`))).toBe(false);
+        expect(NativeModules.SmaytaIdentityOcr.photoHasFace).toHaveBeenCalledTimes(1);
         await wait(1200);
 
         expect(onDone).toHaveBeenCalledTimes(1);
         const result = onDone.mock.calls[0][0];
-        expect(result.liveness).toEqual({ passed: true, directions: asked });
-        expect(result.tilt).toBe('done');
+        expect(result.detected).toEqual({ country: 'ES', document_type: 'dni' });
+        expect(result.liveness).toBeUndefined();
+        expect(result.tilt).toBeUndefined();
         expect(result.mrz).toMatchObject({ surname: 'ERIKSSON', valid: true });
         expect(result.front).toMatchObject({ documentRead: true, assessment: 'clear' });
         expect(result.back).toMatchObject({ documentRead: true });
         expect(result.selfie).toMatchObject({ faceVerified: true });
         expect(result.portrait.uri).toBe('file:///portrait.jpg');
-        // La firma solo se recorta en el TIE (su sitio es fijo).
         expect(result.signature).toBeUndefined();
     } finally {
         if (renderer) await act(async () => renderer.unmount());
@@ -146,42 +112,85 @@ test('documento, inclinación, reverso y selfie con prueba de vida, sin botones 
     }
 });
 
-test('una selfie sin cara no se acepta: vuelve a pedir mirar al círculo', async () => {
+test('el pasaporte va directo a la selfie, y una selfie sin cara no se acepta', async () => {
     jest.useFakeTimers();
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     assessIdentityPhoto.mockResolvedValue('clear');
     let pose = null;
     NativeModules.SmaytaIdentityOcr = {
-        readSnapshot: async () => 'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10',
+        readSnapshot: async () => PASSPORT,
         readFacePose: jest.fn(async () => pose),
         photoHasFace: jest.fn(async () => false),
     };
     const onDone = jest.fn();
     const act = ReactTestRenderer.act;
-    const wait = async ms => { for (let t = 0; t < ms; t += 250) await act(async () => { await jest.advanceTimersByTimeAsync(Math.min(250, ms - t)); }); };
     let renderer;
     try {
-        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture passport documentType='passport' onClose={jest.fn()} onDone={onDone} />); });
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture onClose={jest.fn()} onDone={onDone} />); });
         await wait(3000);
-        // Sin el detector de inclinación no se queda parado.
-        await wait(3000);
+        expect(has(renderer, 'identity-document-back')).toBe(false);
+        expect(has(renderer, 'identity-selfie-intro')).toBe(true);
         await act(async () => { renderer.root.findByProps({ testID: 'identity-selfie-start' }).props.onPress(); });
         await wait(1300);
-        pose = { yaw: 0, pitch: 0, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
-        await wait(4500);
-        const moves = { up: { pitch: 11, noseY: 0.4, yaw: 0, noseX: 0 }, down: { pitch: -11, noseY: 0.6, yaw: 0, noseX: 0 },
-            right: { yaw: 16, noseX: 0.2, pitch: 0, noseY: 0.5 }, left: { yaw: -16, noseX: -0.2, pitch: 0, noseY: 0.5 } };
-        for (let i = 0; i < 3; i++) {
-            const direction = ['up', 'down', 'right', 'left'].find(d => has(renderer, `identity-turn-${d}`));
-            pose = { ...moves[direction], centered: false, size: 0.45 };
-            await wait(1000);
-        }
-        pose = { yaw: 0, pitch: 0, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
-        await wait(1000);
+        pose = FACE;
+        await wait(3500);
         expect(NativeModules.SmaytaIdentityOcr.photoHasFace).toHaveBeenCalled();
         expect(pill(renderer)).toBe('IdentityFlow.selfie.noFacePhoto');
         expect(has(renderer, 'identity-selfie-done')).toBe(false);
         expect(onDone).not.toHaveBeenCalled();
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+        jest.useRealTimers();
+    }
+});
+
+test('si no se lee, a los 8 s aparece el botón para hacer la foto a mano', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    NativeModules.SmaytaIdentityOcr = { readSnapshot: jest.fn(async () => 'NADA LEGIBLE') };
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture onClose={jest.fn()} onDone={jest.fn()} />); });
+        await wait(2000);
+        expect(has(renderer, 'identity-document-shutter')).toBe(false);
+        await wait(7000);
+        expect(pill(renderer)).toBe('IdentityFlow.doc.manual');
+        await act(async () => { await renderer.root.findByProps({ testID: 'identity-document-shutter' }).props.onPress(); });
+        await wait(3500);
+        // Una foto a mano de algo que no se ha leído pasa al reverso: la revisa una persona.
+        expect(has(renderer, 'identity-document-back')).toBe(true);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+        jest.useRealTimers();
+    }
+});
+
+const LICENSE_FRONT = 'PERMISO DE CONDUCCIÓN\nREINO DE ESPAÑA\n1. ERIKSSON\n2. ANNA MARIA\n3. 12.08.1974\n4a. 15.04.2019 4c. DGT\n4b. 15.04.2033\n5. 99999999R';
+const LICENSE_BACK = '9. 10. 11. 12.\nAM 15.04.19 15.04.33\nA1\nA2\nA\nB 15.04.19 15.04.33\nBE\nC1\nC1E\nC\nCE\nD1\nD1E\nD\nDE';
+
+test('carné de conducir: las dos caras solas y la caducidad leída del campo 4b', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    let screen = 'front';
+    NativeModules.SmaytaIdentityOcr = { readSnapshot: jest.fn(async () => (screen === 'front' ? LICENSE_FRONT : LICENSE_BACK)) };
+    const onDone = jest.fn();
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<LicenseGuidedCapture onClose={jest.fn()} onDone={onDone} />); });
+        await wait(300);
+        expect(pill(renderer)).toBe('IdentityFlow.doc.processing');
+        await wait(2000);
+        expect(has(renderer, 'identity-document-back')).toBe(true);
+        screen = 'back';
+        await wait(5000);
+        expect(onDone).toHaveBeenCalledTimes(1);
+        expect(onDone.mock.calls[0][0].detected).toEqual({ country: 'ES', expires_at: '2033-04-15' });
     } finally {
         if (renderer) await act(async () => renderer.unmount());
         delete NativeModules.SmaytaIdentityOcr;
@@ -210,12 +219,11 @@ test('con readSnapshotRegion, el documento se lee en la zona del marco', async (
         readSnapshot: jest.fn(async () => ''),
         readSnapshotRegion,
         cropDocument: jest.fn(async () => null),
-        documentTilt: jest.fn(async () => null),
     };
     const act = ReactTestRenderer.act;
     let renderer;
     try {
-        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture passport={false} onClose={() => undefined} onDone={() => undefined} />); });
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture onClose={() => undefined} onDone={() => undefined} />); });
         await act(async () => { await jest.advanceTimersByTimeAsync(1500); });
         expect(readSnapshotRegion).toHaveBeenCalled();
         const [, left, top, width, height] = readSnapshotRegion.mock.calls[0];
@@ -226,52 +234,6 @@ test('con readSnapshotRegion, el documento se lee en la zona del marco', async (
         expect(NativeModules.SmaytaIdentityOcr.readSnapshot).not.toHaveBeenCalled();
     } finally {
         await act(async () => { renderer?.unmount(); });
-        os.restore();
-        jest.useRealTimers();
-    }
-});
-
-test('la foto final se hace aunque la cabeza no vuelva justo a la postura del principio (móvil bajo)', async () => {
-    jest.useFakeTimers();
-    const os = jest.replaceProperty(Platform, 'OS', 'android');
-    assessIdentityPhoto.mockResolvedValue('clear');
-    let pose = null;
-    NativeModules.SmaytaIdentityOcr = {
-        readSnapshot: async () => 'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10',
-        readFacePose: jest.fn(async () => pose),
-        photoHasFace: jest.fn(async () => true),
-    };
-    const onDone = jest.fn();
-    const act = ReactTestRenderer.act;
-    const wait = async ms => { for (let t = 0; t < ms; t += 250) await act(async () => { await jest.advanceTimersByTimeAsync(Math.min(250, ms - t)); }); };
-    let renderer;
-    try {
-        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture passport documentType='passport' onClose={jest.fn()} onDone={onDone} />); });
-        await wait(6000);
-        await act(async () => { renderer.root.findByProps({ testID: 'identity-selfie-start' }).props.onPress(); });
-        await wait(1300);
-        // De frente con el móvil algo bajo: unos 22° de inclinación, que antes no se aceptaban.
-        pose = { yaw: 0, pitch: 22, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
-        await wait(4500);
-        expect(pill(renderer)).toBe('IdentityFlow.selfie.turn');
-        const moves = { up: { pitch: 33, noseY: 0.4, yaw: 0, noseX: 0 }, down: { pitch: 11, noseY: 0.6, yaw: 0, noseX: 0 },
-            right: { yaw: 16, noseX: 0.2, pitch: 22, noseY: 0.5 }, left: { yaw: -16, noseX: -0.2, pitch: 22, noseY: 0.5 } };
-        for (let i = 0; i < 3; i++) {
-            const direction = ['up', 'down', 'right', 'left'].find(d => has(renderer, `identity-turn-${d}`));
-            pose = { ...moves[direction], centered: false, size: 0.45 };
-            await wait(1000);
-        }
-        // Vuelve de frente, pero 18° más inclinada que al empezar: no cuenta como la misma postura...
-        pose = { yaw: 2, pitch: 4, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
-        await wait(2000);
-        expect(NativeModules.SmaytaIdentityOcr.photoHasFace).not.toHaveBeenCalled();
-        // ...y a los 6 s se acepta igualmente una cara de frente dentro del círculo.
-        await wait(6000);
-        expect(NativeModules.SmaytaIdentityOcr.photoHasFace).toHaveBeenCalled();
-        expect(onDone).toHaveBeenCalledTimes(1);
-    } finally {
-        if (renderer) await act(async () => renderer.unmount());
-        delete NativeModules.SmaytaIdentityOcr;
         os.restore();
         jest.useRealTimers();
     }

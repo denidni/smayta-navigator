@@ -243,9 +243,9 @@ export type IdentityView = {
 /** Lo que ha comprobado la app durante la captura guiada (se ve en el panel de Smayta). */
 export type IdentityCaptureReport = {
     source: 'app';
-    liveness: 'passed' | 'failed';
+    liveness: 'passed' | 'failed' | 'skipped';
     directions: string[];
-    tilt: 'done' | 'incomplete';
+    tilt: 'done' | 'incomplete' | 'skipped';
     card_access_number?: string | null;
     permit_class?: string | null;
 };

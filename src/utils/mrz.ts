@@ -236,7 +236,8 @@ export function findMrz(text: string, now?: Date): MrzResult | null {
     const three = lines.slice(i, i + 3)
     if (three.length === 3) {
       for (const fitted of combos(three.map((l) => fits(l, 30)))) {
-        if (/^[AIC]/.test(fitted[0])) candidates.push(parseTd1(fitted, now))
+        // «D»: carné de conducir con MRZ (Argelia, «DL»).
+        if (/^[AICD]/.test(fitted[0])) candidates.push(parseTd1(fitted, now))
       }
     }
     const two = lines.slice(i, i + 2)

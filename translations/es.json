@@ -632,7 +632,10 @@
             },
             "nin": "Número de identificación nacional (NIN)",
             "ninHint": "Las 18 cifras de «رقم التعريف الوطني» en el anverso de tu CNI biométrica (no es el número de la tarjeta de 9 cifras).",
-            "ninInvalid": "Escribe un NIN válido: 18 cifras."
+            "ninInvalid": "Escribe un NIN válido: 18 cifras.",
+            "anyDocument": "Sirve el DNI, el TIE (NIE) o el pasaporte de España, y la CNI o el pasaporte de Argelia. La app reconoce cuál es.",
+            "notRecognised": "No hemos reconocido el documento. Dinos cuál es:",
+            "needBack": "Falta la foto del reverso: vuelve a hacer las fotos."
         },
         "wallet": {
             "title": "Saldo y cartera",
@@ -845,7 +848,9 @@
         "back": "Reverso del carné",
         "continue": "Continuar con las dos caras",
         "cameraError": "No se pudo abrir la cámara o la galería. Comprueba el permiso de cámara e inténtalo de nuevo.",
-        "pdfError": "No se pudo preparar el carné. Selecciona de nuevo las dos caras."
+        "pdfError": "No se pudo preparar el carné. Selecciona de nuevo las dos caras.",
+        "guided": "Hacer foto del carné",
+        "orManual": "O sube cada cara por separado:"
     },
     "DocumentFiles": {
         "choosePdf": "Elegir PDF",
@@ -921,7 +926,12 @@
             "processing": "Procesando el documento...",
             "tilt": "Incline el documento",
             "flip": "Dé la vuelta al documento",
-            "help": "Acerque el documento y evite los reflejos"
+            "help": "Acerque el documento y evite los reflejos",
+            "fitBack": "Encaje el reverso en el marco",
+            "license": "Encaje el anverso del carné de conducir",
+            "licenseBack": "Encaje el reverso del carné de conducir",
+            "manual": "Si no se hace sola, pulse el botón para hacer la foto",
+            "shutter": "Hacer la foto"
         },
         "selfie": {
             "title": "¡Hora de hacer un selfie!",

@@ -1,4 +1,5 @@
 jest.mock('../src/utils/pick-pdf', () => ({ pickPdf: jest.fn(), removePickedPdf: jest.fn() }));
+jest.mock('../src/components/IdentityGuidedCapture', () => ({ LicenseGuidedCapture: 'GuidedLicense' }));
 jest.mock('../src/utils/driving-license-pdf', () => ({ saveDrivingLicensePdf: jest.fn(), removeDrivingLicensePdf: jest.fn() }));
 import React from 'react';
 import Renderer from 'react-test-renderer';

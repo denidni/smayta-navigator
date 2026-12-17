@@ -632,7 +632,10 @@
             },
             "nin": "National identification number (NIN)",
             "ninHint": "The 18 digits next to «رقم التعريف الوطني» on the front of your biometric CNI (not the 9-digit card number).",
-            "ninInvalid": "Type a valid NIN: 18 digits."
+            "ninInvalid": "Type a valid NIN: 18 digits.",
+            "anyDocument": "You can use a Spanish DNI, TIE (NIE) or passport, or an Algerian CNI or passport. The app recognises which one it is.",
+            "notRecognised": "We could not recognise the document. Tell us which one it is:",
+            "needBack": "The photo of the back is missing: take the photos again."
         },
         "wallet": {
             "title": "Balance and wallet",
@@ -845,7 +848,9 @@
         "back": "Back of driving licence",
         "continue": "Continue with both sides",
         "cameraError": "Could not open the camera or gallery. Check camera permission and try again.",
-        "pdfError": "Could not prepare the licence. Select both sides again."
+        "pdfError": "Could not prepare the licence. Select both sides again.",
+        "guided": "Photograph the licence",
+        "orManual": "Or upload each side separately:"
     },
     "DocumentFiles": {
         "choosePdf": "Choose PDF",
@@ -921,7 +926,12 @@
             "processing": "Processing the document...",
             "tilt": "Tilt the document",
             "flip": "Turn the document over",
-            "help": "Bring the document closer and avoid glare"
+            "help": "Bring the document closer and avoid glare",
+            "fitBack": "Fit the back in the frame",
+            "license": "Fit the front of the driving licence",
+            "licenseBack": "Fit the back of the driving licence",
+            "manual": "If it does not take itself, press the button to take the photo",
+            "shutter": "Take the photo"
         },
         "selfie": {
             "title": "Time for a selfie!",

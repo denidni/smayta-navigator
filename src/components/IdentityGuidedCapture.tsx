@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, AppState, Easing, Linking, Modal, NativeModules, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, AppState, Linking, Modal, NativeModules, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import RNFS from 'react-native-fs';
 import { Camera, useCameraDevice } from 'react-native-vision-camera';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { resizePhoto } from '../utils';
 import { assessIdentityPhoto } from '../utils/identity-photo-quality';
-import { isDocumentPreviewReadable } from '../utils/identity-preview-reading';
-import { bestMrz, documentTypeFromMrz, mrzReadable } from '../utils/identity-result';
 import {
-    averagePose, backToCenter, fitProblem, pickDirections, steady, turnProgress, TURN_DIRECTIONS,
-    type FacePose, type TurnDirection,
-} from '../utils/identity-liveness';
+    detectIdentity, detectLicense, identityBackReadable, identityFrontReadable, licenseBackReadable, licenseFrontReadable, passportReadable,
+    type DetectedIdentity, type DetectedLicense,
+} from '../utils/identity-documents';
+import { bestMrz, mrzReadable } from '../utils/identity-result';
+import { fitProblem, steady, type FacePose } from '../utils/identity-liveness';
 import type { MrzResult } from '../utils/mrz';
 import { translate } from '../utils/localize';
 import type { PhotoFile } from '../utils/smayta-api';
@@ -18,9 +18,9 @@ import type { IdentityCapture } from './IdentityCamera';
 
 /**
  * Captura guiada de la verificación de identidad (docs/identidad.md del repo
- * de Smayta): documento por las dos caras, inclinación del documento y selfie
- * con prueba de vida, todo automático. Mientras se captura no hay más botón
- * que la X de cerrar; la única pulsación es «Empezar» antes de la selfie.
+ * de Smayta), con los pasos del alta de conductores de Uber: el documento por
+ * sus caras y una selfie, con la foto hecha sola. El país y el tipo de
+ * documento se detectan; la persona no los elige. También el carné de conducir.
  */
 
 export type DocumentSide = 'front' | 'back';
@@ -31,9 +31,8 @@ export type GuidedResult = {
     frontText: string;
     backText: string;
     mrz: MrzResult | null;
-    liveness: { passed: boolean; directions: TurnDirection[] };
-    /** `done`: se ha inclinado hacia los dos lados; `incomplete`: no se ha podido medir del todo. */
-    tilt: 'done' | 'incomplete';
+    /** País y tipo leídos del documento; null si no se ha podido saber (lo elige la persona). */
+    detected: DetectedIdentity | null;
     portrait?: PhotoFile;
     signature?: PhotoFile;
 };
@@ -44,8 +43,6 @@ type Reader = {
     readFacePose?(path: string): Promise<FacePose | null>;
     photoHasFace?(path: string): Promise<boolean>;
     cropDocument?(path: string, passport: boolean): Promise<{ path: string; text: string } | null>;
-    documentTilt?(path: string, passport: boolean): Promise<number | null>;
-    documentTiltRegion?(path: string, passport: boolean, left: number, top: number, width: number, height: number): Promise<number | null>;
     cropPortrait?(path: string): Promise<string | null>;
     cropRegion?(path: string, left: number, top: number, width: number, height: number): Promise<string | null>;
 };
@@ -185,9 +182,20 @@ function roundedRect(x: number, y: number, w: number, h: number, r: number) {
     return `M${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} V${y + h - r} Q${x + w} ${y + h} ${x + w - r} ${y + h} H${x + r} Q${x} ${y + h} ${x} ${y + h - r} V${y + r} Q${x} ${y} ${x + r} ${y} Z`;
 }
 
-function DocumentStep({ side, passport, onClose, onCaptured }: {
+type DocumentKind = 'identity' | 'license';
+
+/** Lo que se tiene que leer en cada cara para hacer la foto sola. */
+function readableFor(kind: DocumentKind, side: DocumentSide, text: string): boolean {
+    if (kind === 'license') return side === 'front' ? licenseFrontReadable(text) : licenseBackReadable(text);
+    return side === 'front' ? identityFrontReadable(text) : identityBackReadable(text);
+}
+
+/** Tras unos segundos sin leerse, aparece un botón para hacer la foto a mano (como la cámara normal). */
+const MANUAL_AFTER_MS = 8000;
+
+function DocumentStep({ kind, side, onClose, onCaptured }: {
+    kind: DocumentKind;
     side: DocumentSide;
-    passport: boolean;
     onClose: () => void;
     onCaptured: (capture: IdentityCapture, text: string) => void;
 }) {
@@ -200,8 +208,9 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
     const [flipping, setFlipping] = useState(side === 'back');
     const [late, setLate] = useState(false);
     const texts = useRef<string[]>([]);
+    const busy = useRef(false);
     const ocr = reader();
-    const frame = documentFrame(width, height, passport);
+    const frame = documentFrame(width, height, false);
 
     useEffect(() => {
         if (!flipping) return;
@@ -209,11 +218,11 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
         return () => clearTimeout(timer);
     }, [flipping]);
     useEffect(() => {
-        if (!previewStarted || processing) return;
+        if (!previewStarted || processing !== null || flipping) return;
         setLate(false);
-        const timer = setTimeout(() => setLate(true), 12000);
+        const timer = setTimeout(() => setLate(true), MANUAL_AFTER_MS);
         return () => clearTimeout(timer);
-    }, [previewStarted, processing]);
+    }, [previewStarted, processing, flipping]);
 
     const capture = async (snapshotText: string) => {
         const photo = await camera.current!.takePhoto({ flash: 'off' });
@@ -224,14 +233,12 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
             ? await ocr.cropRegion(original, region.left, region.top, region.width, region.height).catch(() => null)
             : null;
         const source = framed ?? original;
+        const passport = kind === 'identity' && side === 'front' && passportReadable(snapshotText);
         let cropPath: string | undefined;
         let cropText = '';
         if (ocr?.cropDocument) {
             const candidate = await ocr.cropDocument(source, passport).catch(() => null);
-            const usable = candidate && (side === 'front' && !passport
-                ? isDocumentPreviewReadable(candidate.text, 'front', false)
-                : isDocumentPreviewReadable(candidate.text, side, passport) || mrzReadable(candidate.text));
-            if (candidate && usable) {
+            if (candidate && (readableFor(kind, side, candidate.text) || mrzReadable(candidate.text))) {
                 cropPath = candidate.path;
                 cropText = candidate.text;
             } else if (candidate) unlink(candidate.path);
@@ -248,10 +255,24 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
         const allText = [cropText, snapshotText, ...texts.current].filter(Boolean).join('\n');
         // Un momento con el marco en verde y «Procesando el documento...».
         await new Promise(resolve => setTimeout(resolve, 900));
-        onCaptured({ photo: { uri, name: `${side}.jpg`, type: 'image/jpeg' }, assessment, cropped: Boolean(cropPath), documentRead: true }, allText);
+        onCaptured({ photo: { uri, name: `${side}.jpg`, type: 'image/jpeg' }, assessment, cropped: Boolean(cropPath),
+            documentRead: readableFor(kind, side, allText) }, allText);
     };
 
-    useScanLoop(Boolean(ocr && permission && device && previewStarted && foreground && !processing && !flipping), async cancelled => {
+    const shoot = async (text: string) => {
+        if (busy.current) return;
+        busy.current = true;
+        setProcessing('');
+        try {
+            await capture(text);
+        } catch {
+            setProcessing(null);
+        } finally {
+            busy.current = false;
+        }
+    };
+
+    useScanLoop(Boolean(ocr && permission && device && previewStarted && foreground && processing === null && !flipping), async cancelled => {
         const path = await snapshot(camera.current);
         if (!path) return;
         try {
@@ -261,23 +282,16 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
                 ? await ocr!.readSnapshotRegion(path, region.left, region.top, region.width, region.height)
                 : await ocr!.readSnapshot(path);
             if (cancelled()) return;
-            const readable = side === 'front' && !passport
-                ? isDocumentPreviewReadable(text, 'front', false)
-                : isDocumentPreviewReadable(text, side, passport) || mrzReadable(text);
-            if (!readable) return;
-            texts.current = [text, ...texts.current].slice(0, 3);
-            setProcessing('');
-            try {
-                await capture(text);
-            } catch {
-                setProcessing(null);
-            }
+            if (text) texts.current = [text, ...texts.current].slice(0, 3);
+            if (!readableFor(kind, side, text)) return;
+            await shoot(text);
         } finally {
             unlink(path);
         }
     }, 600);
 
-    const pill = processing !== null ? 'IdentityFlow.doc.processing' : flipping ? 'IdentityFlow.doc.flip' : late ? 'IdentityFlow.doc.help' : 'IdentityFlow.doc.fit';
+    const pill = processing !== null ? 'IdentityFlow.doc.processing' : flipping ? 'IdentityFlow.doc.flip'
+        : late ? 'IdentityFlow.doc.manual' : `IdentityFlow.doc.${kind === 'license' ? 'license' : 'fit'}${side === 'back' ? 'Back' : ''}`;
     const mask = `M0 0 H${width} V${height} H0 Z ${roundedRect(frame.x, frame.y, frame.width, frame.height, 14)}`;
     return <View style={[styles.fill, { backgroundColor: DARK }]} testID={`identity-document-${side}`}>
         {permission && device && <Camera ref={camera} device={device} style={StyleSheet.absoluteFill} isActive={foreground && !processing}
@@ -293,127 +307,11 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
         {permission && !previewStarted && <ActivityIndicator color='#FFFFFF' size='large' style={styles.centerSpinner} />}
         {permission === false ? <PermissionNotice onRetry={() => void request()} dark /> :
             <View style={[styles.pillRow, { top: frame.y + frame.height + 18 }]}><Pill text={translate(pill)} /></View>}
-        <CloseButton onPress={onClose} dark />
-    </View>;
-}
-
-/* ───────────── Inclinación ───────────── */
-
-/** Tiempo para volver a la postura del principio antes de aceptar cualquier cara de frente para la foto final. */
-const FINAL_GRACE_MS = 6000;
-
-const TILT_FULL = 0.08;
-const BOXES = 10;
-
-function CardIllustration({ swing }: { swing: Animated.Value }) {
-    const rotateY = swing.interpolate({ inputRange: [-1, 1], outputRange: ['-28deg', '28deg'] });
-    return <Animated.View style={{ transform: [{ perspective: 700 }, { rotateY }] }}>
-        <Svg width={220} height={140} viewBox='0 0 220 140'>
-            <Rect x={2} y={2} width={216} height={136} rx={12} fill='#D9D9DE' />
-            <Rect x={18} y={24} width={62} height={80} rx={6} fill='#8E8E96' />
-            <Circle cx={49} cy={52} r={15} fill='#D9D9DE' />
-            <Path d='M24 104c4-22 46-22 50 0z' fill='#D9D9DE' />
-            {[30, 48, 66, 84, 102].map((y, i) => <Rect key={y} x={96} y={y} width={i % 2 ? 80 : 104} height={8} rx={3} fill='#8E8E96' />)}
-        </Svg>
-    </Animated.View>;
-}
-
-function TiltColumn({ filled, x, y, height }: { filled: number; x: number; y: number; height: number }) {
-    const box = (height - 8) / BOXES;
-    return <G>
-        {Array.from({ length: BOXES }, (_, i) => <Rect key={i} x={x} y={y + 4 + i * box + 1.5} width={11} height={box - 3} rx={2.5}
-            fill={BOXES - i <= filled ? GREEN : 'transparent'} stroke={BOXES - i <= filled ? GREEN : '#FFFFFF'} strokeWidth={1.4} />)}
-    </G>;
-}
-
-function ProgressRing({ progress, size = 44, color = '#FFFFFF' }: { progress: number; size?: number; color?: string }) {
-    const r = size / 2 - 3;
-    const length = 2 * Math.PI * r;
-    return <Svg width={size} height={size}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke='rgba(255,255,255,0.35)' strokeWidth={3} fill='none' />
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={3} fill='none' strokeDasharray={`${length * progress} ${length}`}
-            strokeLinecap='round' transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-    </Svg>;
-}
-
-function TiltStep({ passport, onClose, onDone }: { passport: boolean; onClose: () => void; onDone: (state: 'done' | 'incomplete') => void }) {
-    const device = useCameraDevice('back');
-    const { width, height } = useWindowDimensions();
-    const { permission, foreground } = useCameraPermission();
-    const camera = useRef<Camera>(null);
-    const [previewStarted, setPreviewStarted] = useState(false);
-    const [illustration, setIllustration] = useState(true);
-    const [left, setLeft] = useState(0);
-    const [right, setRight] = useState(0);
-    const finished = useRef(false);
-    const swing = useRef(new Animated.Value(0)).current;
-    const ocr = reader();
-    const frame = documentFrame(width, height, passport);
-
-    useEffect(() => {
-        const loop = Animated.loop(Animated.sequence([
-            Animated.timing(swing, { toValue: 1, duration: 500, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-            Animated.timing(swing, { toValue: -1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-            Animated.timing(swing, { toValue: 0, duration: 400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        ]));
-        loop.start();
-        const timer = setTimeout(() => setIllustration(false), 1700);
-        return () => { loop.stop(); clearTimeout(timer); };
-    }, [swing]);
-    const finish = useCallback((state: 'done' | 'incomplete') => {
-        if (finished.current) return;
-        finished.current = true;
-        onDone(state);
-    }, [onDone]);
-    useEffect(() => {
-        // Sin el detector nativo, o si el contorno no se encuentra, no se bloquea el recorrido.
-        if (!ocr?.documentTilt) {
-            const timer = setTimeout(() => finish('incomplete'), 2500);
-            return () => clearTimeout(timer);
-        }
-        const timer = setTimeout(() => finish('incomplete'), 20000);
-        return () => clearTimeout(timer);
-    }, [ocr, finish]);
-    useEffect(() => {
-        if (left >= BOXES && right >= BOXES) {
-            const timer = setTimeout(() => finish('done'), 400);
-            return () => clearTimeout(timer);
-        }
-    }, [left, right, finish]);
-
-    useScanLoop(Boolean(ocr?.documentTilt && permission && device && previewStarted && foreground && !illustration), async cancelled => {
-        const path = await snapshot(camera.current);
-        if (!path) return;
-        try {
-            // Como en la lectura del documento, solo la zona del marco (que va arriba).
-            const region = frameRegion(frame, width, height);
-            const tilt = ocr!.documentTiltRegion
-                ? await ocr!.documentTiltRegion(path, passport, region.left, region.top, region.width, region.height)
-                : await ocr!.documentTilt!(path, passport);
-            if (cancelled() || tilt === null || tilt === undefined) return;
-            const filled = Math.min(BOXES, Math.round(Math.abs(tilt) / TILT_FULL * BOXES));
-            if (tilt > 0) setRight(current => Math.max(current, filled));
-            else setLeft(current => Math.max(current, filled));
-        } finally {
-            unlink(path);
-        }
-    }, 350);
-
-    const mask = `M0 0 H${width} V${height} H0 Z ${roundedRect(frame.x, frame.y, frame.width, frame.height, 14)}`;
-    return <View style={[styles.fill, { backgroundColor: DARK }]} testID='identity-tilt'>
-        {permission && device && !illustration && <Camera ref={camera} device={device} style={StyleSheet.absoluteFill} isActive={foreground}
-            androidPreviewViewType='texture-view' onPreviewStarted={() => setPreviewStarted(true)} onPreviewStopped={() => setPreviewStarted(false)} />}
-        <Svg pointerEvents='none' style={StyleSheet.absoluteFill} width={width} height={height}>
-            <Path d={mask} fill={DARK} fillRule='evenodd' />
-            <Path d={roundedRect(frame.x, frame.y, frame.width, frame.height, 14)} fill='none' stroke={GREEN} strokeWidth={4} />
-            <TiltColumn filled={left} x={frame.x + 8} y={frame.y + 6} height={frame.height - 12} />
-            <TiltColumn filled={right} x={frame.x + frame.width - 19} y={frame.y + 6} height={frame.height - 12} />
-        </Svg>
-        {illustration && <View style={[styles.illustration, { top: frame.y, height: frame.height }]} testID='identity-tilt-illustration'>
-            <CardIllustration swing={swing} />
-        </View>}
-        <View style={[styles.pillRow, { top: frame.y + frame.height + 18 }]}><Pill text={translate('IdentityFlow.doc.tilt')} /></View>
-        {!illustration && <View style={styles.bottomRing}><ProgressRing progress={(left + right) / (2 * BOXES)} /></View>}
+        {(late || !ocr) && previewStarted && processing === null && !flipping && <Pressable accessibilityRole='button'
+            accessibilityLabel={translate('IdentityFlow.doc.shutter')} onPress={() => void shoot(texts.current[0] ?? '')}
+            style={styles.shutter} testID='identity-document-shutter'>
+            <View style={styles.shutterInner} />
+        </Pressable>}
         <CloseButton onPress={onClose} dark />
     </View>;
 }
@@ -458,32 +356,15 @@ function SelfieIntro({ onStart, onClose }: { onStart: () => void; onClose: () =>
     </View>;
 }
 
-/** Icono de una cara mirando hacia `direction` (o de frente). */
-function FaceIcon({ size, direction }: { size: number; direction?: TurnDirection }) {
-    const dx = direction === 'left' ? -9 : direction === 'right' ? 9 : 0;
-    const dy = direction === 'up' ? -8 : direction === 'down' ? 8 : 0;
-    return <Svg width={size} height={size} viewBox='0 0 100 100'>
-        <Path d={`M50 12c18 0 27 13 27 33s-10 43-27 43-27-23-27-43 9-33 27-33z`} stroke='#FFFFFF' strokeWidth={4} fill='none' />
-        <Circle cx={39 + dx} cy={44 + dy} r={3.6} fill='#FFFFFF' />
-        <Circle cx={61 + dx} cy={44 + dy} r={3.6} fill='#FFFFFF' />
-        <Path d={`M${50 + dx} ${46 + dy}v${14}`} stroke='#FFFFFF' strokeWidth={4} strokeLinecap='round' />
-        <Path d={`M${40 + dx} ${71 + dy}q10 3 20 0`} stroke='#FFFFFF' strokeWidth={4} fill='none' strokeLinecap='round' />
-    </Svg>;
-}
+type SelfiePhase = 'preparing' | 'fit' | 'still' | 'processing' | 'done';
+const STILL_FRAMES = 4;
 
-const DIRECTION_ANGLE: Record<TurnDirection, number> = { up: -90, right: 0, down: 90, left: 180 };
-
-function arcPath(cx: number, cy: number, r: number, center: number, span: number) {
-    const start = (center - span / 2) * Math.PI / 180;
-    const end = (center + span / 2) * Math.PI / 180;
-    const p = (a: number) => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`;
-    return `M${p(start)} A${r} ${r} 0 0 1 ${p(end)}`;
-}
-
-type SelfiePhase = 'preparing' | 'fit' | 'still' | 'turn' | 'final' | 'processing' | 'done';
-const STILL_FRAMES = 5;
-
-function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture: IdentityCapture, directions: TurnDirection[], passed: boolean) => void }) {
+/**
+ * Selfie como en el alta de Uber: la cara dentro del círculo, quieta un
+ * momento, y la foto se hace sola. Sin giros de cabeza: la cara la compara
+ * Smayta con la del documento.
+ */
+function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture: IdentityCapture) => void }) {
     const device = useCameraDevice('front');
     const { width, height } = useWindowDimensions();
     const { permission, foreground, request } = useCameraPermission();
@@ -492,16 +373,10 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
     const [phase, setPhase] = useState<SelfiePhase>('preparing');
     const [fit, setFit] = useState<ReturnType<typeof fitProblem>>('noFace');
     const [stillCount, setStillCount] = useState(0);
-    const [directions, setDirections] = useState<TurnDirection[]>(() => pickDirections());
-    const [turnIndex, setTurnIndex] = useState(0);
-    const [progress, setProgress] = useState(0);
     const [noFacePhoto, setNoFacePhoto] = useState(false);
-    const baseline = useRef<FacePose | null>(null);
     const stillPoses = useRef<FacePose[]>([]);
     const previous = useRef<FacePose | null>(null);
     const hits = useRef(0);
-    const turnStarted = useRef(Date.now());
-    const finalStarted = useRef(0);
     const ocr = reader();
     const tracks = Boolean(ocr?.readFacePose);
 
@@ -516,12 +391,6 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
         const timer = setTimeout(() => setPhase('fit'), 1200);
         return () => clearTimeout(timer);
     }, [phase, previewStarted]);
-    useEffect(() => {
-        // Sin detector de caras (iOS) no hay prueba de vida: se hace la foto de frente y la revisa una persona.
-        if (tracks || phase !== 'fit') return;
-        const timer = setTimeout(() => setPhase('final'), 2500);
-        return () => clearTimeout(timer);
-    }, [tracks, phase]);
 
     const takeSelfie = async () => {
         try {
@@ -534,7 +403,9 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
                 unlink(original);
                 setNoFacePhoto(true);
                 hits.current = 0;
-                setPhase('final');
+                stillPoses.current = [];
+                setStillCount(0);
+                setPhase('fit');
                 return;
             }
             const uri = await resizePhoto(`file://${original}`, 1800).catch(() => `file://${original}`);
@@ -542,15 +413,22 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
             const assessment = await assessIdentityPhoto(uri);
             setPhase('done');
             await new Promise(resolve => setTimeout(resolve, 900));
-            onDone({ photo: { uri, name: 'selfie.jpg', type: 'image/jpeg' }, assessment, ...(hasFace === undefined ? {} : { faceVerified: hasFace }) },
-                directions, tracks && hasFace === true);
+            onDone({ photo: { uri, name: 'selfie.jpg', type: 'image/jpeg' }, assessment, ...(hasFace === undefined ? {} : { faceVerified: hasFace }) });
         } catch {
             hits.current = 0;
-            setPhase('final');
+            setPhase('fit');
         }
     };
 
-    useScanLoop(Boolean(tracks && permission && device && previewStarted && foreground && ['fit', 'still', 'turn', 'final'].includes(phase)), async cancelled => {
+    useEffect(() => {
+        // Sin detector de caras (iOS): la foto se hace a los 2,5 s y la revisa una persona.
+        if (tracks || phase !== 'fit') return;
+        const timer = setTimeout(() => void takeSelfie(), 2500);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tracks, phase]);
+
+    useScanLoop(Boolean(tracks && permission && device && previewStarted && foreground && (phase === 'fit' || phase === 'still')), async cancelled => {
         const path = await snapshot(camera.current);
         if (!path) return;
         let pose: FacePose | null = null;
@@ -560,8 +438,8 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
             unlink(path);
         }
         if (cancelled()) return;
+        const problem = fitProblem(pose);
         if (phase === 'fit') {
-            const problem = fitProblem(pose);
             setFit(problem);
             hits.current = problem ? 0 : hits.current + 1;
             if (hits.current >= 2) {
@@ -569,84 +447,37 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
                 stillPoses.current = [];
                 previous.current = pose;
                 setStillCount(0);
+                setNoFacePhoto(false);
                 setPhase('still');
             }
-        } else if (phase === 'still') {
-            const problem = fitProblem(pose);
-            if (problem) {
-                setFit(problem);
-                setStillCount(0);
-                stillPoses.current = [];
-                setPhase('fit');
-                return;
-            }
-            if (steady(previous.current, pose)) {
-                stillPoses.current.push(pose!);
-                setStillCount(stillPoses.current.length);
-            } else {
-                stillPoses.current = [];
-                setStillCount(0);
-            }
-            previous.current = pose;
-            if (stillPoses.current.length >= STILL_FRAMES) {
-                baseline.current = averagePose(stillPoses.current);
-                hits.current = 0;
-                turnStarted.current = Date.now();
-                setProgress(0);
-                setTurnIndex(0);
-                setPhase('turn');
-            }
-        } else if (phase === 'turn' && baseline.current) {
-            const direction = directions[turnIndex];
-            const value = turnProgress(direction, pose, baseline.current);
-            setProgress(current => Math.max(current * 0.6, value));
-            hits.current = value >= 1 ? hits.current + 1 : 0;
-            if (hits.current >= 2) {
-                hits.current = 0;
-                setProgress(0);
-                turnStarted.current = Date.now();
-                if (turnIndex + 1 >= directions.length) setPhase('final');
-                else setTurnIndex(turnIndex + 1);
-            } else if (Date.now() - turnStarted.current > 15000) {
-                // Si un lado no se consigue en 15 s, se cambia una vez por el que no se había pedido.
-                const unused = TURN_DIRECTIONS.find(d => !directions.includes(d));
-                if (unused) {
-                    setDirections(directions.map((d, i) => (i === turnIndex ? unused : d)));
-                    turnStarted.current = Date.now();
-                }
-            }
-        } else if (phase === 'final' && baseline.current) {
-            if (!finalStarted.current) finalStarted.current = Date.now();
-            // Si a los 6 s no vuelve justo a la postura del principio, basta con una cara de frente en el círculo.
-            const late = Date.now() - finalStarted.current > FINAL_GRACE_MS;
-            const ready = backToCenter(pose, baseline.current) || (late && !fitProblem(pose));
-            hits.current = ready ? hits.current + 1 : 0;
-            if (hits.current >= 2) {
-                hits.current = 0;
-                await takeSelfie();
-            }
+            return;
         }
+        if (problem) {
+            setFit(problem);
+            setStillCount(0);
+            stillPoses.current = [];
+            setPhase('fit');
+            return;
+        }
+        if (steady(previous.current, pose)) {
+            stillPoses.current.push(pose!);
+            setStillCount(stillPoses.current.length);
+        } else {
+            stillPoses.current = [];
+            setStillCount(0);
+        }
+        previous.current = pose;
+        if (stillPoses.current.length >= STILL_FRAMES) await takeSelfie();
     }, 300);
 
-    useEffect(() => {
-        if (tracks || phase !== 'final' || !previewStarted) return;
-        void takeSelfie();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tracks, phase, previewStarted]);
-
-    const direction = directions[turnIndex];
     const pill = phase === 'preparing' ? 'IdentityFlow.selfie.preparing'
-        : phase === 'fit' ? fit === 'closer' ? 'IdentityFlow.selfie.closer' : fit === 'farther' ? 'IdentityFlow.selfie.farther'
-            : fit === 'center' ? 'IdentityFlow.selfie.center' : 'IdentityFlow.selfie.noFace'
-            : phase === 'still' ? 'IdentityFlow.selfie.still'
-                : phase === 'turn' ? 'IdentityFlow.selfie.turn'
-                    : phase === 'final' ? noFacePhoto ? 'IdentityFlow.selfie.noFacePhoto' : 'IdentityFlow.selfie.center' : null;
+        : phase === 'fit' ? noFacePhoto ? 'IdentityFlow.selfie.noFacePhoto' : fit === 'closer' ? 'IdentityFlow.selfie.closer'
+            : fit === 'farther' ? 'IdentityFlow.selfie.farther' : fit === 'center' ? 'IdentityFlow.selfie.center' : 'IdentityFlow.selfie.noFace'
+            : phase === 'still' ? 'IdentityFlow.selfie.still' : null;
     // La cámara sigue montada mientras se procesa (solo se tapa): quitarla con una foto o captura en curso cierra la app.
     const showCamera = permission && device;
-    const overlayFace = phase === 'preparing' || phase === 'turn';
-    const overlayOpacity = phase === 'preparing' ? 1 : 0.78 * (1 - Math.min(1, progress));
     const ring = 2 * Math.PI * (r + 5);
-    const ringProgress = phase === 'still' ? stillCount / STILL_FRAMES : phase === 'turn' || phase === 'final' ? 1 : 0;
+    const ringProgress = phase === 'still' ? stillCount / STILL_FRAMES : 0;
     const mask = `M0 0 H${width} V${height} H0 Z M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
 
     return <View style={[styles.fill, { backgroundColor: LIGHT }]} testID='identity-selfie'>
@@ -654,20 +485,14 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
             androidPreviewViewType='texture-view' onPreviewStarted={() => setPreviewStarted(true)} onPreviewStopped={() => setPreviewStarted(false)} />}
         {phase !== 'processing' && phase !== 'done' && <Svg pointerEvents='none' style={StyleSheet.absoluteFill} width={width} height={height}>
             <Path d={mask} fill={LIGHT} fillRule='evenodd' />
-            {overlayFace && <Circle cx={cx} cy={cy} r={r} fill={`rgba(70,66,64,${overlayOpacity})`} />}
+            {phase === 'preparing' && <Circle cx={cx} cy={cy} r={r} fill='rgba(70,66,64,1)' />}
             <Circle cx={cx} cy={cy} r={r + 5} stroke={phase === 'preparing' ? '#E4CFC2' : '#EBD5C8'} strokeWidth={5} fill='none'
                 strokeDasharray={phase === 'preparing' ? '46 8' : undefined} />
             {ringProgress > 0 && <Circle cx={cx} cy={cy} r={r + 5} stroke={SMAYTA_ORANGE} strokeWidth={5} fill='none'
                 strokeDasharray={`${ring * ringProgress} ${ring}`} transform={`rotate(-90 ${cx} ${cy})`} testID='identity-selfie-ring' />}
-            {phase === 'turn' && direction && <G testID={`identity-turn-${direction}`}>
-                <Path d={arcPath(cx, cy, r + 22, DIRECTION_ANGLE[direction], 64)} stroke='#EEC3A6' strokeWidth={22} fill='none' />
-                <Path d={arcPath(cx, cy, r + 22, DIRECTION_ANGLE[direction] - 32 + 32 * Math.min(1, progress), 64 * Math.min(1, progress))}
-                    stroke={SMAYTA_ORANGE} strokeWidth={22} fill='none' />
-            </G>}
         </Svg>}
-        {overlayFace && phase !== 'processing' && <View pointerEvents='none'
-            style={[styles.faceIcon, { left: cx - r * 0.55, top: cy - r * 0.6, opacity: phase === 'preparing' ? 1 : Math.max(0, 1 - progress * 1.4) }]}>
-            <FaceIcon size={r * 1.1} direction={phase === 'turn' ? direction : undefined} />
+        {phase === 'preparing' && <View pointerEvents='none' style={[styles.faceIcon, { left: cx - r * 0.55, top: cy - r * 0.6 }]}>
+            <FaceIcon size={r * 1.1} />
         </View>}
         {phase === 'processing' && <View style={[styles.processing, { backgroundColor: LIGHT }]}>
             <ActivityIndicator color={SMAYTA_ORANGE} />
@@ -685,16 +510,32 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
     </View>;
 }
 
+/** Icono de una cara de frente. */
+function FaceIcon({ size }: { size: number }) {
+    return <Svg width={size} height={size} viewBox='0 0 100 100'>
+        <Path d='M50 12c18 0 27 13 27 33s-10 43-27 43-27-23-27-43 9-33 27-33z' stroke='#FFFFFF' strokeWidth={4} fill='none' />
+        <Circle cx={39} cy={44} r={3.6} fill='#FFFFFF' />
+        <Circle cx={61} cy={44} r={3.6} fill='#FFFFFF' />
+        <Path d='M50 46v14' stroke='#FFFFFF' strokeWidth={4} strokeLinecap='round' />
+        <Path d='M40 71q10 3 20 0' stroke='#FFFFFF' strokeWidth={4} fill='none' strokeLinecap='round' />
+    </Svg>;
+}
+
 /* ───────────── Recorrido ───────────── */
 
-type Stage = { kind: 'document'; side: DocumentSide } | { kind: 'tilt' } | { kind: 'selfieIntro' } | { kind: 'selfie' } | { kind: 'finishing' };
+type Stage = { kind: 'document'; side: DocumentSide } | { kind: 'selfieIntro' } | { kind: 'selfie' } | { kind: 'finishing' };
 
 /** Zona de la firma en el anverso del TIE recortado (fracciones del ancho y del alto). */
 const TIE_SIGNATURE = { left: 0.27, top: 0.66, width: 0.38, height: 0.27 };
 
-export function IdentityGuidedCapture({ passport, documentType, onClose, onDone }: {
-    passport: boolean;
-    documentType: string;
+/**
+ * Identidad en tres pasos, como en el alta de Uber: anverso, reverso (si es
+ * una tarjeta; el pasaporte no lo tiene) y selfie. El país y el tipo de
+ * documento se detectan solos; `fallbackCountry` (el del conductor) solo se
+ * usa para un pasaporte de otro país.
+ */
+export function IdentityGuidedCapture({ fallbackCountry, onClose, onDone }: {
+    fallbackCountry?: string | null;
     onClose: () => void;
     onDone: (result: GuidedResult) => void;
 }) {
@@ -706,18 +547,17 @@ export function IdentityGuidedCapture({ passport, documentType, onClose, onDone 
         onClose();
     };
 
-    const finish = async (selfie: IdentityCapture, directions: TurnDirection[], passed: boolean) => {
+    const finish = async (selfie: IdentityCapture) => {
         setStage({ kind: 'finishing' });
         const current = result.current;
         const ocr = reader();
         const front = current.front!;
         const frontPath = front.photo.uri.replace(/^file:\/\//, '');
+        const detected = detectIdentity(current.frontText ?? '', current.backText ?? '', fallbackCountry);
+        const mrz = bestMrz([current.backText, current.frontText]);
         const portraitPath = ocr?.cropPortrait ? await ocr.cropPortrait(frontPath).catch(() => null) : null;
         // La firma solo en el TIE recortado: su sitio en la tarjeta es fijo.
-        const mrz = bestMrz([passport ? current.frontText : current.backText]);
-        // El tipo que se lee en la MRZ manda sobre el elegido (un TIE con «DNI» marcado sigue siendo un TIE).
-        const readType = documentTypeFromMrz(mrz) ?? documentType;
-        const signaturePath = ocr?.cropRegion && readType === 'nie' && front.cropped
+        const signaturePath = ocr?.cropRegion && detected?.document_type === 'nie' && front.cropped
             ? await ocr.cropRegion(frontPath, TIE_SIGNATURE.left, TIE_SIGNATURE.top, TIE_SIGNATURE.width, TIE_SIGNATURE.height).catch(() => null)
             : null;
         onDone({
@@ -727,35 +567,54 @@ export function IdentityGuidedCapture({ passport, documentType, onClose, onDone 
             frontText: current.frontText ?? '',
             backText: current.backText ?? '',
             mrz,
-            liveness: { passed, directions },
-            tilt: current.tilt ?? 'incomplete',
+            detected,
             ...(portraitPath ? { portrait: { uri: `file://${portraitPath}`, name: 'portrait.jpg', type: 'image/jpeg' } } : {}),
             ...(signaturePath ? { signature: { uri: `file://${signaturePath}`, name: 'signature.jpg', type: 'image/jpeg' } } : {}),
         });
     };
 
     return <Modal animationType='slide' onRequestClose={close} statusBarTranslucent>
-        {stage.kind === 'document' && <DocumentStep key={stage.side} side={stage.side} passport={passport} onClose={close}
+        {stage.kind === 'document' && <DocumentStep key={stage.side} kind='identity' side={stage.side} onClose={close}
             onCaptured={(capture, text) => {
                 if (stage.side === 'front') {
                     result.current.front = capture;
                     result.current.frontText = text;
-                    setStage({ kind: 'tilt' });
+                    // El pasaporte no tiene reverso: su MRZ va en la misma página.
+                    setStage(passportReadable(text) ? { kind: 'selfieIntro' } : { kind: 'document', side: 'back' });
                 } else {
                     result.current.back = capture;
                     result.current.backText = text;
                     setStage({ kind: 'selfieIntro' });
                 }
             }} />}
-        {stage.kind === 'tilt' && <TiltStep passport={passport} onClose={close} onDone={state => {
-            result.current.tilt = state;
-            setStage(passport ? { kind: 'selfieIntro' } : { kind: 'document', side: 'back' });
-        }} />}
         {stage.kind === 'selfieIntro' && <SelfieIntro onClose={close} onStart={() => setStage({ kind: 'selfie' })} />}
-        {stage.kind === 'selfie' && <SelfieStep onClose={close} onDone={(capture, directions, passed) => void finish(capture, directions, passed)} />}
+        {stage.kind === 'selfie' && <SelfieStep onClose={close} onDone={capture => void finish(capture)} />}
         {stage.kind === 'finishing' && <View style={[styles.fill, styles.processing, { backgroundColor: LIGHT }]}>
             <ActivityIndicator color={SMAYTA_ORANGE} />
         </View>}
+    </Modal>;
+}
+
+export type LicenseResult = { front: IdentityCapture; back: IdentityCapture; frontText: string; backText: string; detected: DetectedLicense };
+
+/** Carné de conducir de España o Argelia por las dos caras; la caducidad se lee del anverso (4b) o de la MRZ. */
+export function LicenseGuidedCapture({ onClose, onDone }: { onClose: () => void; onDone: (result: LicenseResult) => void }) {
+    const [side, setSide] = useState<DocumentSide>('front');
+    const front = useRef<{ capture: IdentityCapture; text: string } | null>(null);
+    const close = () => {
+        unlink(front.current?.capture.photo.uri);
+        onClose();
+    };
+    return <Modal animationType='slide' onRequestClose={close} statusBarTranslucent>
+        <DocumentStep key={side} kind='license' side={side} onClose={close} onCaptured={(capture, text) => {
+            if (side === 'front') {
+                front.current = { capture, text };
+                setSide('back');
+                return;
+            }
+            const first = front.current!;
+            onDone({ front: first.capture, back: capture, frontText: first.text, backText: text, detected: detectLicense(first.text, text) });
+        }} />
     </Modal>;
 }
 
@@ -768,8 +627,8 @@ const styles = StyleSheet.create({
     pillMuted: { backgroundColor: '#E9E6E3' },
     pillText: { color: '#1A1A1A', fontSize: 16, textAlign: 'center' },
     centerSpinner: { position: 'absolute', top: '45%', alignSelf: 'center' },
-    illustration: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: DARK },
-    bottomRing: { position: 'absolute', bottom: 64, alignSelf: 'center' },
+    shutter: { position: 'absolute', bottom: 56, alignSelf: 'center', width: 74, height: 74, borderRadius: 37, borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+    shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFFFFF' },
     intro: { backgroundColor: LIGHT, paddingHorizontal: 28, paddingTop: 120 },
     introTitle: { fontSize: 28, fontWeight: '700', color: '#1A1A1A', textAlign: 'center', marginBottom: 40 },
     introSubtitle: { fontSize: 19, fontWeight: '700', color: '#1A1A1A', textAlign: 'center', marginBottom: 18 },
