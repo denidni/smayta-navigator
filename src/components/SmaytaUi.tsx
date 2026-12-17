@@ -1,8 +1,12 @@
 import React from 'react';
+import { PermissionsAndroid, Platform } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { Button, Input, Spinner, Text, XStack, YStack, useTheme } from 'tamagui';
 import { showActionSheet, resizePhoto } from '../utils';
 import { translate } from '../utils/localize';
+import { toast } from '../utils/toast';
+
+const toastPhotoError = () => toast.error(translate('LicensePhoto.cameraError'));
 import { SmaytaApiError, type PhotoFile } from '../utils/smayta-api';
 
 /** Mensaje para el conductor a partir de un error de la API de Smayta. */
@@ -38,9 +42,13 @@ export function smaytaErrorMessage(err: unknown): string {
  * Hacer una foto o elegirla de la galería, reducida para subirla (las fotos
  * de documentos pueden pesar hasta 5 MB). `front` abre la cámara delantera (selfie).
  */
-export function pickPhoto({ name, front = false, cameraOnly = false }: { name: string; front?: boolean; cameraOnly?: boolean }): Promise<PhotoFile | null> {
+export function pickPhoto({ name, front = false, cameraOnly = false, source }: { name: string; front?: boolean; cameraOnly?: boolean; source?: 'camera' | 'gallery' }): Promise<PhotoFile | null> {
     return new Promise((resolve) => {
         const handle = async (response: any) => {
+            if (response?.errorCode) {
+                toastPhotoError();
+                return resolve(null);
+            }
             const asset = response?.assets?.[0];
             if (!asset?.uri) return resolve(null);
             let uri = asset.uri;
@@ -51,15 +59,28 @@ export function pickPhoto({ name, front = false, cameraOnly = false }: { name: s
             }
             resolve({ uri, name: `${name}.jpg`, type: 'image/jpeg' });
         };
-        const camera = () => launchCamera({ mediaType: 'photo', cameraType: front ? 'front' : 'back', saveToPhotos: false, quality: 0.8 }, handle);
-        if (cameraOnly) return camera();
+        const camera = async () => {
+            try {
+                if (Platform.OS === 'android' && await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA) !== PermissionsAndroid.RESULTS.GRANTED) {
+                    toastPhotoError();
+                    return resolve(null);
+                }
+                await launchCamera({ mediaType: 'photo', cameraType: front ? 'front' : 'back', saveToPhotos: false, quality: 0.8 }, handle);
+            } catch {
+                toastPhotoError();
+                resolve(null);
+            }
+        };
+        const gallery = () => launchImageLibrary({ mediaType: 'photo', selectionLimit: 1, quality: 0.8 }, handle).catch(() => { toastPhotoError(); resolve(null); });
+        if (cameraOnly || source === 'camera') { void camera(); return; }
+        if (source === 'gallery') { void gallery(); return; }
         const options = [translate('Smayta.photo.camera'), translate('Smayta.photo.gallery'), translate('common.cancel')];
         showActionSheet({
             options,
             cancelButtonIndex: 2,
             onSelect: (index) => {
                 if (index === 0) return camera();
-                if (index === 1) return launchImageLibrary({ mediaType: 'photo', selectionLimit: 1, quality: 0.8 }, handle);
+                if (index === 1) return gallery();
                 resolve(null);
             },
         });

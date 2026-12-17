@@ -834,6 +834,13 @@
         "error": "The operation could not be completed.",
         "holder": "Account holder: {{name}}"
     },
+    "LicensePhoto": {
+        "front": "Front of driving licence",
+        "back": "Back of driving licence",
+        "continue": "Continue with both sides",
+        "cameraError": "Could not open the camera or gallery. Check camera permission and try again.",
+        "pdfError": "Could not prepare the licence. Select both sides again."
+    },
     "GoAccess": {
         "phoneTitle": "Sign in with your phone",
         "codeInstructions": "If your number is enabled, you will receive a code at {{phone}}.",

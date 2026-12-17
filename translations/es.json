@@ -834,6 +834,13 @@
         "error": "No se pudo completar la operación.",
         "holder": "Titular: {{name}}"
     },
+    "LicensePhoto": {
+        "front": "Anverso del carné",
+        "back": "Reverso del carné",
+        "continue": "Continuar con las dos caras",
+        "cameraError": "No se pudo abrir la cámara o la galería. Comprueba el permiso de cámara e inténtalo de nuevo.",
+        "pdfError": "No se pudo preparar el carné. Selecciona de nuevo las dos caras."
+    },
     "GoAccess": {
         "phoneTitle": "Entra con tu teléfono",
         "codeInstructions": "Si el número está habilitado, recibirás un código en {{phone}}.",

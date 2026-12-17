@@ -8,8 +8,10 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { config } from '../utils';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, type DocumentKind, type MiTransportista, type VehicleKind } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, type DocumentKind, type MiTransportista, type PhotoFile, type VehicleKind } from '../utils/smayta-api';
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
+
+import { saveDrivingLicensePdf, removeDrivingLicensePdf } from '../utils/driving-license-pdf';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
 const EXPIRES: Record<DocumentKind, boolean> = { alta_fiscal: false, driving_license: true, vehicle_insurance: true, goods_insurance: true };
@@ -157,13 +159,16 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
     const navigation = useNavigation();
     const [uploading, setUploading] = useState<DocumentKind | null>(null);
     const [askDateFor, setAskDateFor] = useState<DocumentKind | null>(null);
-    const [pendingPhoto, setPendingPhoto] = useState<any>(null);
+    const [pendingPhoto, setPendingPhoto] = useState<PhotoFile | null>(null);
+    const [licenseSides, setLicenseSides] = useState<{ front?: PhotoFile; back?: PhotoFile }>({});
+    const [choosingSide, setChoosingSide] = useState(false);
 
     const upload = async (kind: DocumentKind, photo: any, expiresAt: string | null) => {
         setUploading(kind);
         try {
             onChange(await smayta.uploadDocument(kind, photo, expiresAt));
             toast.success(translate('Smayta.driver.uploaded'));
+            return true;
         } catch (err) {
             toast.error(smaytaErrorMessage(err));
         } finally {
@@ -181,6 +186,30 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
             return;
         }
         upload(kind, photo, null);
+    };
+
+    const chooseLicenseSide = async (side: 'front' | 'back', source: 'camera' | 'gallery') => {
+        if (choosingSide || uploading) return;
+        setChoosingSide(true);
+        try {
+            const photo = await pickPhoto({ name: 'carne-' + side, source });
+            if (photo) setLicenseSides(current => ({ ...current, [side]: photo }));
+        } finally { setChoosingSide(false); }
+    };
+
+    const uploadLicense = async (expiresAt: string) => {
+        if (!licenseSides.front || !licenseSides.back) return;
+        setUploading('driving_license');
+        let file: PhotoFile | undefined;
+        try {
+            file = await saveDrivingLicensePdf(licenseSides.front, licenseSides.back);
+            if (await upload('driving_license', file, expiresAt)) setLicenseSides({});
+        } catch {
+            toast.error(translate('LicensePhoto.pdfError'));
+        } finally {
+            if (file) await removeDrivingLicensePdf(file);
+            setUploading(null);
+        }
     };
 
     const statusText =
@@ -234,7 +263,16 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                                       (doc.expires_at ? ` · ${translate('Smayta.documents.expires', { date: day(doc.expires_at) })}` : '')}
                             </Text>
                             {!!doc?.review_note && <Text color='$textPrimary'>{doc.review_note}</Text>}
-                            {(!doc || missing || doc.status === 'rejected') && (
+                            {kind === 'driving_license' && (!doc || missing || doc.status === 'rejected') && <>
+                                {(['front', 'back'] as const).map(side => <YStack key={side} gap='$2'>
+                                    <Text fontWeight='bold'>{translate('LicensePhoto.' + side)}</Text>
+                                    {licenseSides[side] && <Image source={{ uri: licenseSides[side].uri }} resizeMode='contain' style={{ width: '100%', height: 140 }} accessibilityLabel={translate('LicensePhoto.' + side)} />}
+                                    <BigButton tone='info' title={translate('Smayta.photo.camera')} disabled={choosingSide || Boolean(uploading)} onPress={() => void chooseLicenseSide(side, 'camera')} />
+                                    <BigButton tone='info' title={translate('Smayta.photo.gallery')} disabled={choosingSide || Boolean(uploading)} onPress={() => void chooseLicenseSide(side, 'gallery')} />
+                                </YStack>)}
+                                <BigButton title={translate('LicensePhoto.continue')} loading={uploading === kind} disabled={choosingSide || !licenseSides.front || !licenseSides.back} onPress={() => setAskDateFor(kind)} />
+                            </>}
+                            {kind !== 'driving_license' && (!doc || missing || doc.status === 'rejected') && (
                                 <BigButton
                                     tone='info'
                                     title={translate(doc ? 'Smayta.documents.uploadAgain' : 'Smayta.documents.upload')}
@@ -264,7 +302,8 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                             const kind = askDateFor;
                             setAskDateFor(null);
                             if (event.type === 'dismissed' || !date || !kind) return;
-                            upload(kind, pendingPhoto, ymd(date));
+                            if (kind === 'driving_license') void uploadLicense(ymd(date));
+                            else if (pendingPhoto) void upload(kind, pendingPhoto, ymd(date));
                             setPendingPhoto(null);
                         }}
                     />

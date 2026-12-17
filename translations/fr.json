@@ -834,6 +834,13 @@
         "error": "L’opération a échoué.",
         "holder": "Titulaire : {{name}}"
     },
+    "LicensePhoto": {
+        "front": "Recto du permis",
+        "back": "Verso du permis",
+        "continue": "Continuer avec les deux faces",
+        "cameraError": "Impossible d’ouvrir l’appareil photo ou la galerie. Vérifiez l’autorisation et réessayez.",
+        "pdfError": "Impossible de préparer le permis. Sélectionnez de nouveau les deux faces."
+    },
     "GoAccess": {
         "phoneTitle": "Connectez-vous avec votre téléphone",
         "codeInstructions": "Si ce numéro est autorisé, vous recevrez un code au {{phone}}.",
