@@ -45,6 +45,7 @@ type Reader = {
     photoHasFace?(path: string): Promise<boolean>;
     cropDocument?(path: string, passport: boolean): Promise<{ path: string; text: string } | null>;
     documentTilt?(path: string, passport: boolean): Promise<number | null>;
+    documentTiltRegion?(path: string, passport: boolean, left: number, top: number, width: number, height: number): Promise<number | null>;
     cropPortrait?(path: string): Promise<string | null>;
     cropRegion?(path: string, left: number, top: number, width: number, height: number): Promise<string | null>;
 };
@@ -269,6 +270,9 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
 
 /* ───────────── Inclinación ───────────── */
 
+/** Tiempo para volver a la postura del principio antes de aceptar cualquier cara de frente para la foto final. */
+const FINAL_GRACE_MS = 6000;
+
 const TILT_FULL = 0.08;
 const BOXES = 10;
 
@@ -352,7 +356,11 @@ function TiltStep({ passport, onClose, onDone }: { passport: boolean; onClose: (
         const path = await snapshot(camera.current);
         if (!path) return;
         try {
-            const tilt = await ocr!.documentTilt!(path, passport);
+            // Como en la lectura del documento, solo la zona del marco (que va arriba).
+            const region = frameRegion(frame, width, height);
+            const tilt = ocr!.documentTiltRegion
+                ? await ocr!.documentTiltRegion(path, passport, region.left, region.top, region.width, region.height)
+                : await ocr!.documentTilt!(path, passport);
             if (cancelled() || tilt === null || tilt === undefined) return;
             const filled = Math.min(BOXES, Math.round(Math.abs(tilt) / TILT_FULL * BOXES));
             if (tilt > 0) setRight(current => Math.max(current, filled));
@@ -464,6 +472,7 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
     const previous = useRef<FacePose | null>(null);
     const hits = useRef(0);
     const turnStarted = useRef(Date.now());
+    const finalStarted = useRef(0);
     const ocr = reader();
     const tracks = Boolean(ocr?.readFacePose);
 
@@ -576,7 +585,11 @@ function SelfieStep({ onClose, onDone }: { onClose: () => void; onDone: (capture
                 }
             }
         } else if (phase === 'final' && baseline.current) {
-            hits.current = backToCenter(pose, baseline.current) ? hits.current + 1 : 0;
+            if (!finalStarted.current) finalStarted.current = Date.now();
+            // Si a los 6 s no vuelve justo a la postura del principio, basta con una cara de frente en el círculo.
+            const late = Date.now() - finalStarted.current > FINAL_GRACE_MS;
+            const ready = backToCenter(pose, baseline.current) || (late && !fitProblem(pose));
+            hits.current = ready ? hits.current + 1 : 0;
             if (hits.current >= 2) {
                 hits.current = 0;
                 await takeSelfie();

@@ -230,3 +230,49 @@ test('con readSnapshotRegion, el documento se lee en la zona del marco', async (
         jest.useRealTimers();
     }
 });
+
+test('la foto final se hace aunque la cabeza no vuelva justo a la postura del principio (móvil bajo)', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    assessIdentityPhoto.mockResolvedValue('clear');
+    let pose = null;
+    NativeModules.SmaytaIdentityOcr = {
+        readSnapshot: async () => 'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10',
+        readFacePose: jest.fn(async () => pose),
+        photoHasFace: jest.fn(async () => true),
+    };
+    const onDone = jest.fn();
+    const act = ReactTestRenderer.act;
+    const wait = async ms => { for (let t = 0; t < ms; t += 250) await act(async () => { await jest.advanceTimersByTimeAsync(Math.min(250, ms - t)); }); };
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture passport documentType='passport' onClose={jest.fn()} onDone={onDone} />); });
+        await wait(6000);
+        await act(async () => { renderer.root.findByProps({ testID: 'identity-selfie-start' }).props.onPress(); });
+        await wait(1300);
+        // De frente con el móvil algo bajo: unos 22° de inclinación, que antes no se aceptaban.
+        pose = { yaw: 0, pitch: 22, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
+        await wait(4500);
+        expect(pill(renderer)).toBe('IdentityFlow.selfie.turn');
+        const moves = { up: { pitch: 33, noseY: 0.4, yaw: 0, noseX: 0 }, down: { pitch: 11, noseY: 0.6, yaw: 0, noseX: 0 },
+            right: { yaw: 16, noseX: 0.2, pitch: 22, noseY: 0.5 }, left: { yaw: -16, noseX: -0.2, pitch: 22, noseY: 0.5 } };
+        for (let i = 0; i < 3; i++) {
+            const direction = ['up', 'down', 'right', 'left'].find(d => has(renderer, `identity-turn-${d}`));
+            pose = { ...moves[direction], centered: false, size: 0.45 };
+            await wait(1000);
+        }
+        // Vuelve de frente, pero 18° más inclinada que al empezar: no cuenta como la misma postura...
+        pose = { yaw: 2, pitch: 4, centered: true, size: 0.45, noseX: 0, noseY: 0.5 };
+        await wait(2000);
+        expect(NativeModules.SmaytaIdentityOcr.photoHasFace).not.toHaveBeenCalled();
+        // ...y a los 6 s se acepta igualmente una cara de frente dentro del círculo.
+        await wait(6000);
+        expect(NativeModules.SmaytaIdentityOcr.photoHasFace).toHaveBeenCalled();
+        expect(onDone).toHaveBeenCalledTimes(1);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        delete NativeModules.SmaytaIdentityOcr;
+        os.restore();
+        jest.useRealTimers();
+    }
+});

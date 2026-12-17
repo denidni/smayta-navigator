@@ -108,6 +108,32 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
     }
 
     /** Inclinación del documento en una imagen de la vista previa (ver IdentityDocumentCrop.tilt). */
+    /** Como documentTilt, pero solo en la zona del marco (fracciones del ancho y del alto). */
+    @ReactMethod
+    fun documentTiltRegion(path: String, passport: Boolean, left: Double, top: Double, width: Double, height: Double, promise: Promise) {
+        var region: File? = null
+        try {
+            val full = BitmapFactory.decodeFile(cacheFile(path).path) ?: throw IllegalArgumentException()
+            try {
+                val x = (full.width * left).toInt().coerceIn(0, full.width - 1)
+                val y = (full.height * top).toInt().coerceIn(0, full.height - 1)
+                val w = (full.width * width).toInt().coerceIn(1, full.width - x)
+                val h = (full.height * height).toInt().coerceIn(1, full.height - y)
+                region = writeCrop(full, x, y, w, h, "smayta-tilt-")?.let { File(it) }
+            } finally {
+                full.recycle()
+            }
+            val tilt = region?.let { IdentityDocumentCrop.tilt(it, passport) }
+            if (tilt == null) promise.resolve(null) else promise.resolve(tilt)
+        } catch (_: Exception) {
+            promise.resolve(null)
+        } catch (_: LinkageError) {
+            promise.resolve(null)
+        } finally {
+            region?.delete()
+        }
+    }
+
     @ReactMethod
     fun documentTilt(path: String, passport: Boolean, promise: Promise) {
         try {

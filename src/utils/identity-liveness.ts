@@ -21,13 +21,17 @@ export const TURN_DIRECTIONS: TurnDirection[] = ['up', 'right', 'down', 'left'];
 export const FACE_MIN_SIZE = 0.28;
 export const FACE_MAX_SIZE = 0.66;
 
+/** Inclinación (arriba o abajo) que aún cuenta como «de frente» al empezar. */
+export const PITCH_LIMIT = 28;
+
 export type FitProblem = 'noFace' | 'closer' | 'farther' | 'center' | null;
 
 export function fitProblem(pose: FacePose | null): FitProblem {
     if (!pose) return 'noFace';
     if (pose.size !== undefined && pose.size < FACE_MIN_SIZE) return 'closer';
     if (pose.size !== undefined && pose.size > FACE_MAX_SIZE) return 'farther';
-    if (!pose.centered || Math.abs(pose.yaw) > 13 || Math.abs(pose.pitch) > 15) return 'center';
+    // La inclinación arriba o abajo depende de la altura del móvil: con el móvil algo bajo, mirar de frente da 20° o más.
+    if (!pose.centered || Math.abs(pose.yaw) > 13 || Math.abs(pose.pitch) > PITCH_LIMIT) return 'center';
     return null;
 }
 
@@ -61,7 +65,7 @@ export function turnProgress(direction: TurnDirection, pose: FacePose | null, ba
 
 /** Mira de frente otra vez, como al empezar (para la foto final). */
 export function backToCenter(pose: FacePose | null, baseline: FacePose): boolean {
-    return Boolean(pose && pose.centered && Math.abs(pose.yaw - baseline.yaw) <= 10 && Math.abs(pose.pitch - baseline.pitch) <= 10);
+    return Boolean(pose && pose.centered && Math.abs(pose.yaw - baseline.yaw) <= 12 && Math.abs(pose.pitch - baseline.pitch) <= 15);
 }
 
 /** La media de varias medidas quietas: el punto de partida de los giros. */
