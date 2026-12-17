@@ -189,3 +189,44 @@ test('una selfie sin cara no se acepta: vuelve a pedir mirar al círculo', async
         jest.useRealTimers();
     }
 });
+
+test('lee solo la zona del marco, que va arriba y no en el centro de la pantalla', () => {
+    const { frameRegion } = require('../src/components/IdentityGuidedCapture');
+    // Pantalla de 400 × 1000 y marco de 360 × 226 a 160 del borde de arriba (como en un móvil alto).
+    const region = frameRegion({ x: 20, y: 160, width: 360, height: 226 }, 400, 1000);
+    expect(region.left).toBeCloseTo(0.014, 3);
+    expect(region.top).toBeCloseTo(0.142, 3);
+    expect(region.top + region.height).toBeCloseTo(0.404, 3);
+    expect(region.left + region.width).toBeCloseTo(0.986, 3);
+    // La zona del centro (de 0,35 a 0,65), la que se leía antes, apenas toca el marco.
+    expect(region.top + region.height).toBeLessThan(0.5);
+});
+
+test('con readSnapshotRegion, el documento se lee en la zona del marco', async () => {
+    jest.useFakeTimers();
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const readSnapshotRegion = jest.fn(async () => FRONT);
+    NativeModules.SmaytaIdentityOcr = {
+        readSnapshot: jest.fn(async () => ''),
+        readSnapshotRegion,
+        cropDocument: jest.fn(async () => null),
+        documentTilt: jest.fn(async () => null),
+    };
+    const act = ReactTestRenderer.act;
+    let renderer;
+    try {
+        await act(async () => { renderer = ReactTestRenderer.create(<IdentityGuidedCapture passport={false} onClose={() => undefined} onDone={() => undefined} />); });
+        await act(async () => { await jest.advanceTimersByTimeAsync(1500); });
+        expect(readSnapshotRegion).toHaveBeenCalled();
+        const [, left, top, width, height] = readSnapshotRegion.mock.calls[0];
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(top).toBeGreaterThan(0);
+        expect(top + height).toBeLessThanOrEqual(1);
+        expect(left + width).toBeLessThanOrEqual(1);
+        expect(NativeModules.SmaytaIdentityOcr.readSnapshot).not.toHaveBeenCalled();
+    } finally {
+        await act(async () => { renderer?.unmount(); });
+        os.restore();
+        jest.useRealTimers();
+    }
+});

@@ -190,6 +190,33 @@ private class IdentityOcrModule(private val context: ReactApplicationContext) :
         }
     }
 
+    /**
+     * Lee el texto de una zona de la vista previa, en fracciones del ancho y del alto:
+     * la del marco que ve la persona, que en la captura guiada no está en el centro.
+     */
+    @ReactMethod
+    fun readSnapshotRegion(path: String, left: Double, top: Double, width: Double, height: Double, promise: Promise) {
+        try {
+            val full = BitmapFactory.decodeFile(cacheFile(path).path) ?: throw IllegalArgumentException()
+            val x = (full.width * left).toInt().coerceIn(0, full.width - 1)
+            val y = (full.height * top).toInt().coerceIn(0, full.height - 1)
+            val w = (full.width * width).toInt().coerceIn(1, full.width - x)
+            val h = (full.height * height).toInt().coerceIn(1, full.height - y)
+            val crop = Bitmap.createBitmap(full, x, y, w, h)
+            reader.process(InputImage.fromBitmap(crop, 0))
+                .addOnSuccessListener { result ->
+                    promise.resolve(result.textBlocks.flatMap { it.lines }.joinToString("\n") { it.text })
+                }
+                .addOnFailureListener { promise.reject("IDENTITY_OCR", "Could not read the camera preview") }
+                .addOnCompleteListener {
+                    if (crop !== full) crop.recycle()
+                    full.recycle()
+                }
+        } catch (_: Exception) {
+            promise.reject("IDENTITY_OCR", "Could not read the camera preview")
+        }
+    }
+
     @ReactMethod
     fun readSnapshot(path: String, promise: Promise) {
         try {

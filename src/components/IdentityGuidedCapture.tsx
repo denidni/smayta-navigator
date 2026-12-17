@@ -40,6 +40,7 @@ export type GuidedResult = {
 
 type Reader = {
     readSnapshot(path: string): Promise<string>;
+    readSnapshotRegion?(path: string, left: number, top: number, width: number, height: number): Promise<string>;
     readFacePose?(path: string): Promise<FacePose | null>;
     photoHasFace?(path: string): Promise<boolean>;
     cropDocument?(path: string, passport: boolean): Promise<{ path: string; text: string } | null>;
@@ -150,6 +151,17 @@ function documentFrame(width: number, height: number, passport: boolean) {
     return { x, y, width: frameWidth, height: frameHeight };
 }
 
+/** Zona del marco en fracciones de la pantalla, con margen, para leer solo lo que hay dentro. */
+export function frameRegion(frame: { x: number; y: number; width: number; height: number }, width: number, height: number) {
+    const marginX = frame.width * 0.04;
+    const marginY = frame.height * 0.08;
+    const left = Math.max(0, (frame.x - marginX) / width);
+    const top = Math.max(0, (frame.y - marginY) / height);
+    const right = Math.min(1, (frame.x + frame.width + marginX) / width);
+    const bottom = Math.min(1, (frame.y + frame.height + marginY) / height);
+    return { left, top, width: right - left, height: bottom - top };
+}
+
 function roundedRect(x: number, y: number, w: number, h: number, r: number) {
     return `M${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} V${y + h - r} Q${x + w} ${y + h} ${x + w - r} ${y + h} H${x + r} Q${x} ${y + h} ${x} ${y + h - r} V${y + r} Q${x} ${y} ${x + r} ${y} Z`;
 }
@@ -213,7 +225,11 @@ function DocumentStep({ side, passport, onClose, onCaptured }: {
         const path = await snapshot(camera.current);
         if (!path) return;
         try {
-            const text = await ocr!.readSnapshot(path);
+            // El marco está arriba, no en el centro de la pantalla: se lee solo su zona.
+            const region = frameRegion(frame, width, height);
+            const text = ocr!.readSnapshotRegion
+                ? await ocr!.readSnapshotRegion(path, region.left, region.top, region.width, region.height)
+                : await ocr!.readSnapshot(path);
             if (cancelled()) return;
             const readable = side === 'front' && !passport
                 ? isDocumentPreviewReadable(text, 'front', false)
