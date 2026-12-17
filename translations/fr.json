@@ -851,9 +851,17 @@
         "tooLarge": "Le PDF dépasse la taille maximale."
     },
     "IdentityCapture": {
+        "pose": {
+            "right": "Tournez la tête vers votre droite.",
+            "left": "Tournez la tête vers votre gauche.",
+            "center": "Regardez droit devant et centrez votre visage dans le cercle.",
+            "next": "Continuer"
+        },
         "reviewTitle": "Vérification précédente",
         "reviewHint": "Consultez les indications de votre dossier et envoyez à nouveau les photos.",
         "documentGuide": "Cadrez tout le document, avec les quatre coins visibles et sans reflets.",
+        "clear": "La photo est de bonne qualité.",
+        "unchecked": "Contrôle de qualité indisponible. Examinez la photo avant de continuer.",
         "selfieGuide": "Centrez votre visage avec une lumière uniforme.",
         "dark": "La photo semble trop sombre. Cherchez plus de lumière et reprenez-la.",
         "light": "La photo semble trop claire. Évitez les reflets et reprenez-la.",

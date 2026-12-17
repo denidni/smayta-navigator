@@ -4,6 +4,7 @@ import { decode } from 'jpeg-js';
 import RNFS from 'react-native-fs';
 
 export type PhotoWarning = 'dark' | 'light' | 'detail';
+export type PhotoAssessment = PhotoWarning | 'clear' | 'unchecked';
 
 export function warningFromPixels(data: Uint8Array, width: number, height: number): PhotoWarning | null {
     if (width < 2 || height < 2 || data.length !== width * height * 4) return null;
@@ -27,20 +28,21 @@ export function warningFromPixels(data: Uint8Array, width: number, height: numbe
     return null;
 }
 
-export async function identityPhotoWarning(uri: string): Promise<PhotoWarning | null> {
+export async function assessIdentityPhoto(uri: string): Promise<PhotoAssessment> {
     let thumbnail: string | undefined;
     try {
         const image = await ImageResizer.createResizedImage(uri, 320, 320, 'JPEG', 85, 0, undefined, false, { mode: 'contain' });
         thumbnail = image.path || undefined;
-        if (!thumbnail) return null;
+        if (!thumbnail) return 'unchecked';
         const meta = await RNFS.stat(thumbnail);
-        if (Number(meta.size) > 256 * 1024) return null;
+        if (Number(meta.size) > 256 * 1024) return 'unchecked';
         const encoded = await RNFS.readFile(thumbnail, 'base64');
         const decoded = decode(toByteArray(encoded), { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 16 });
-        return warningFromPixels(decoded.data, decoded.width, decoded.height);
+        if (decoded.width < 2 || decoded.height < 2) return 'unchecked';
+        return warningFromPixels(decoded.data, decoded.width, decoded.height) ?? 'clear';
     } catch {
         // La advertencia es una ayuda local. El flujo normal conserva su validación.
-        return null;
+        return 'unchecked';
     } finally {
         if (thumbnail) await RNFS.unlink(thumbnail).catch(() => undefined);
     }

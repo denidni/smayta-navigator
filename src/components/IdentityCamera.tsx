@@ -1,0 +1,124 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Image, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import RNFS from 'react-native-fs';
+import { Camera, useCameraDevice } from 'react-native-vision-camera';
+import { Text, XStack, YStack } from 'tamagui';
+import { resizePhoto } from '../utils';
+import { assessIdentityPhoto, type PhotoAssessment } from '../utils/identity-photo-quality';
+import { translate } from '../utils/localize';
+import type { PhotoFile } from '../utils/smayta-api';
+import { BigButton } from './SmaytaUi';
+
+export type IdentityCapture = { photo: PhotoFile; assessment: PhotoAssessment };
+export type IdentitySide = 'front' | 'back' | 'selfie';
+
+export const captureBorder = (assessment?: PhotoAssessment) => assessment === 'clear' ? '#16A34A' : '#DC2626';
+
+export function IdentityCamera({ side, passport, onClose, onUse }: {
+    side: IdentitySide;
+    passport: boolean;
+    onClose: () => void;
+    onUse: (capture: IdentityCapture) => void;
+}) {
+    const selfie = side === 'selfie';
+    const device = useCameraDevice(selfie ? 'front' : 'back');
+    const { width, height } = useWindowDimensions();
+    const ref = useRef<Camera>(null);
+    const taking = useRef(false);
+    const active = useRef(false);
+    const draftUri = useRef<string | undefined>(undefined);
+    const [permission, setPermission] = useState<boolean>();
+    const [initialized, setInitialized] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [capture, setCapture] = useState<IdentityCapture>();
+    const [pose, setPose] = useState<'right' | 'left' | 'center'>('right');
+    const guide = selfie ? `IdentityCapture.pose.${pose}` : 'IdentityCapture.documentGuide';
+
+    useEffect(() => {
+        active.current = true;
+        const request = async () => {
+            const current = Camera.getCameraPermissionStatus();
+            return current === 'not-determined' ? Camera.requestCameraPermission() : current;
+        };
+        void request().then(status => {
+            if (active.current) setPermission(status === 'granted');
+        }).catch(() => {
+            if (active.current) setPermission(false);
+        });
+        return () => {
+            active.current = false;
+            if (draftUri.current) void RNFS.unlink(draftUri.current.replace(/^file:\/\//, '')).catch(() => undefined);
+        };
+    }, []);
+
+    const take = async () => {
+        if (!ref.current || !initialized || taking.current) return;
+        taking.current = true;
+        setBusy(true);
+        let original: string | undefined;
+        try {
+            const shot = await ref.current.takePhoto({ flash: 'off' });
+            original = shot.path;
+            const source = `file://${shot.path}`;
+            const uri = await resizePhoto(source, 1800);
+            if (uri !== source && uri !== original) await RNFS.unlink(original).catch(() => undefined);
+            const assessment = await assessIdentityPhoto(uri);
+            if (active.current) {
+                draftUri.current = uri;
+                setCapture({ photo: { uri, name: `${side}.jpg`, type: 'image/jpeg' }, assessment });
+            } else {
+                await RNFS.unlink(uri.replace(/^file:\/\//, '')).catch(() => undefined);
+            }
+        } catch {
+            if (original) await RNFS.unlink(original).catch(() => undefined);
+            if (active.current) setFailed(true);
+        } finally {
+            taking.current = false;
+            if (active.current) setBusy(false);
+        }
+    };
+
+    const frameWidth = Math.min(width * (selfie ? 0.62 : 0.88), height * 0.45, 490);
+    const usable = permission === true && device && !failed;
+    return <Modal animationType='slide' onRequestClose={() => { if (!taking.current) onClose(); }}>
+        <YStack flex={1} bg='$background'>
+            <View style={styles.viewport}>
+                {capture ? <Image source={{ uri: capture.photo.uri }} resizeMode='contain' style={StyleSheet.absoluteFill} /> :
+                    usable && <Camera ref={ref} device={device} style={StyleSheet.absoluteFill} isActive photo
+                        androidPreviewViewType='texture-view' onInitialized={() => setInitialized(true)} onError={() => setFailed(true)} />}
+                <View pointerEvents='none' style={[styles.frame, { width: frameWidth,
+                    aspectRatio: selfie ? 1 : passport ? 1.42 : 1.59, borderRadius: selfie ? frameWidth / 2 : 12,
+                    borderColor: captureBorder(capture?.assessment) }]} />
+            </View>
+            <YStack padding='$4' gap='$3'>
+                <Text accessibilityLiveRegion='polite'>{translate(capture ? `IdentityCapture.${capture.assessment}` :
+                    failed || permission === false || (permission && !device) ? 'LicensePhoto.cameraError' :
+                    guide)}</Text>
+                <XStack gap='$2' flexWrap='wrap'>
+                    <BigButton tone='info' title={translate('common.cancel')} disabled={busy} onPress={onClose} />
+                    {capture ? <>
+                        <BigButton tone='info' title={translate('Smayta.identity.retake')} onPress={() => {
+                            void RNFS.unlink(capture.photo.uri.replace(/^file:\/\//, '')).catch(() => undefined);
+                            draftUri.current = undefined;
+                            setInitialized(false);
+                            setPose('right');
+                            setCapture(undefined);
+                        }} />
+                        <BigButton title={translate('CameraCapture.done')} onPress={() => {
+                            draftUri.current = undefined;
+                            onUse(capture);
+                        }} />
+                    </> : selfie && pose !== 'center' ?
+                        <BigButton title={translate('IdentityCapture.pose.next')} disabled={!usable || !initialized} onPress={() => setPose(pose === 'right' ? 'left' : 'center')} /> :
+                        <BigButton title={translate('Smayta.photo.camera')} disabled={!usable || !initialized || busy} loading={busy} onPress={() => void take()} />}
+                </XStack>
+            </YStack>
+        </YStack>
+    </Modal>;
+}
+
+const styles = StyleSheet.create({
+    viewport: { flex: 1, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center' },
+    frame: { borderWidth: 4 },
+});

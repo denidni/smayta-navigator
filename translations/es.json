@@ -851,9 +851,17 @@
         "tooLarge": "El PDF supera el tamaño permitido."
     },
     "IdentityCapture": {
+        "pose": {
+            "right": "Gira la cabeza hacia tu derecha.",
+            "left": "Gira la cabeza hacia tu izquierda.",
+            "center": "Mira de frente y centra el rostro en el círculo.",
+            "next": "Continuar"
+        },
         "reviewTitle": "Revisión anterior",
         "reviewHint": "Revisa las indicaciones del expediente y vuelve a enviar las fotos.",
         "documentGuide": "Coloca el documento entero dentro de la foto, con las esquinas visibles y sin reflejos.",
+        "clear": "Buena calidad de foto.",
+        "unchecked": "No se pudo comprobar la calidad. Revisa la foto antes de continuar.",
         "selfieGuide": "Centra el rostro y busca una luz uniforme.",
         "dark": "La foto parece demasiado oscura. Busca más luz y vuelve a tomarla.",
         "light": "La foto parece demasiado clara. Evita reflejos directos y vuelve a tomarla.",

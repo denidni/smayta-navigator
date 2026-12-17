@@ -1,5 +1,7 @@
-import { warningFromPixels } from '../src/utils/identity-photo-quality';
-jest.mock('@bam.tech/react-native-image-resizer', () => ({}));
+import { assessIdentityPhoto, warningFromPixels } from '../src/utils/identity-photo-quality';
+jest.mock('@bam.tech/react-native-image-resizer', () => ({
+    createResizedImage: jest.fn().mockRejectedValue(new Error('Unavailable')),
+}));
 jest.mock('react-native-fs', () => ({}));
 
 const width = 32, height = 32;
@@ -12,4 +14,8 @@ test('detecta oscuridad, sobreexposición y falta de detalle sin rechazar una fo
     expect(warningFromPixels(pixels(() => 252), width, height)).toBe('light');
     expect(warningFromPixels(pixels(() => 130), width, height)).toBe('detail');
     expect(warningFromPixels(pixels(x => x % 4 < 2 ? 80 : 210), width, height)).toBeNull();
+});
+
+test('una foto que el dispositivo no puede evaluar no recibe un resultado verde', async () => {
+    await expect(assessIdentityPhoto('file:///unavailable.jpg')).resolves.toBe('unchecked');
 });

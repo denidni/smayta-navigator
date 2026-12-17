@@ -851,9 +851,17 @@
         "tooLarge": "The PDF exceeds the size limit."
     },
     "IdentityCapture": {
+        "pose": {
+            "right": "Turn your head to your right.",
+            "left": "Turn your head to your left.",
+            "center": "Look straight ahead and centre your face in the circle.",
+            "next": "Continue"
+        },
         "reviewTitle": "Previous review",
         "reviewHint": "Check the instructions in your case and submit the photos again.",
         "documentGuide": "Keep the whole document and its corners visible, without glare.",
+        "clear": "Photo quality looks good.",
+        "unchecked": "Photo quality could not be checked. Review the photo before continuing.",
         "selfieGuide": "Centre your face in even light.",
         "dark": "The photo looks too dark. Find more light and retake it.",
         "light": "The photo looks too bright. Avoid direct glare and retake it.",
