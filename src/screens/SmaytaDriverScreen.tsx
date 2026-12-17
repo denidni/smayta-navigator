@@ -235,6 +235,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
         else setAskDateFor('driving_license');
     };
 
+    const identityTone = me.identity === 'approved' ? 'success' : me.identity === 'pending' ? 'info' : 'warning';
     const statusText =
         me.status === 'active'
             ? translate(me.driver_app ? 'Smayta.account.driverActive' : 'Smayta.account.driverActiveNoApp')
@@ -255,8 +256,8 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                 <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>
                     {translate('Smayta.driver.identityTitle')}
                 </Text>
-                <Card tone={me.identity === 'approved' ? 'success' : me.identity === 'pending' ? 'info' : 'warning'}>
-                    <Text color='$textPrimary'>{translate(`Smayta.identity.state.${me.identity}`)}</Text>
+                <Card tone={identityTone}>
+                    <Text color={`$${identityTone}Text`}>{translate(`Smayta.identity.state.${me.identity}`)}</Text>
                     {(me.identity === 'missing' || me.identity === 'rejected' || me.identity === 'expired') && (
                         <BigButton tone='info' title={translate('Smayta.identity.start')} onPress={() => navigation.navigate('SmaytaIdentity', { country: me.country })} />
                     )}
@@ -273,25 +274,25 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                     const tone = !doc ? 'warning' : doc.status === 'approved' && !missing ? 'success' : doc.status === 'rejected' ? 'error' : 'info';
                     return (
                         <Card key={kind} tone={tone}>
-                            <Text color='$textPrimary' fontWeight='bold' fontSize='$5'>
+                            <Text color={`$${tone}Text`} fontWeight='bold' fontSize='$5'>
                                 {translate(`Smayta.documents.${kind}`)}
                             </Text>
-                            <Text color='$textSecondary' fontSize='$3'>
+                            <Text color={`$${tone}Text`} opacity={0.85} fontSize='$3'>
                                 {translate(`Smayta.documents.${kind}Hint`)}
                             </Text>
-                            <Text color='$textPrimary'>
+                            <Text color={`$${tone}Text`}>
                                 {!doc
                                     ? translate('Smayta.documents.notUploaded')
                                     : translate(`Smayta.documents.status.${doc.status}`) +
                                       (doc.expires_at ? ` · ${translate('Smayta.documents.expires', { date: day(doc.expires_at) })}` : '')}
                             </Text>
-                            {!!doc?.review_note && <Text color='$textPrimary'>{doc.review_note}</Text>}
+                            {!!doc?.review_note && <Text color={`$${tone}Text`}>{doc.review_note}</Text>}
                             {kind === 'driving_license' && (!doc || missing || doc.status === 'rejected') && <>
                                 <BigButton title={translate('LicensePhoto.guided')} loading={uploading === kind} disabled={choosingSide || Boolean(uploading)}
                                     onPress={() => setLicenseGuided(true)} />
-                                <Text color='$textSecondary' fontSize='$3'>{translate('LicensePhoto.orManual')}</Text>
+                                <Text color={`$${tone}Text`} opacity={0.85} fontSize='$3'>{translate('LicensePhoto.orManual')}</Text>
                                 {(['front', 'back'] as const).map(side => <YStack key={side} gap='$2'>
-                                    <Text fontWeight='bold'>{translate('LicensePhoto.' + side)}</Text>
+                                    <Text color={`$${tone}Text`} fontWeight='bold'>{translate('LicensePhoto.' + side)}</Text>
                                     {licenseSides[side] && <Image source={{ uri: licenseSides[side].uri }} resizeMode='contain' style={{ width: '100%', height: 140 }} accessibilityLabel={translate('LicensePhoto.' + side)} />}
                                     <BigButton tone='info' title={translate('Smayta.photo.camera')} disabled={choosingSide || Boolean(uploading)} onPress={() => void chooseLicenseSide(side, 'camera')} />
                                     <BigButton tone='info' title={translate('Smayta.photo.gallery')} disabled={choosingSide || Boolean(uploading)} onPress={() => void chooseLicenseSide(side, 'gallery')} />
@@ -300,7 +301,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                             </>}
                             {(!doc || missing || doc.status === 'rejected') && <>
                                 {kind === 'alta_fiscal' && spanishTax && <>
-                                    <Text>{translate('DocumentFiles.taxOriginal')}</Text>
+                                    <Text color={`$${tone}Text`}>{translate('DocumentFiles.taxOriginal')}</Text>
                                     <Field label={translate('DocumentFiles.taxCode')} value={csv} onChangeText={setCsv} autoCapitalize='characters' maxLength={16} />
                                 </>}
                                 <BigButton tone='info' title={translate('DocumentFiles.choosePdf')} disabled={choosingPdf || choosingSide || Boolean(askDateFor) || Boolean(uploading)} onPress={() => void startUpload(kind, 'pdf')} />
