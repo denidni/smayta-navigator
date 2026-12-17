@@ -1,3 +1,4 @@
+jest.mock('../src/utils/driving-license-pdf', () => ({ saveDrivingLicensePdf: jest.fn(), removeDrivingLicensePdf: jest.fn() }));
 import React from 'react';
 import Renderer from 'react-test-renderer';
 let mockCountry='ES';const mockSave=jest.fn();
