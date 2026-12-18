@@ -559,13 +559,19 @@ export function IdentityGuidedCapture({ fallbackCountry, onClose, onDone }: {
 }) {
     const [stage, setStage] = useState<Stage>({ kind: 'document', side: 'front' });
     const result = useRef<Partial<GuidedResult>>({ frontText: '', backText: '' });
+    // Cerrado por la persona: lo que siga en marcha (recortes) ya no avisa ni envía nada.
+    const closed = useRef(false);
+    const selfieRef = useRef<IdentityCapture | null>(null);
 
     const close = () => {
-        for (const capture of [result.current.front, result.current.back]) unlink(capture?.photo.uri);
+        closed.current = true;
+        for (const capture of [result.current.front, result.current.back, selfieRef.current]) unlink(capture?.photo.uri);
         onClose();
     };
 
     const finish = async (selfie: IdentityCapture) => {
+        if (closed.current) return unlink(selfie.photo.uri);
+        selfieRef.current = selfie;
         setStage({ kind: 'finishing' });
         const current = result.current;
         const ocr = reader();
@@ -578,6 +584,12 @@ export function IdentityGuidedCapture({ fallbackCountry, onClose, onDone }: {
         const signaturePath = ocr?.cropRegion && detected?.document_type === 'nie' && front.cropped
             ? await ocr.cropRegion(frontPath, TIE_SIGNATURE.left, TIE_SIGNATURE.top, TIE_SIGNATURE.width, TIE_SIGNATURE.height).catch(() => null)
             : null;
+        if (closed.current) {
+            // Se cerró durante el recorte: se borran los temporales y no se envía nada.
+            unlink(portraitPath ? `file://${portraitPath}` : undefined);
+            unlink(signaturePath ? `file://${signaturePath}` : undefined);
+            return;
+        }
         onDone({
             front,
             back: current.back,
