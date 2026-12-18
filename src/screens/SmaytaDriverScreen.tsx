@@ -6,7 +6,8 @@ import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
 import { config } from '../utils';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, type DocumentKind, type Fleet, type MiTransportista, type PhotoFile, type VehicleKind } from '../utils/smayta-api';
+import { driverVerificationCode } from '../utils/driver-access';
+import { smayta, smaytaWebCountry, getSmaytaToken, type DocumentKind, type Fleet, type MiTransportista, type PhotoFile, type VehicleKind } from '../utils/smayta-api';
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 import { saveDrivingLicensePdf, removeDrivingLicensePdf } from '../utils/driving-license-pdf';
@@ -72,6 +73,96 @@ const SmaytaDriverScreen = () => {
 
 type SignUpStep = 'city' | 'profile' | 'vehicle' | 'terms';
 
+/** Mismo teléfono, con o sin prefijo y espacios (los 9 últimos dígitos, como el servidor). */
+export const samePhone = (a: string | null | undefined, b: string | null | undefined) => {
+    const da = String(a ?? '').replace(/\D/g, '');
+    const db = String(b ?? '').replace(/\D/g, '');
+    return da.length >= 6 && db.length >= 6 && da.slice(-9) === db.slice(-9);
+};
+
+/**
+ * Confirmar el teléfono con un código (WhatsApp o SMS) antes de seguir con el
+ * alta: con él entra en la app del conductor. Si el servidor no tiene los
+ * códigos en marcha, no se pide.
+ */
+export const PhoneConfirm = ({ phone, onState }: { phone: string; onState: (confirmed: boolean) => void }) => {
+    // null: aún no se sabe; 'off': sin códigos en el servidor.
+    const [account, setAccount] = useState<{ activo: boolean; telefono: string | null; confirmado: boolean } | null>(null);
+    const [sentTo, setSentTo] = useState<string | null>(null);
+    const [value, setValue] = useState('');
+    const [busy, setBusy] = useState(false);
+    const confirmed = !!account && (!account.activo || (account.confirmado && samePhone(phone, account.telefono)));
+
+    useEffect(() => {
+        let alive = true;
+        smayta
+            .accountContacts()
+            .then((a) => alive && setAccount(a))
+            .catch(() => alive && setAccount({ activo: false, telefono: null, confirmado: false }));
+        return () => {
+            alive = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        onState(confirmed);
+    }, [confirmed, onState]);
+
+    if (!account || !account.activo || confirmed) {
+        return confirmed && account?.activo ? (
+            <Text color='$success' testID='signup-phone-confirmed'>
+                {translate('Smayta.signup.phoneConfirmed')}
+            </Text>
+        ) : null;
+    }
+    const code = driverVerificationCode(value);
+    const send = async () => {
+        setBusy(true);
+        try {
+            await smayta.sendContactCode({ telefono: phone.trim(), pais: smaytaWebCountry() });
+            setSentTo(phone.trim());
+            setValue('');
+        } catch (err) {
+            toast.error(smaytaErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    };
+    const confirm = async () => {
+        if (!code || !sentTo) return;
+        setBusy(true);
+        try {
+            const result = await smayta.confirmContact({ telefono: sentTo, pais: smaytaWebCountry() }, code);
+            if (!result.confirmado) throw new Error('contact_not_confirmed');
+            setAccount(await smayta.accountContacts());
+        } catch (err) {
+            toast.error(smaytaErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    };
+    const waiting = sentTo !== null && samePhone(sentTo, phone);
+    return (
+        <YStack space='$2' testID='signup-phone-confirm'>
+            <Text color='$textSecondary'>{translate('Smayta.signup.phoneConfirmHint')}</Text>
+            {waiting && (
+                <Field label={translate('AccountContacts.code')} value={value} onChangeText={setValue} keyboardType='number-pad' autoComplete='sms-otp' maxLength={6} testID='signup-phone-code' />
+            )}
+            {waiting ? (
+                <BigButton title={translate('AccountContacts.confirm')} onPress={confirm} loading={busy} disabled={!code} testID='signup-phone-check' />
+            ) : null}
+            <BigButton
+                tone={waiting ? 'info' : 'primary'}
+                title={translate(waiting ? 'Smayta.signup.phoneResend' : 'AccountContacts.send')}
+                onPress={send}
+                loading={busy && !waiting}
+                disabled={busy || !/^\+?[0-9 ]{6,20}$/.test(phone.trim())}
+                testID='signup-phone-send'
+            />
+        </YStack>
+    );
+};
+
 /**
  * Alta en pasos, como la de las apps de VTC y reparto (Halim, 18-12-2026):
  * dónde quiere trabajar, cómo (perfiles de `work-profiles.ts`, según el país
@@ -89,6 +180,7 @@ export const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) =>
     const [vehicle, setVehicle] = useState<VehicleKind | null>(null);
     const [plate, setPlate] = useState('');
     const [busy, setBusy] = useState(false);
+    const [phoneOk, setPhoneOk] = useState(false);
     const vehicles = vehiclesFor(country, profile);
     const chosenVehicle = vehicles.length === 1 ? vehicles[0] : vehicle && vehicles.includes(vehicle) ? vehicle : null;
 
@@ -165,7 +257,8 @@ export const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) =>
                     keyboardType='phone-pad'
                     placeholder={country === 'DZ' ? '+213 600 000 000' : '+34 600 000 000'}
                 />
-                <BigButton title={translate('Smayta.signup.next')} onPress={() => setStep('profile')} disabled={!cityReady} testID='signup-next' />
+                <PhoneConfirm phone={phone} onState={setPhoneOk} />
+                <BigButton title={translate('Smayta.signup.next')} onPress={() => setStep('profile')} disabled={!cityReady || !phoneOk} testID='signup-next' />
             </YStack>
         );
     }

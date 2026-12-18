@@ -6,11 +6,14 @@ import Renderer from 'react-test-renderer';
 let mockCountry = 'ES';
 const mockSave = jest.fn();
 const mockFleets = jest.fn();
+const mockContacts = jest.fn(() => Promise.resolve({ activo: false, telefono: null, confirmado: false }));
+const mockSendCode = jest.fn();
+const mockConfirm = jest.fn();
 const mockMe = jest.fn();
 jest.mock('../src/utils', () => ({ config: (key, fallback) => (key === 'DEFAULT_COUNTRY' ? mockCountry : fallback) }));
 jest.mock('../src/utils/localize', () => ({ translate: (key) => key, getLocale: () => 'es' }));
 jest.mock('../src/utils/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-jest.mock('../src/utils/smayta-api', () => ({ smayta: { saveTransportista: (...args) => mockSave(...args), me: (...args) => mockMe(...args), fleets: (...args) => mockFleets(...args) }, getSmaytaToken: () => null, smaytaWebSignedInUrl: jest.fn() }));
+jest.mock('../src/utils/smayta-api', () => ({ smayta: { saveTransportista: (...args) => mockSave(...args), me: (...args) => mockMe(...args), fleets: (...args) => mockFleets(...args), accountContacts: (...args) => mockContacts(...args), sendContactCode: (...args) => mockSendCode(...args), confirmContact: (...args) => mockConfirm(...args) }, getSmaytaToken: () => null, smaytaWebCountry: () => 'es', smaytaWebSignedInUrl: jest.fn() }));
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({}), useFocusEffect: jest.fn() }));
 jest.mock('@react-native-community/datetimepicker', () => () => null);
 jest.mock('@fortawesome/react-native-fontawesome', () => ({ FontAwesomeIcon: () => null }));
@@ -363,4 +366,44 @@ test('Documento enviado: «Gracias» y el siguiente paso por hacer', async () =>
     } finally {
         await Renderer.act(async () => app.unmount());
     }
+});
+
+test('Teléfono del alta: con códigos en marcha, se confirma antes de seguir', async () => {
+    const { PhoneConfirm, samePhone } = require('../src/screens/SmaytaDriverScreen');
+    expect(samePhone('+34 600 000 001', '600000001')).toBe(true);
+    expect(samePhone('600000001', '600000002')).toBe(false);
+    mockContacts.mockReset();
+    mockContacts.mockResolvedValueOnce({ activo: true, telefono: '600000001', confirmado: false }).mockResolvedValue({ activo: true, telefono: '600000001', confirmado: true });
+    mockSendCode.mockReset();
+    mockSendCode.mockResolvedValue(undefined);
+    mockConfirm.mockReset();
+    mockConfirm.mockResolvedValue({ confirmado: true });
+    const states = [];
+    let app;
+    await Renderer.act(async () => {
+        app = Renderer.create(<PhoneConfirm phone='600000001' onState={(v) => states.push(v)} />);
+    });
+    try {
+        expect(states[states.length - 1]).toBe(false);
+        const send = app.root.findAll((n) => n.props.testID === 'signup-phone-send')[0];
+        await Renderer.act(async () => send.props.onPress());
+        expect(mockSendCode).toHaveBeenCalledWith({ telefono: '600000001', pais: 'es' });
+        const input = app.root.findAll((n) => n.props.testID === 'signup-phone-code')[0];
+        await Renderer.act(async () => input.props.onChangeText('123456'));
+        const check = app.root.findAll((n) => n.props.testID === 'signup-phone-check')[0];
+        await Renderer.act(async () => check.props.onPress());
+        expect(mockConfirm).toHaveBeenCalledWith({ telefono: '600000001', pais: 'es' }, '123456');
+        expect(states[states.length - 1]).toBe(true);
+    } finally {
+        await Renderer.act(async () => app.unmount());
+    }
+    // Sin códigos en el servidor no se pide.
+    mockContacts.mockReset();
+    mockContacts.mockResolvedValue({ activo: false, telefono: null, confirmado: false });
+    const off = [];
+    await Renderer.act(async () => {
+        app = Renderer.create(<PhoneConfirm phone='600000001' onState={(v) => off.push(v)} />);
+    });
+    expect(off[off.length - 1]).toBe(true);
+    await Renderer.act(async () => app.unmount());
 });
