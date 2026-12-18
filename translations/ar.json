@@ -859,6 +859,7 @@
             "phoneConfirmHint": "نرسل لك رمزًا عبر واتساب أو SMS لتأكيد أن هذا الهاتف لك: ستدخل به إلى تطبيق السائق.",
             "phoneConfirmed": "تم تأكيد الهاتف ✓",
             "phoneResend": "أرسل رمزًا آخر",
+            "phoneRetry": "حاول مرة أخرى",
             "registeredFor": "تسجّل من أجل",
             "registrationChange": "اختر المدينة والملف",
             "nextRecommended": "الخطوة التالية المقترحة",

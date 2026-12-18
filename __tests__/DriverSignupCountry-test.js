@@ -372,6 +372,7 @@ test('Teléfono del alta: con códigos en marcha, se confirma antes de seguir', 
     const { PhoneConfirm, samePhone } = require('../src/screens/SmaytaDriverScreen');
     expect(samePhone('+34 600 000 001', '600000001')).toBe(true);
     expect(samePhone('600000001', '600000002')).toBe(false);
+    expect(samePhone('+213600000001', '+34600000001')).toBe(false);
     mockContacts.mockReset();
     mockContacts.mockResolvedValueOnce({ activo: true, telefono: '600000001', confirmado: false }).mockResolvedValue({ activo: true, telefono: '600000001', confirmado: true });
     mockSendCode.mockReset();
@@ -406,4 +407,23 @@ test('Teléfono del alta: con códigos en marcha, se confirma antes de seguir', 
     });
     expect(off[off.length - 1]).toBe(true);
     await Renderer.act(async () => app.unmount());
+});
+
+test('Teléfono del alta: si no se sabe si hay códigos, no deja seguir', async () => {
+    const { PhoneConfirm } = require('../src/screens/SmaytaDriverScreen');
+    mockContacts.mockReset();
+    mockContacts.mockRejectedValueOnce(new Error('red')).mockResolvedValue({ activo: true, telefono: '+34600000001', confirmado: true });
+    const states = [];
+    let app;
+    await Renderer.act(async () => {
+        app = Renderer.create(<PhoneConfirm phone='600000001' onState={(v) => states.push(v)} />);
+    });
+    try {
+        expect(states).not.toContain(true);
+        const retry = app.root.findAll((n) => n.props.testID === 'signup-phone-retry')[0];
+        await Renderer.act(async () => retry.props.onPress());
+        expect(states[states.length - 1]).toBe(true);
+    } finally {
+        await Renderer.act(async () => app.unmount());
+    }
 });

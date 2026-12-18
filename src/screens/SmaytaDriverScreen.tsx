@@ -73,11 +73,18 @@ const SmaytaDriverScreen = () => {
 
 type SignUpStep = 'city' | 'profile' | 'vehicle' | 'terms';
 
-/** Mismo teléfono, con o sin prefijo y espacios (los 9 últimos dígitos, como el servidor). */
+/** El número completo con su prefijo (sin prefijo, el del país de la app; sin el 0 nacional). */
+const fullPhone = (raw: string | null | undefined) => {
+    let n = String(raw ?? '').replace(/[\s().\-/]/g, '');
+    if (n.startsWith('00')) n = '+' + n.slice(2);
+    if (!n.startsWith('+')) n = '+' + (smaytaWebCountry() === 'dz' ? '213' : '34') + n.replace(/^0/, '');
+    return /^\+[1-9]\d{7,14}$/.test(n) ? n : null;
+};
+
+/** Mismo teléfono: el número completo, con su prefijo (como el servidor). */
 export const samePhone = (a: string | null | undefined, b: string | null | undefined) => {
-    const da = String(a ?? '').replace(/\D/g, '');
-    const db = String(b ?? '').replace(/\D/g, '');
-    return da.length >= 6 && db.length >= 6 && da.slice(-9) === db.slice(-9);
+    const na = fullPhone(a);
+    return na !== null && na === fullPhone(b);
 };
 
 /**
@@ -86,8 +93,10 @@ export const samePhone = (a: string | null | undefined, b: string | null | undef
  * códigos en marcha, no se pide.
  */
 export const PhoneConfirm = ({ phone, onState }: { phone: string; onState: (confirmed: boolean) => void }) => {
-    // null: aún no se sabe; 'off': sin códigos en el servidor.
+    // null: aún no se sabe. Si la consulta falla no se da por buena: se puede reintentar.
     const [account, setAccount] = useState<{ activo: boolean; telefono: string | null; confirmado: boolean } | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const [sentTo, setSentTo] = useState<string | null>(null);
     const [value, setValue] = useState('');
     const [busy, setBusy] = useState(false);
@@ -95,19 +104,28 @@ export const PhoneConfirm = ({ phone, onState }: { phone: string; onState: (conf
 
     useEffect(() => {
         let alive = true;
+        setFailed(false);
         smayta
             .accountContacts()
             .then((a) => alive && setAccount(a))
-            .catch(() => alive && setAccount({ activo: false, telefono: null, confirmado: false }));
+            .catch(() => alive && setFailed(true));
         return () => {
             alive = false;
         };
-    }, []);
+    }, [attempt]);
 
     useEffect(() => {
         onState(confirmed);
     }, [confirmed, onState]);
 
+    if (failed && !account) {
+        return (
+            <YStack space='$2' testID='signup-phone-error'>
+                <Text color='$error'>{translate('AccountContacts.error')}</Text>
+                <BigButton tone='info' title={translate('Smayta.signup.phoneRetry')} onPress={() => setAttempt((n) => n + 1)} testID='signup-phone-retry' />
+            </YStack>
+        );
+    }
     if (!account || !account.activo || confirmed) {
         return confirmed && account?.activo ? (
             <Text color='$success' testID='signup-phone-confirmed'>

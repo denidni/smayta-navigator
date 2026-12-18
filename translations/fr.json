@@ -859,6 +859,7 @@
             "phoneConfirmHint": "Nous vous envoyons un code par WhatsApp ou SMS pour confirmer que ce téléphone est le vôtre : vous vous connecterez avec lui à l’app chauffeur.",
             "phoneConfirmed": "Téléphone confirmé ✓",
             "phoneResend": "Envoyer un autre code",
+            "phoneRetry": "Réessayer",
             "registeredFor": "Vous vous inscrivez pour",
             "registrationChange": "Choisir la ville et le profil",
             "nextRecommended": "Prochaine étape conseillée",

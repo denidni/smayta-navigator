@@ -859,6 +859,7 @@
             "phoneConfirmHint": "Te mandamos un código por WhatsApp o SMS para confirmar que este teléfono es tuyo: con él entrarás en la app del conductor.",
             "phoneConfirmed": "Teléfono confirmado ✓",
             "phoneResend": "Enviar otro código",
+            "phoneRetry": "Volver a intentarlo",
             "registeredFor": "Te registras para",
             "registrationChange": "Elegir ciudad y perfil",
             "nextRecommended": "Siguiente paso recomendado",

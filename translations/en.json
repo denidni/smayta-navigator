@@ -859,6 +859,7 @@
             "phoneConfirmHint": "We'll send you a code by WhatsApp or SMS to confirm this phone is yours: you'll log in to the driver app with it.",
             "phoneConfirmed": "Phone confirmed ✓",
             "phoneResend": "Send another code",
+            "phoneRetry": "Try again",
             "registeredFor": "You are signing up for",
             "registrationChange": "Choose city and profile",
             "nextRecommended": "Recommended next step",
