@@ -137,7 +137,7 @@ test('la lista de pasos cuenta lo que falta y marca lo hecho', async () => {
     });
     try {
         const steps = app.root.findAll((n) => typeof n.props.testID === 'string' && n.props.testID.startsWith('driver-step-') && n.type === 'ui');
-        expect(steps.map((n) => n.props.testID)).toEqual(['driver-step-terms', 'driver-step-identity', 'driver-step-driving_license', 'driver-step-driver_card', 'driver-step-payout']);
+        expect(steps.map((n) => n.props.testID)).toEqual(['driver-step-terms', 'driver-step-identity', 'driver-step-driving_license', 'driver-step-driver_card', 'driver-step-vehicle', 'driver-step-payout']);
         const texts = app.root.findAll((n) => n.type === 'ui' && n.props.children === 'Smayta.signup.stepsLeft');
         expect(texts).toHaveLength(1);
     } finally {
@@ -155,6 +155,8 @@ test('DriverSteps: con la cuenta bancaria en revisión, los datos de cobro cuent
         documents: [{ kind: 'driving_license', status: 'pending' }],
         missing: ['holder_name', 'iban'],
         payout_in_review: true,
+        vehicle_kind: 'bicycle',
+        vehicle_plate: null,
     };
     let app;
     await Renderer.act(async () => {
@@ -183,5 +185,49 @@ test('Textos con plural: «1 paso» y «1 documento» en los cuatro idiomas', ()
         expect(flat).toContain('"stepsLeft":{"one"');
         expect(flat).toContain('"driverPending":{"one"');
         expect(flat).toContain('"driverReviewing"');
+    }
+});
+
+test('Pasos del alta: cada uno con su estado y se abre al tocarlo', async () => {
+    const { DriverSteps, driverSteps } = require('../src/screens/SmaytaDriverScreen');
+    const me = {
+        name: 'Ensayo Ficticio',
+        city: 'Ciudad Ficticia',
+        work_profile: 'fleet_delivery',
+        identity: 'rejected',
+        identity_required: true,
+        required_documents: ['driving_license', 'alta_fiscal', 'vehicle_insurance'],
+        missing_documents: ['driving_license', 'alta_fiscal', 'vehicle_insurance'],
+        documents: [
+            { kind: 'driving_license', status: 'pending' },
+            { kind: 'alta_fiscal', status: 'rejected' },
+        ],
+        vehicle_kind: 'motorbike',
+        vehicle_plate: null,
+        missing: [],
+    };
+    expect(driverSteps(me).map((s) => [s.key, s.state])).toEqual([
+        ['terms', 'done'],
+        ['identity', 'fix'],
+        ['driving_license', 'review'],
+        ['alta_fiscal', 'fix'],
+        ['vehicle_insurance', 'todo'],
+        ['vehicle', 'todo'],
+        ['payout', 'done'],
+    ]);
+    const onOpen = jest.fn();
+    let app;
+    await Renderer.act(async () => {
+        app = Renderer.create(<DriverSteps me={me} onOpen={onOpen} />);
+    });
+    try {
+        expect(app.root.findAll((n) => n.props.testID === 'driver-steps-where' && n.type === 'ui')[0].props.children).toBe('Ciudad Ficticia · Smayta.signup.profiles.fleet_delivery.title');
+        const row = app.root.findAll((n) => n.props.testID === 'driver-open-alta_fiscal' && typeof n.props.onPress === 'function')[0];
+        await Renderer.act(async () => row.props.onPress());
+        expect(onOpen).toHaveBeenCalledWith('alta_fiscal');
+        const terms = app.root.findAll((n) => n.props.testID === 'driver-open-terms' && 'disabled' in n.props)[0];
+        expect(terms.props.disabled).toBe(true);
+    } finally {
+        await Renderer.act(async () => app.unmount());
     }
 });

@@ -605,6 +605,7 @@
             "community_license": "Licencia comunitaria",
             "community_licenseHint": "Adjunta la licencia comunitaria de tu vehículo.",
             "pdfHint": "Puedes elegir un PDF en Archivos o adjuntar una foto cuando el documento lo permita.",
+            "photoTips": "Antes de la foto: que se vean las cuatro esquinas, el texto nítido y sin reflejos del flash.",
             "driver_card": "Tarjeta del conductor",
             "driver_cardHint": "La tarjeta o permiso municipal de conductor (VTC o taxi) o tu CAP, por las dos caras.",
             "transport_license": "Licencia de transporte",
@@ -838,6 +839,14 @@
             "stepTerms": "Condiciones",
             "stepIdentity": "Documento de identidad y selfie",
             "stepPayout": "Datos de cobro",
+            "stepVehicle": "Tu vehículo",
+            "backToSteps": "‹ Volver a los pasos",
+            "state": {
+                "done": "Completado",
+                "review": "En revisión",
+                "fix": "Hay que corregirlo",
+                "todo": "Empezar"
+            },
             "profiles": {
                 "fleet_delivery": {
                     "title": "Reparto con una flota",

@@ -605,6 +605,7 @@
             "community_license": "Community licence",
             "community_licenseHint": "Attach the community licence for your vehicle.",
             "pdfHint": "Choose a PDF from Files or attach a photo where the document allows it.",
+            "photoTips": "Before the photo: all four corners in view, sharp text and no flash glare.",
             "driver_card": "Driver card",
             "driver_cardHint": "Your council driver card or permit (VTC or taxi) or your CPC, both sides.",
             "transport_license": "Transport licence",
@@ -838,6 +839,14 @@
             "stepTerms": "Terms",
             "stepIdentity": "Identity document and selfie",
             "stepPayout": "Payout details",
+            "stepVehicle": "Your vehicle",
+            "backToSteps": "‹ Back to the steps",
+            "state": {
+                "done": "Completed",
+                "review": "Under review",
+                "fix": "Needs fixing",
+                "todo": "Start"
+            },
             "profiles": {
                 "fleet_delivery": {
                     "title": "Delivery with a fleet",

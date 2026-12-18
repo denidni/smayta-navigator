@@ -235,41 +235,87 @@ export const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) =>
     );
 };
 
-/** «Completa N pasos más»: las condiciones, la identidad, cada documento y los datos de cobro, con su barra. */
-export const DriverSteps = ({ me }: { me: MiTransportista }) => {
-    const steps: { key: string; label: string; done: boolean }[] = [
-        { key: 'terms', label: translate('Smayta.signup.stepTerms'), done: true },
-        ...(me.identity_required || me.identity !== 'missing'
-            ? [{ key: 'identity', label: translate('Smayta.signup.stepIdentity'), done: me.identity === 'approved' || me.identity === 'pending' }]
-            : []),
-        ...me.required_documents.map((kind) => {
+export type StepState = 'done' | 'review' | 'fix' | 'todo';
+export type DriverStep = { key: string; label: string; state: StepState };
+
+/** Los pasos del alta con su estado: hecho, en revisión (cuenta como hecho), por corregir o por empezar. */
+export const driverSteps = (me: MiTransportista): DriverStep[] => {
+    const idState: StepState = me.identity === 'approved' ? 'done' : me.identity === 'pending' ? 'review' : me.identity === 'missing' ? 'todo' : 'fix';
+    return [
+        { key: 'terms', label: translate('Smayta.signup.stepTerms'), state: 'done' },
+        ...(me.identity_required || me.identity !== 'missing' ? [{ key: 'identity', label: translate('Smayta.signup.stepIdentity'), state: idState }] : []),
+        ...me.required_documents.map((kind): DriverStep => {
             const doc = me.documents.find((d) => d.kind === kind && d.status !== 'replaced');
-            return { key: kind, label: translate(`Smayta.documents.${kind}`), done: Boolean(doc && doc.status !== 'rejected') };
+            const state: StepState = !doc
+                ? 'todo'
+                : doc.status === 'rejected'
+                  ? 'fix'
+                  : doc.status === 'approved'
+                    ? me.missing_documents.includes(kind)
+                        ? 'fix'
+                        : 'done'
+                    : 'review';
+            return { key: kind, label: translate(`Smayta.documents.${kind}`), state };
         }),
-        { key: 'payout', label: translate('Smayta.signup.stepPayout'), done: !me.missing.length || Boolean(me.payout_in_review) },
+        {
+            key: 'vehicle',
+            label: translate('Smayta.signup.stepVehicle'),
+            state: me.vehicle_kind && (!hasPlate(me.vehicle_kind) || me.vehicle_plate) ? 'done' : 'todo',
+        },
+        { key: 'payout', label: translate('Smayta.signup.stepPayout'), state: !me.missing.length ? 'done' : me.payout_in_review ? 'review' : 'todo' },
     ];
-    const left = steps.filter((s) => !s.done).length;
+};
+
+const STATE_COLOR: Record<StepState, string> = { done: '$success', review: '$info', fix: '$error', todo: '$textSecondary' };
+
+/**
+ * Inicio del alta, como en las apps de VTC y reparto (Halim, 18-12-2026): la
+ * bienvenida, dónde y cómo trabaja, la barra y cada paso con su estado; al
+ * tocar uno se abre solo ese paso.
+ */
+export const DriverSteps = ({ me, onOpen }: { me: MiTransportista; onOpen?: (key: string) => void }) => {
+    const steps = driverSteps(me);
+    const left = steps.filter((s) => s.state === 'todo' || s.state === 'fix').length;
+    const where = [me.city, me.work_profile ? translate(`Smayta.signup.profiles.${me.work_profile}.title`) : null].filter(Boolean).join(' · ');
     return (
         <YStack space='$2' testID='driver-steps'>
             <Text color='$textPrimary' fontSize='$7' fontWeight='bold'>
                 {translate('Smayta.signup.welcome', { name: me.name.split(' ')[0] })}
             </Text>
+            {!!where && (
+                <Text color='$textSecondary' testID='driver-steps-where'>
+                    {where}
+                </Text>
+            )}
             <Text color='$textSecondary'>{left ? translate('Smayta.signup.stepsLeft', { count: left }) : translate('Smayta.signup.stepsDone')}</Text>
             <XStack space='$1'>
                 {steps.map((s) => (
-                    <YStack key={s.key} flex={1} height={4} borderRadius={2} bg={s.done ? '$success' : '$borderColor'} />
+                    <YStack key={s.key} flex={1} height={4} borderRadius={2} bg={s.state === 'done' || s.state === 'review' ? '$success' : '$borderColor'} />
                 ))}
             </XStack>
-            {steps.map((s) => (
-                <XStack key={s.key} alignItems='center' space='$2' testID={`driver-step-${s.key}`}>
-                    <Text color={s.done ? '$success' : '$textSecondary'} width={18}>
-                        {s.done ? '✓' : '○'}
-                    </Text>
-                    <Text color='$textPrimary' flex={1}>
-                        {s.label}
-                    </Text>
-                </XStack>
-            ))}
+            {steps.map((s) => {
+                const tappable = Boolean(onOpen) && s.key !== 'terms';
+                return (
+                    <Pressable key={s.key} disabled={!tappable} onPress={() => onOpen?.(s.key)} accessibilityRole={tappable ? 'button' : undefined} testID={`driver-open-${s.key}`}>
+                        <XStack alignItems='center' space='$2' py='$2' borderBottomWidth={1} borderColor='$borderColor' testID={`driver-step-${s.key}`}>
+                            <Text color={STATE_COLOR[s.state]} width={18}>
+                                {s.state === 'done' || s.state === 'review' ? '✓' : s.state === 'fix' ? '!' : '○'}
+                            </Text>
+                            <YStack flex={1}>
+                                <Text color='$textPrimary'>{s.label}</Text>
+                                <Text color={STATE_COLOR[s.state]} fontSize='$2'>
+                                    {translate(`Smayta.signup.state.${s.state}`)}
+                                </Text>
+                            </YStack>
+                            {tappable && (
+                                <Text color='$textSecondary' fontSize='$6'>
+                                    ›
+                                </Text>
+                            )}
+                        </XStack>
+                    </Pressable>
+                );
+            })}
         </YStack>
     );
 };
@@ -284,6 +330,10 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
     const [choosingSide, setChoosingSide] = useState(false);
     const [choosingPdf, setChoosingPdf] = useState(false);
     const [csv, setCsv] = useState('');
+    // Mientras no está activo, la lista de pasos es el inicio y cada paso se abre solo.
+    const [open, setOpen] = useState<string | null>(null);
+    const hub = me.status !== 'active';
+    const visible = (key: string) => !hub || open === key;
     const spanishTax = me.country?.toUpperCase() === 'ES';
 
     const upload = async (kind: DocumentKind, photo: PhotoFile, expiresAt: string | null) => {
@@ -291,6 +341,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
         try {
             onChange(await smayta.uploadDocument(kind, photo, expiresAt, kind === 'alta_fiscal' && spanishTax ? csv.trim() || undefined : undefined));
             toast.success(translate('Smayta.driver.uploaded'));
+            setOpen(null);
             return true;
         } catch (err) {
             toast.error(smaytaErrorMessage(err));
@@ -362,15 +413,16 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
 
     return (
         <YStack space='$4'>
-            {me.status !== 'active' && <DriverSteps me={me} />}
-            <Card tone={me.status === 'active' ? 'success' : 'warning'}>
+            {hub && open && <BigButton tone='info' title={translate('Smayta.signup.backToSteps')} onPress={() => setOpen(null)} testID='driver-back-to-steps' />}
+            {hub && !open && <DriverSteps me={me} onOpen={setOpen} />}
+            {!open && <Card tone={me.status === 'active' ? 'success' : 'warning'}>
                 <Text color={me.status === 'active' ? '$successText' : '$warningText'} fontSize='$6' fontWeight='bold'>
                     {translate(`Smayta.driver.status.${me.status}`)}
                 </Text>
                 <Text color={me.status === 'active' ? '$successText' : '$warningText'}>{statusText}</Text>
-            </Card>
+            </Card>}
 
-            <YStack space='$2'>
+            {visible('identity') && <YStack space='$2'>
                 <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>
                     {translate('Smayta.driver.identityTitle')}
                 </Text>
@@ -380,13 +432,13 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                         <BigButton tone='info' title={translate('Smayta.identity.start')} onPress={() => navigation.navigate('SmaytaIdentity', { country: me.country })} />
                     )}
                 </Card>
-            </YStack>
+            </YStack>}
 
-            <YStack space='$2'>
-                <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>
+            {me.required_documents.some(visible) && <YStack space='$2'>
+                {!hub && <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>
                     {translate('Smayta.driver.documentsTitle')}
-                </Text>
-                {me.required_documents.map((kind) => {
+                </Text>}
+                {me.required_documents.filter(visible).map((kind) => {
                     const doc = me.documents.find((d) => d.kind === kind && d.status !== 'replaced');
                     const missing = me.missing_documents.includes(kind);
                     const tone = !doc ? 'warning' : doc.status === 'approved' && !missing ? 'success' : doc.status === 'rejected' ? 'error' : 'info';
@@ -405,6 +457,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                                       (doc.expires_at ? ` · ${translate('Smayta.documents.expires', { date: day(doc.expires_at) })}` : '')}
                             </Text>
                             {!!doc?.review_note && <Text color={`$${tone}Text`}>{doc.review_note}</Text>}
+                            {hub && (!doc || missing || doc.status === 'rejected') && <Text color={`$${tone}Text`} fontSize='$3'>{translate('Smayta.documents.photoTips')}</Text>}
                             {kind === 'driving_license' && (!doc || missing || doc.status === 'rejected') && <>
                                 <BigButton title={translate('LicensePhoto.guided')} loading={uploading === kind} disabled={choosingSide || Boolean(uploading)}
                                     onPress={() => setLicenseGuided(true)} />
@@ -439,7 +492,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                 <Text color='$textSecondary' fontSize='$2'>
                     {translate('Smayta.documents.pdfHint')}
                 </Text>
-            </YStack>
+            </YStack>}
 
             {askDateFor && (
                 <Card tone='info'>
@@ -469,9 +522,9 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
 
             {licenseGuided && <LicenseGuidedCapture onClose={() => setLicenseGuided(false)} onDone={licenseDone} />}
 
-            <VehicleData me={me} onChange={onChange} />
+            {visible('vehicle') && <VehicleData me={me} onChange={onChange} />}
 
-            <PayoutData me={me} onChange={onChange} />
+            {visible('payout') && <PayoutData me={me} onChange={onChange} />}
         </YStack>
     );
 };

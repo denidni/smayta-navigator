@@ -605,6 +605,7 @@
             "community_license": "Licence communautaire",
             "community_licenseHint": "Joignez la licence communautaire de votre véhicule.",
             "pdfHint": "Choisissez un PDF dans Fichiers ou ajoutez une photo lorsque le document le permet.",
+            "photoTips": "Avant la photo : les quatre coins visibles, un texte net et sans reflet du flash.",
             "driver_card": "Carte du conducteur",
             "driver_cardHint": "Votre carte ou permis municipal de conducteur (VTC ou taxi) ou votre FIMO, recto et verso.",
             "transport_license": "Licence de transport",
@@ -838,6 +839,14 @@
             "stepTerms": "Conditions",
             "stepIdentity": "Pièce d'identité et selfie",
             "stepPayout": "Données de paiement",
+            "stepVehicle": "Votre véhicule",
+            "backToSteps": "‹ Retour aux étapes",
+            "state": {
+                "done": "Terminé",
+                "review": "En cours de vérification",
+                "fix": "À corriger",
+                "todo": "Commencer"
+            },
             "profiles": {
                 "fleet_delivery": {
                     "title": "Livraison avec une flotte",
