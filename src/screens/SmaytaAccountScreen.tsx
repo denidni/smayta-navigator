@@ -206,12 +206,7 @@ const SmaytaAccountScreen = ({ route }) => {
                 </Card>
 
                 <Separator />
-                <Button
-                    bg='transparent'
-                    onPress={signOut}
-                >
-                    <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
-                </Button>
+                <BigButton tone='error' title={translate('Smayta.account.signOut')} onPress={signOut} testID='account-sign-out' />
             </YStack>
         </ScrollView>
     );
@@ -298,9 +293,7 @@ const PrivacyNotice = ({ version, onAccepted, onSignOut }: { version: string; on
                     </Text>
                 </XStack>
                 <BigButton tone='primary' title={translate('Smayta.account.privacyContinue')} onPress={aceptar} loading={busy} disabled={!marcada} />
-                <Button bg='transparent' onPress={onSignOut}>
-                    <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
-                </Button>
+                <BigButton tone='error' title={translate('Smayta.account.signOut')} onPress={onSignOut} />
             </YStack>
         </ScrollView>
     );
