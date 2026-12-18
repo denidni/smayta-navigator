@@ -611,7 +611,9 @@
             "transport_license": "Licence de transport",
             "transport_licenseHint": "Votre licence VTC, VD ou de taxi, avec sa date d'expiration.",
             "social_security": "Affiliation à la Sécurité sociale",
-            "social_securityHint": "L’affiliation ou le reçu de la Sécurité sociale que vous donne votre flotte."
+            "social_securityHint": "L’affiliation ou le reçu de la Sécurité sociale que vous donne votre flotte.",
+            "sentTitle": "Merci !",
+            "sentBody": "Nous avons reçu : {{document}}. Une personne de Smayta le vérifie, en général en moins d’1 jour ouvré, et nous vous écrivons si quelque chose doit être corrigé."
         },
         "fleet": {
             "step": "Choisissez votre flotte",

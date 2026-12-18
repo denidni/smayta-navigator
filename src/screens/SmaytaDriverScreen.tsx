@@ -509,6 +509,33 @@ export const ChangeRegistration = ({ me, onSaved }: { me: MiTransportista; onSav
     );
 };
 
+/**
+ * Después de enviar un documento en el alta, como en las apps de VTC y
+ * reparto: «Gracias», cuándo se revisa y el siguiente paso.
+ */
+export const DocumentSent = ({ me, kind, onNext, onDone }: { me: MiTransportista; kind: DocumentKind; onNext: (key: string) => void; onDone: () => void }) => {
+    const next = driverSteps(me).find((s) => (s.state === 'todo' || s.state === 'fix') && s.key !== 'terms');
+    return (
+        <YStack space='$3' testID='driver-document-sent'>
+            <Card tone='success'>
+                <Text color='$successText' fontSize='$8' fontWeight='bold'>
+                    {translate('Smayta.documents.sentTitle')}
+                </Text>
+                <Text color='$successText'>{translate('Smayta.documents.sentBody', { document: translate(`Smayta.documents.${kind}`) })}</Text>
+            </Card>
+            {next ? (
+                <>
+                    <Text color='$textSecondary'>{translate('Smayta.signup.nextRecommended')}</Text>
+                    <BigButton title={next.label} onPress={() => onNext(next.key)} testID='driver-sent-next' />
+                    <BigButton tone='info' title={translate('Smayta.signup.backToSteps')} onPress={onDone} testID='driver-sent-done' />
+                </>
+            ) : (
+                <BigButton title={translate('Smayta.signup.backToSteps')} onPress={onDone} testID='driver-sent-done' />
+            )}
+        </YStack>
+    );
+};
+
 const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiTransportista) => void }) => {
     const navigation = useNavigation();
     const [uploading, setUploading] = useState<DocumentKind | null>(null);
@@ -521,6 +548,8 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
     const [csv, setCsv] = useState('');
     // Mientras no está activo, la lista de pasos es el inicio y cada paso se abre solo.
     const [open, setOpen] = useState<string | null>(null);
+    // Documento recién enviado durante el alta: pantalla de «Gracias» antes de volver a los pasos.
+    const [sent, setSent] = useState<DocumentKind | null>(null);
     const hub = me.status !== 'active';
     const visible = (key: string) => !hub || open === key;
     const spanishTax = me.country?.toUpperCase() === 'ES';
@@ -529,7 +558,8 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
         setUploading(kind);
         try {
             onChange(await smayta.uploadDocument(kind, photo, expiresAt, kind === 'alta_fiscal' && spanishTax ? csv.trim() || undefined : undefined));
-            toast.success(translate('Smayta.driver.uploaded'));
+            if (hub) setSent(kind);
+            else toast.success(translate('Smayta.driver.uploaded'));
             setOpen(null);
             return true;
         } catch (err) {
@@ -603,7 +633,18 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
     return (
         <YStack space='$4'>
             {hub && open && <BigButton tone='info' title={translate('Smayta.signup.backToSteps')} onPress={() => setOpen(null)} testID='driver-back-to-steps' />}
-            {hub && !open && <DriverSteps me={me} onOpen={setOpen} />}
+            {hub && sent && !open && (
+                <DocumentSent
+                    me={me}
+                    kind={sent}
+                    onNext={(key) => {
+                        setSent(null);
+                        setOpen(key);
+                    }}
+                    onDone={() => setSent(null)}
+                />
+            )}
+            {hub && !open && !sent && <DriverSteps me={me} onOpen={setOpen} />}
             {hub && open === 'fleet' && (
                 <ChooseFleet
                     me={me}
@@ -622,7 +663,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
                     }}
                 />
             )}
-            {!open && <Card tone={me.status === 'active' ? 'success' : 'warning'}>
+            {!open && !(hub && sent) && <Card tone={me.status === 'active' ? 'success' : 'warning'}>
                 <Text color={me.status === 'active' ? '$successText' : '$warningText'} fontSize='$6' fontWeight='bold'>
                     {translate(`Smayta.driver.status.${me.status}`)}
                 </Text>

@@ -611,7 +611,9 @@
             "transport_license": "Transport licence",
             "transport_licenseHint": "Your VTC, VD or taxi licence, with its expiry date.",
             "social_security": "Social Security registration",
-            "social_securityHint": "The Social Security registration or receipt your fleet gives you."
+            "social_securityHint": "The Social Security registration or receipt your fleet gives you.",
+            "sentTitle": "Thank you!",
+            "sentBody": "We've received: {{document}}. Someone at Smayta reviews it, usually within 1 working day, and we'll email you if anything needs fixing."
         },
         "fleet": {
             "step": "Choose your fleet",

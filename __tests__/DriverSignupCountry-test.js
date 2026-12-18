@@ -334,3 +334,33 @@ test('Reparto con flota: paso «Elige tu flota» sin datos de cobro, y elegirla 
     }
     expect(DriverSteps).toBeDefined();
 });
+
+test('Documento enviado: «Gracias» y el siguiente paso por hacer', async () => {
+    const { DocumentSent } = require('../src/screens/SmaytaDriverScreen');
+    const me = {
+        name: 'Ensayo Ficticio',
+        city: 'Ciudad Ficticia',
+        work_profile: null,
+        identity: 'approved',
+        identity_required: true,
+        required_documents: ['alta_fiscal', 'goods_insurance'],
+        missing_documents: ['alta_fiscal', 'goods_insurance'],
+        documents: [{ kind: 'alta_fiscal', status: 'pending' }],
+        vehicle_kind: 'bicycle',
+        vehicle_plate: null,
+        missing: ['iban'],
+    };
+    const onNext = jest.fn();
+    let app;
+    await Renderer.act(async () => {
+        app = Renderer.create(<DocumentSent me={me} kind='alta_fiscal' onNext={onNext} onDone={jest.fn()} />);
+    });
+    try {
+        const next = app.root.findAll((n) => n.props.testID === 'driver-sent-next')[0];
+        expect(next.props.title).toBe('Smayta.documents.goods_insurance');
+        await Renderer.act(async () => next.props.onPress());
+        expect(onNext).toHaveBeenCalledWith('goods_insurance');
+    } finally {
+        await Renderer.act(async () => app.unmount());
+    }
+});

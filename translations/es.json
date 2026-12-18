@@ -611,7 +611,9 @@
             "transport_license": "Licencia de transporte",
             "transport_licenseHint": "Tu licencia VTC, VD o de taxi, con la fecha de caducidad.",
             "social_security": "Alta en la Seguridad Social",
-            "social_securityHint": "El alta o el recibo de la Seguridad Social que te da tu flota."
+            "social_securityHint": "El alta o el recibo de la Seguridad Social que te da tu flota.",
+            "sentTitle": "¡Gracias!",
+            "sentBody": "Hemos recibido: {{document}}. Una persona de Smayta lo revisa, normalmente en menos de 1 día laborable, y te avisamos por correo si hay que corregir algo."
         },
         "fleet": {
             "step": "Elige tu flota",
