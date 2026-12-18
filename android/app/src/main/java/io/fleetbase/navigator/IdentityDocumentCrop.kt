@@ -24,6 +24,34 @@ internal object IdentityDocumentCrop {
     fun write(source: File, output: File, passport: Boolean): Boolean {
         if (!ready) return false
         val image = Imgcodecs.imread(source.path, Imgcodecs.IMREAD_COLOR)
+        try {
+            val corners = find(image, passport) ?: return false
+            return straighten(image, corners, output)
+        } finally {
+            image.release()
+        }
+    }
+
+    /**
+     * Inclinación del documento sobre su eje vertical: diferencia entre el borde
+     * derecho y el izquierdo respecto a su media (positiva si el derecho se ve
+     * más largo, es decir, más cerca de la cámara). null sin contorno.
+     */
+    fun tilt(source: File, passport: Boolean): Double? {
+        if (!ready) return null
+        val image = Imgcodecs.imread(source.path, Imgcodecs.IMREAD_COLOR)
+        try {
+            val (tl, tr, br, bl) = find(image, passport) ?: return null
+            val left = distance(tl, bl)
+            val right = distance(tr, br)
+            return (right - left) / ((right + left) / 2)
+        } finally {
+            image.release()
+        }
+    }
+
+    /** Las cuatro esquinas (arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda) en la imagen original. */
+    private fun find(image: Mat, passport: Boolean): List<Point>? {
         val small = Mat()
         val gray = Mat()
         val edges = Mat()
@@ -32,7 +60,7 @@ internal object IdentityDocumentCrop {
         val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(7.0, 7.0))
         val contours = ArrayList<MatOfPoint>()
         try {
-            if (image.empty()) return false
+            if (image.empty()) return null
             val scale = min(1.0, 900.0 / max(image.cols(), image.rows()))
             Imgproc.resize(image, small, Size(image.cols() * scale, image.rows() * scale), 0.0, 0.0, Imgproc.INTER_AREA)
             Imgproc.cvtColor(small, gray, Imgproc.COLOR_BGR2GRAY)
@@ -64,11 +92,11 @@ internal object IdentityDocumentCrop {
                 found
             }
             val best = candidates
-                .minByOrNull { it.first }?.second ?: return false
-            return straighten(image, best.map { Point(it.x / scale, it.y / scale) }, output)
+                .minByOrNull { it.first }?.second ?: return null
+            return best.map { Point(it.x / scale, it.y / scale) }
         } finally {
             contours.forEach { it.release() }
-            listOf(image, small, gray, edges, colorChannel, hierarchy, kernel).forEach { it.release() }
+            listOf(small, gray, edges, colorChannel, hierarchy, kernel).forEach { it.release() }
         }
     }
 

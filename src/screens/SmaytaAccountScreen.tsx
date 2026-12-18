@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, getSmaytaSessionRevision, smaytaWebUrl, smaytaWebCountry, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
+import { documentsToUpload } from '../utils/work-profiles';
 import { BigButton, Card, Field, smaytaErrorMessage } from '../components/SmaytaUi';
 import SmaytaSocialLogin from '../components/SmaytaSocialLogin';
 import SmaytaAccountContacts from '../components/SmaytaAccountContacts';
@@ -164,7 +165,9 @@ const SmaytaAccountScreen = ({ route }) => {
                               ? translate(driver.driver_app ? 'Smayta.account.driverActive' : 'Smayta.account.driverActiveNoApp')
                               : driver.status === 'suspended'
                                 ? translate('Smayta.account.driverSuspended')
-                                : translate('Smayta.account.driverPending', { count: driver.missing_documents.length })}
+                                : documentsToUpload(driver)
+                                  ? translate('Smayta.account.driverPending', { count: documentsToUpload(driver) })
+                                  : translate('Smayta.account.driverReviewing')}
                     </Text>
                     {pilotPhone && <BigButton tone='primary' title={translate('PhoneLoginScreen.sendVerificationCode')} loading={isSendingCode} onPress={openPilotTrips} />}
                     <BigButton tone='info' title={translate(driver ? 'Smayta.account.openDriver' : 'Smayta.account.startSignup')} onPress={() => navigation.navigate('SmaytaDriver')} />
@@ -203,12 +206,7 @@ const SmaytaAccountScreen = ({ route }) => {
                 </Card>
 
                 <Separator />
-                <Button
-                    bg='transparent'
-                    onPress={signOut}
-                >
-                    <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
-                </Button>
+                <BigButton tone='error' title={translate('Smayta.account.signOut')} onPress={signOut} testID='account-sign-out' />
             </YStack>
         </ScrollView>
     );
@@ -295,9 +293,7 @@ const PrivacyNotice = ({ version, onAccepted, onSignOut }: { version: string; on
                     </Text>
                 </XStack>
                 <BigButton tone='primary' title={translate('Smayta.account.privacyContinue')} onPress={aceptar} loading={busy} disabled={!marcada} />
-                <Button bg='transparent' onPress={onSignOut}>
-                    <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
-                </Button>
+                <BigButton tone='error' title={translate('Smayta.account.signOut')} onPress={onSignOut} />
             </YStack>
         </ScrollView>
     );

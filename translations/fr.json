@@ -421,7 +421,11 @@
         "yourVerificationCodeWasSentVia": "Votre code a été envoyé par"
     },
     "Smayta": {
-        "cargoPhoto": {"view":"Voir la photo du chargement","account":"Connectez-vous à votre compte Smayta pour voir la photo.","unavailable":"Impossible d’afficher la photo du chargement."},
+        "cargoPhoto": {
+            "view": "Voir la photo du chargement",
+            "account": "Connectez-vous à votre compte Smayta pour voir la photo.",
+            "unavailable": "Impossible d’afficher la photo du chargement."
+        },
         "chooseNavigationApp": "Avec quelle application voulez-vous naviguer ?",
         "nowPickup": "Maintenant : enlèvement",
         "nowDropoff": "Maintenant : livraison",
@@ -480,6 +484,7 @@
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
             "session": "Votre session Smayta a expiré. Reconnectez-vous.",
+            "emailTaken": "Un compte Smayta existe déjà avec cet e-mail. Touchez « J’ai déjà un compte : me connecter » et connectez-vous.",
             "tooMany": "Trop de tentatives. Patientez un peu et réessayez.",
             "generic": "Une erreur s’est produite. Réessayez.",
             "login": "E-mail ou mot de passe incorrect.",
@@ -494,7 +499,11 @@
             "signedInAs": "Connecté en tant que",
             "driverTitle": "Chauffeur SmaytaGo",
             "driverNone": "Vous n’êtes pas encore inscrit comme chauffeur.",
-            "driverPending": "Smayta examine votre inscription. Documents manquants : {{count}}.",
+            "driverPending": {
+                "one": "Smayta examine votre inscription. Il reste 1 document à envoyer.",
+                "other": "Smayta examine votre inscription. Il reste {{count}} documents à envoyer."
+            },
+            "driverReviewing": "Smayta examine votre inscription et vos documents.",
             "driverActive": "Vous êtes actif : vous recevez des trajets dans cette application.",
             "driverActiveNoApp": "Vous êtes actif. Dans quelques minutes, vous pourrez vous connecter comme chauffeur avec votre téléphone.",
             "driverSuspended": "Votre compte chauffeur est suspendu. Vérifiez vos documents ou les espèces en attente.",
@@ -595,7 +604,28 @@
             "askExpiry": "Quand expire : {{document}} ?",
             "community_license": "Licence communautaire",
             "community_licenseHint": "Joignez la licence communautaire de votre véhicule.",
-            "pdfHint": "Choisissez un PDF dans Fichiers ou ajoutez une photo lorsque le document le permet."
+            "pdfHint": "Choisissez un PDF dans Fichiers ou ajoutez une photo lorsque le document le permet.",
+            "photoTips": "Avant la photo : les quatre coins visibles, un texte net et sans reflet du flash.",
+            "driver_card": "Carte du conducteur",
+            "driver_cardHint": "Votre carte ou permis municipal de conducteur (VTC ou taxi) ou votre FIMO, recto et verso.",
+            "transport_license": "Licence de transport",
+            "transport_licenseHint": "Votre licence VTC, VD ou de taxi, avec sa date d'expiration.",
+            "social_security": "Affiliation à la Sécurité sociale",
+            "social_securityHint": "L’affiliation ou le reçu de la Sécurité sociale que vous donne votre flotte.",
+            "sentTitle": "Merci !",
+            "sentBody": "Nous avons reçu : {{document}}. Une personne de Smayta le vérifie, en général en moins d’1 jour ouvré, et nous vous écrivons si quelque chose doit être corrigé."
+        },
+        "fleet": {
+            "step": "Choisissez votre flotte",
+            "title": "Choisissez votre flotte",
+            "intro": "Livrez avec une des flottes qui travaillent avec Smayta. La flotte vous déclare à la Sécurité sociale et vous paie ; Smayta confirme que vous en faites partie.",
+            "loading": "Chargement des flottes…",
+            "none": "Il n’y a pas encore de flotte dans votre pays. Écrivez-nous et nous vous mettrons en contact avec une.",
+            "choose": "Choisir cette flotte",
+            "sending": "Envoi…",
+            "waiting": "Demandée : Smayta confirme avec la flotte",
+            "requested": "Nous avons demandé à la flotte de vous ajouter",
+            "joined": "Vous livrez avec la flotte {{name}}"
         },
         "identity": {
             "title": "Vérifiez votre identité",
@@ -628,7 +658,10 @@
             },
             "nin": "Numéro d'identification national (NIN)",
             "ninHint": "Les 18 chiffres de « رقم التعريف الوطني » au recto de votre CNI biométrique (pas le numéro de carte à 9 chiffres).",
-            "ninInvalid": "Saisissez un NIN valide : 18 chiffres."
+            "ninInvalid": "Saisissez un NIN valide : 18 chiffres.",
+            "anyDocument": "Vous pouvez utiliser le DNI, le TIE (NIE) ou le passeport espagnols, ou la CNI ou le passeport algériens. L'application reconnaît lequel.",
+            "notRecognised": "Nous n'avons pas reconnu le document. Indiquez lequel :",
+            "needBack": "Il manque la photo du verso : refaites les photos."
         },
         "wallet": {
             "title": "Solde et portefeuille",
@@ -800,6 +833,98 @@
                 "max": "Vous avez atteint le nombre maximum d'entretiens",
                 "notFound": "Introuvable"
             }
+        },
+        "signup": {
+            "cityTitle": "Commencez à gagner avec SmaytaGo",
+            "cityHint": "Vous décidez quand et où vous travaillez.",
+            "city": "Ville où vous voulez travailler",
+            "profileTitle": "Comment voulez-vous travailler ?",
+            "vehicleTitle": "Avec quel véhicule ?",
+            "termsTitle": "Conditions de collaboration",
+            "termsHint": "Lisez les conditions de SmaytaGo. En les acceptant, vous êtes inscrit et vous passez à vos documents.",
+            "termsRead": "Lire les conditions",
+            "termsAccept": "J'accepte et je m'inscris",
+            "next": "Suivant",
+            "back": "Retour",
+            "welcome": "Bienvenue, {{name}}",
+            "stepsLeft": {
+                "one": "Encore 1 étape pour commencer à travailler.",
+                "other": "Encore {{count}} étapes pour commencer à travailler."
+            },
+            "stepsDone": "Vous avez fait toutes les étapes. Smayta les vérifie.",
+            "stepTerms": "Conditions",
+            "stepIdentity": "Pièce d'identité et selfie",
+            "stepPayout": "Données de paiement",
+            "stepVehicle": "Votre véhicule",
+            "phoneConfirmHint": "Nous vous envoyons un code par WhatsApp ou SMS pour confirmer que ce téléphone est le vôtre : vous vous connecterez avec lui à l’app chauffeur.",
+            "phoneConfirmed": "Téléphone confirmé ✓",
+            "phoneResend": "Envoyer un autre code",
+            "phoneRetry": "Réessayer",
+            "registeredFor": "Vous vous inscrivez pour",
+            "registrationChange": "Choisir la ville et le profil",
+            "nextRecommended": "Prochaine étape conseillée",
+            "registrationTitle": "Changez où et comment vous travaillez",
+            "registrationEffectTitle": "Cela peut changer votre inscription",
+            "registrationEffect": "Selon la ville et le profil choisis, vous devrez peut-être envoyer d’autres documents ou Smayta les vérifiera à nouveau.",
+            "registrationConfirm": "Confirmer les changements",
+            "registrationSaved": "Données d’inscription mises à jour",
+            "backToSteps": "‹ Retour aux étapes",
+            "state": {
+                "done": "Terminé",
+                "review": "En cours de vérification",
+                "fix": "À corriger",
+                "todo": "Commencer"
+            },
+            "profiles": {
+                "fleet_delivery": {
+                    "title": "Livraison avec une flotte",
+                    "hint": "Vous livrez à vélo, trottinette, moto ou voiture pour une entreprise de livraison."
+                },
+                "vtc_employee": {
+                    "title": "Chauffeur VTC salarié",
+                    "hint": "Vous conduisez pour une entreprise ou un titulaire de licences VTC."
+                },
+                "vtc_owner": {
+                    "title": "Titulaire de licences VTC",
+                    "hint": "Vous êtes une entreprise ou indépendant avec vos licences VTC."
+                },
+                "vd_owner": {
+                    "title": "Titulaire de licences VD",
+                    "hint": "Vous êtes une entreprise ou indépendant avec des licences VD d'autocar ou de minibus."
+                },
+                "vd_employee": {
+                    "title": "Sans licence VD",
+                    "hint": "Vous conduisez l'autocar ou le minibus d'une entreprise qui a des licences VD."
+                },
+                "taxi_employee": {
+                    "title": "Chauffeur de taxi salarié",
+                    "hint": "Vous conduisez le taxi d'un autre titulaire, avec votre permis municipal."
+                },
+                "taxi_owner": {
+                    "title": "Propriétaire de licence de taxi",
+                    "hint": "Vous avez une ou plusieurs licences de taxi."
+                },
+                "dz_vtc": {
+                    "title": "Chauffeur VTC",
+                    "hint": "Vous transportez des passagers avec votre voiture."
+                },
+                "dz_taxi": {
+                    "title": "Chauffeur de taxi",
+                    "hint": "Vous avez un taxi avec sa licence."
+                },
+                "dz_food_delivery": {
+                    "title": "Livraison de repas et de courses",
+                    "hint": "Vous livrez repas et courses à vélo, trottinette, moto ou voiture."
+                },
+                "dz_parcels_city": {
+                    "title": "Colis en ville",
+                    "hint": "Vous livrez des colis dans votre ville à moto ou en voiture."
+                },
+                "dz_parcels_intercity": {
+                    "title": "Colis entre wilayas",
+                    "hint": "Vous transportez des colis d'une wilaya à l'autre en fourgon ou en camion."
+                }
+            }
         }
     },
     "AccountContacts": {
@@ -841,7 +966,9 @@
         "back": "Verso du permis",
         "continue": "Continuer avec les deux faces",
         "cameraError": "Impossible d’ouvrir l’appareil photo ou la galerie. Vérifiez l’autorisation et réessayez.",
-        "pdfError": "Impossible de préparer le permis. Sélectionnez de nouveau les deux faces."
+        "pdfError": "Impossible de préparer le permis. Sélectionnez de nouveau les deux faces.",
+        "guided": "Photographier le permis",
+        "orManual": "Ou envoyez chaque face séparément :"
     },
     "DocumentFiles": {
         "choosePdf": "Choisir un PDF",
@@ -909,5 +1036,139 @@
         "requestFailed": "La demande n’a pas pu aboutir. Réessayez.",
         "countryES": "Espagne",
         "countryDZ": "Algérie"
+    },
+    "IdentityFlow": {
+        "close": "Fermer",
+        "doc": {
+            "fit": "Placez le document dans le cadre",
+            "processing": "Traitement du document...",
+            "tilt": "Inclinez le document",
+            "flip": "Retournez le document",
+            "help": "Rapprochez le document et évitez les reflets",
+            "fitBack": "Placez le verso dans le cadre",
+            "license": "Placez le recto du permis de conduire",
+            "licenseBack": "Placez le verso du permis de conduire",
+            "manual": "Si la photo ne se prend pas seule, appuyez sur le bouton",
+            "shutter": "Prendre la photo"
+        },
+        "selfie": {
+            "title": "C'est l'heure du selfie !",
+            "prepare": "Préparez-vous",
+            "light": "Bon éclairage.",
+            "accessories": "Sans accessoires : lunettes, masque, chapeau, etc.",
+            "eyes": "Caméra à hauteur des yeux.",
+            "start": "Commencer",
+            "preparing": "Préparation du service...",
+            "noFace": "Placez votre visage dans le cercle",
+            "closer": "Rapprochez-vous",
+            "farther": "Éloignez-vous",
+            "center": "Regardez le cercle de face",
+            "still": "Ne bougez pas",
+            "turn": "Tournez légèrement la tête",
+            "processing": "Traitement...",
+            "noFacePhoto": "Votre visage ne se voit pas sur la photo. Regardez le cercle de face.",
+            "directions": {
+                "up": "Vers le haut",
+                "down": "Vers le bas",
+                "left": "Vers la gauche",
+                "right": "Vers la droite"
+            }
+        },
+        "results": {
+            "title": "Résultats",
+            "back": "Retour",
+            "tabs": {
+                "general": "Résultat général",
+                "text": "Données texte",
+                "images": "Images",
+                "security": "Contrôles de sécurité",
+                "checks": "Contrôles"
+            },
+            "sexAge": "{{sex}}, {{age}} ans",
+            "sex": {
+                "M": "Masculin",
+                "F": "Féminin"
+            },
+            "noMrz": "La zone MRZ du document n'a pas pu être lue. Une personne de Smayta la vérifiera avec les photos.",
+            "legend": "— : non vérifié automatiquement ; une personne de Smayta le contrôle.",
+            "state": {
+                "ok": "Correct",
+                "failed": "Non validé",
+                "unchecked": "Non vérifié"
+            },
+            "overall": "Résultat global",
+            "liveness": "Preuve de vie",
+            "faceMatch": "Comparaison faciale",
+            "fields": {
+                "issuingCode": "Code de l'État émetteur",
+                "supportNumber": "Numéro de support",
+                "documentNumber": "Numéro du document",
+                "expiryDate": "Date d'expiration",
+                "birthDate": "Date de naissance",
+                "personalNumber": "Numéro personnel",
+                "surname": "Nom",
+                "givenNames": "Prénom",
+                "nationalityCode": "Code de nationalité",
+                "nationality": "Nationalité",
+                "sex": "Sexe",
+                "issuingState": "État émetteur",
+                "permitClass": "Type de titre",
+                "cardAccessNumber": "Numéro d'accès à la carte",
+                "age": "Âge",
+                "monthsToExpiry": "Mois avant expiration"
+            },
+            "images": {
+                "portrait": "Photo",
+                "signature": "Signature",
+                "front": "Image du document",
+                "back": "Verso du document",
+                "selfie": "Selfie"
+            },
+            "security": {
+                "holograms": "Détection des hologrammes",
+                "photoMatch": "Comparaison des photos"
+            },
+            "checks": {
+                "biometric": "Vérification biométrique",
+                "faceMatch": "Comparaison faciale",
+                "liveness": "Liveness check",
+                "document": "Vérification du document",
+                "optical": "Optiques",
+                "documentType": "Type de document",
+                "textFields": "Champs texte",
+                "imageQuality": "Qualité de l'image",
+                "authenticity": "Authenticité",
+                "rfid": "Puce RFID",
+                "bac": "Contrôle d'accès de base (BAC)",
+                "pace": "Établissement de connexion authentifiée par mot de passe (PACE)",
+                "ca": "Authentification de la puce (CA)",
+                "ta": "Authentification du terminal (TA)",
+                "aa": "Authentification active (AA)",
+                "pa": "Authentification passive (PA)"
+            }
+        },
+        "docTitle": {
+            "dni": "Espagne - Document national d'identité",
+            "nie": "Espagne - Titre de séjour (TIE)",
+            "cni": "Algérie - Carte nationale d'identité",
+            "passport": "Passeport",
+            "id_card": "Document d'identité"
+        },
+        "countries": {
+            "ESP": "Espagne",
+            "DZA": "Algérie",
+            "MAR": "Maroc",
+            "TUN": "Tunisie",
+            "FRA": "France",
+            "PRT": "Portugal",
+            "ITA": "Italie",
+            "D": "Allemagne",
+            "ROU": "Roumanie",
+            "GBR": "Royaume-Uni",
+            "NLD": "Pays-Bas",
+            "BEL": "Belgique",
+            "SEN": "Sénégal",
+            "MLI": "Mali"
+        }
     }
 }

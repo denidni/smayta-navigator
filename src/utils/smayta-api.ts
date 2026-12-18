@@ -101,7 +101,7 @@ export async function loadPrivateCargoPhoto(tripId: string): Promise<string> {
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).
 export type VehicleKind = 'bicycle' | 'scooter' | 'motorbike' | 'car' | 'van' | 'truck';
-export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'community_license';
+export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'community_license' | 'driver_card' | 'transport_license' | 'social_security';
 export type IdentityState = 'approved' | 'pending' | 'rejected' | 'expired' | 'missing';
 
 export type DriverDocument = {
@@ -133,6 +133,8 @@ export type MiTransportista = {
     country: string;
     vehicle_kind: VehicleKind | null;
     vehicle_plate: string | null;
+    /** Cómo trabaja (servidores antiguos no lo mandan). */
+    work_profile?: string | null;
     legal_name: string | null;
     tax_id: string | null;
     address_line: string | null;
@@ -146,6 +148,10 @@ export type MiTransportista = {
     required_documents: DocumentKind[];
     missing_documents: DocumentKind[];
     missing: string[];
+    /** Faltan los datos de cobro, pero su cuenta bancaria ya espera a que Smayta la revise. */
+    payout_in_review?: boolean;
+    /** Reparto con flota: la flota que pidió y la suya cuando Smayta lo confirma (servidores antiguos no lo mandan). */
+    fleet?: { profile: boolean; requested: Fleet | null; joined: Fleet | null };
     documents: DriverDocument[];
     /** Fotos del vehículo (la primera la ve el cliente con la matrícula); servidores antiguos no la mandan. */
     vehicle_photos?: { id: string; url: string }[];
@@ -167,6 +173,9 @@ export type DriverScore = {
     at: string | null;
 };
 
+/** Una flota (empresa de transporte de Smayta) a la que puede unirse el repartidor. */
+export type Fleet = { id: string; name: string; city: string | null; phone: string | null; email: string | null };
+
 export type TransportistaInput = Partial<{
     name: string;
     phone: string;
@@ -174,6 +183,7 @@ export type TransportistaInput = Partial<{
     country: 'ES' | 'DZ';
     vehicle_kind: VehicleKind;
     vehicle_plate: string | null;
+    work_profile: string;
     legal_name: string | null;
     tax_id: string | null;
     address_line: string | null;
@@ -182,6 +192,7 @@ export type TransportistaInput = Partial<{
     province: string | null;
     holder_name: string | null;
     iban: string | null;
+    fleet_request_id: string | null;
     accept_conditions: true;
 }>;
 
@@ -236,6 +247,18 @@ export type IdentityView = {
     required: boolean;
     state: IdentityState;
     last: { status: string; country: string; document_type: string; submitted_at: string; reject_reason: string | null; review_note: string | null } | null;
+    /** Lo que además acepta el servidor con el envío (`capture`, `portrait`, `signature`); los antiguos no lo mandan. */
+    accepts?: string[];
+};
+
+/** Lo que ha comprobado la app durante la captura guiada (se ve en el panel de Smayta). */
+export type IdentityCaptureReport = {
+    source: 'app';
+    liveness: 'passed' | 'failed' | 'skipped';
+    directions: string[];
+    tilt: 'done' | 'incomplete' | 'skipped';
+    card_access_number?: string | null;
+    permit_class?: string | null;
 };
 
 // Revisión del vehículo antes de salir y mantenimiento (docs/transporte-vehiculo.md del repo de Smayta).
@@ -319,7 +342,11 @@ export const smayta = {
     /** Crea la cuenta de Smayta (la misma que en la web) y entra con ella. */
     async register(input: { email: string; password: string; first_name: string; last_name: string; phone: string; privacy?: boolean }): Promise<void> {
         const email = input.email.trim();
-        const { token } = await request<{ token: string }>('/auth/customer/emailpass/register', { method: 'POST', body: { email, password: input.password }, token: null });
+        // Medusa contesta 401 cuando el correo ya tiene cuenta: no es una sesión caducada.
+        const { token } = await request<{ token: string }>('/auth/customer/emailpass/register', { method: 'POST', body: { email, password: input.password }, token: null }).catch((err) => {
+            if (err instanceof SmaytaApiError && err.status === 401) throw new SmaytaApiError(409, 'email_taken', 'email_taken');
+            throw err;
+        });
         await request('/store/customers', {
             method: 'POST',
             // El idioma de la app: el correo de bienvenida de Smayta sale en él.
@@ -390,6 +417,12 @@ export const smayta = {
         return transportista;
     },
 
+    /** Flotas de su país a las que puede unirse (reparto con flota). */
+    async fleets(): Promise<Fleet[]> {
+        const { flotas } = await request<{ flotas: Fleet[] }>('/store/transporte/flotas');
+        return flotas;
+    },
+
     async saveTransportista(input: TransportistaInput): Promise<MiTransportista> {
         const { transportista } = await request<{ transportista: MiTransportista }>('/store/transporte/transportista', { method: 'POST', body: input });
         return transportista;
@@ -422,7 +455,11 @@ export const smayta = {
         return identity;
     },
 
-    async submitIdentity(input: { country: string; document_type: string; nin?: string | null; front: PhotoFile; back: PhotoFile | null; selfie: PhotoFile }): Promise<IdentityView> {
+    async submitIdentity(input: {
+        country: string; document_type: string; nin?: string | null; front: PhotoFile; back: PhotoFile | null; selfie: PhotoFile;
+        /** Solo si el servidor lo acepta (`IdentityView.accepts`). */
+        capture?: IdentityCaptureReport; portrait?: PhotoFile; signature?: PhotoFile;
+    }): Promise<IdentityView> {
         const form = new FormData();
         form.append('country', input.country);
         form.append('document_type', input.document_type);
@@ -432,6 +469,9 @@ export const smayta = {
         form.append('front', input.front as any);
         if (input.back) form.append('back', input.back as any);
         form.append('selfie', input.selfie as any);
+        if (input.capture) form.append('capture', JSON.stringify(input.capture));
+        if (input.portrait) form.append('portrait', input.portrait as any);
+        if (input.signature) form.append('signature', input.signature as any);
         const { identity } = await request<{ identity: IdentityView }>('/store/identidad', { method: 'POST', form });
         return identity;
     },

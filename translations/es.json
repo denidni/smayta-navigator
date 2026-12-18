@@ -421,7 +421,11 @@
         "yourVerificationCodeWasSentVia": "Te hemos enviado el código por"
     },
     "Smayta": {
-        "cargoPhoto": {"view":"Ver foto de la carga","account":"Entra con tu cuenta Smayta para ver la foto.","unavailable":"No se pudo ver la foto de la carga."},
+        "cargoPhoto": {
+            "view": "Ver foto de la carga",
+            "account": "Entra con tu cuenta Smayta para ver la foto.",
+            "unavailable": "No se pudo ver la foto de la carga."
+        },
         "chooseNavigationApp": "¿Con qué app quieres navegar?",
         "nowPickup": "Ahora: recogida",
         "nowDropoff": "Ahora: entrega",
@@ -480,6 +484,7 @@
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
             "session": "Tu sesión de Smayta ha caducado. Vuelve a entrar.",
+            "emailTaken": "Ya hay una cuenta de Smayta con este correo. Toca «Ya tengo cuenta: entrar» y entra con ella.",
             "tooMany": "Demasiados intentos. Espera un poco y vuelve a probar.",
             "generic": "Algo ha fallado. Vuelve a intentarlo.",
             "login": "Correo o contraseña incorrectos.",
@@ -494,7 +499,11 @@
             "signedInAs": "Has entrado como",
             "driverTitle": "Conductor de SmaytaGo",
             "driverNone": "Aún no te has dado de alta como conductor.",
-            "driverPending": "Smayta está revisando tu alta. Documentos que faltan: {{count}}.",
+            "driverPending": {
+                "one": "Smayta está revisando tu alta. Te falta subir 1 documento.",
+                "other": "Smayta está revisando tu alta. Te faltan {{count}} documentos por subir."
+            },
+            "driverReviewing": "Smayta está revisando tu alta y tus documentos.",
             "driverActive": "Estás activo: ya recibes viajes en esta app.",
             "driverActiveNoApp": "Estás activo. En unos minutos podrás entrar como conductor con tu teléfono.",
             "driverSuspended": "Tu cuenta de conductor está suspendida. Revisa tus documentos o el efectivo pendiente.",
@@ -595,7 +604,28 @@
             "askExpiry": "¿Cuándo caduca: {{document}}?",
             "community_license": "Licencia comunitaria",
             "community_licenseHint": "Adjunta la licencia comunitaria de tu vehículo.",
-            "pdfHint": "Puedes elegir un PDF en Archivos o adjuntar una foto cuando el documento lo permita."
+            "pdfHint": "Puedes elegir un PDF en Archivos o adjuntar una foto cuando el documento lo permita.",
+            "photoTips": "Antes de la foto: que se vean las cuatro esquinas, el texto nítido y sin reflejos del flash.",
+            "driver_card": "Tarjeta del conductor",
+            "driver_cardHint": "La tarjeta o permiso municipal de conductor (VTC o taxi) o tu CAP, por las dos caras.",
+            "transport_license": "Licencia de transporte",
+            "transport_licenseHint": "Tu licencia VTC, VD o de taxi, con la fecha de caducidad.",
+            "social_security": "Alta en la Seguridad Social",
+            "social_securityHint": "El alta o el recibo de la Seguridad Social que te da tu flota.",
+            "sentTitle": "¡Gracias!",
+            "sentBody": "Hemos recibido: {{document}}. Una persona de Smayta lo revisa, normalmente en menos de 1 día laborable, y te avisamos por correo si hay que corregir algo."
+        },
+        "fleet": {
+            "step": "Elige tu flota",
+            "title": "Elige tu flota",
+            "intro": "Reparte con una de las flotas que trabajan con Smayta. La flota te da de alta en la Seguridad Social y te paga; Smayta confirma que eres de ella.",
+            "loading": "Cargando flotas…",
+            "none": "Aún no hay flotas en tu país. Escríbenos y te ponemos en contacto con una.",
+            "choose": "Elegir esta flota",
+            "sending": "Enviando…",
+            "waiting": "Pedida: Smayta lo confirma con la flota",
+            "requested": "Hemos pedido a la flota que te una",
+            "joined": "Repartes con la flota {{name}}"
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -628,7 +658,10 @@
             },
             "nin": "Número de identificación nacional (NIN)",
             "ninHint": "Las 18 cifras de «رقم التعريف الوطني» en el anverso de tu CNI biométrica (no es el número de la tarjeta de 9 cifras).",
-            "ninInvalid": "Escribe un NIN válido: 18 cifras."
+            "ninInvalid": "Escribe un NIN válido: 18 cifras.",
+            "anyDocument": "Sirve el DNI, el TIE (NIE) o el pasaporte de España, y la CNI o el pasaporte de Argelia. La app reconoce cuál es.",
+            "notRecognised": "No hemos reconocido el documento. Dinos cuál es:",
+            "needBack": "Falta la foto del reverso: vuelve a hacer las fotos."
         },
         "wallet": {
             "title": "Saldo y cartera",
@@ -800,6 +833,98 @@
                 "max": "Has llegado al máximo de mantenimientos",
                 "notFound": "No encontrado"
             }
+        },
+        "signup": {
+            "cityTitle": "Empieza a ganar con SmaytaGo",
+            "cityHint": "Tú decides cuándo y dónde trabajas.",
+            "city": "Ciudad donde quieres trabajar",
+            "profileTitle": "¿Cómo quieres trabajar?",
+            "vehicleTitle": "¿Con qué vehículo?",
+            "termsTitle": "Condiciones de colaboración",
+            "termsHint": "Lee las condiciones de SmaytaGo. Al aceptarlas te das de alta y sigues con tus documentos.",
+            "termsRead": "Leer las condiciones",
+            "termsAccept": "Acepto y me doy de alta",
+            "next": "Siguiente",
+            "back": "Atrás",
+            "welcome": "Te damos la bienvenida, {{name}}",
+            "stepsLeft": {
+                "one": "Completa 1 paso más para empezar a trabajar.",
+                "other": "Completa {{count}} pasos más para empezar a trabajar."
+            },
+            "stepsDone": "Has hecho todos los pasos. Smayta lo está revisando.",
+            "stepTerms": "Condiciones",
+            "stepIdentity": "Documento de identidad y selfie",
+            "stepPayout": "Datos de cobro",
+            "stepVehicle": "Tu vehículo",
+            "phoneConfirmHint": "Te mandamos un código por WhatsApp o SMS para confirmar que este teléfono es tuyo: con él entrarás en la app del conductor.",
+            "phoneConfirmed": "Teléfono confirmado ✓",
+            "phoneResend": "Enviar otro código",
+            "phoneRetry": "Volver a intentarlo",
+            "registeredFor": "Te registras para",
+            "registrationChange": "Elegir ciudad y perfil",
+            "nextRecommended": "Siguiente paso recomendado",
+            "registrationTitle": "Cambia dónde y cómo trabajas",
+            "registrationEffectTitle": "Puede afectar a tu alta",
+            "registrationEffect": "Según la ciudad y el perfil que elijas, puede que tengas que subir otros documentos o que Smayta vuelva a revisarlos.",
+            "registrationConfirm": "Confirmar cambios",
+            "registrationSaved": "Datos del alta actualizados",
+            "backToSteps": "‹ Volver a los pasos",
+            "state": {
+                "done": "Completado",
+                "review": "En revisión",
+                "fix": "Hay que corregirlo",
+                "todo": "Empezar"
+            },
+            "profiles": {
+                "fleet_delivery": {
+                    "title": "Reparto con una flota",
+                    "hint": "Repartes en bici, patinete, moto o coche para una empresa de reparto."
+                },
+                "vtc_employee": {
+                    "title": "Conductor VTC asalariado",
+                    "hint": "Conduces para una empresa o un titular con licencias VTC."
+                },
+                "vtc_owner": {
+                    "title": "Con licencias VTC",
+                    "hint": "Eres empresa o autónomo con tus licencias VTC."
+                },
+                "vd_owner": {
+                    "title": "Con licencias VD",
+                    "hint": "Eres empresa o autónomo con licencias VD de autocar o minibús."
+                },
+                "vd_employee": {
+                    "title": "Sin licencias VD",
+                    "hint": "Conduces el autocar o minibús de una empresa con licencias VD."
+                },
+                "taxi_employee": {
+                    "title": "Taxista asalariado",
+                    "hint": "Conduces el taxi de otro titular, con tu permiso municipal."
+                },
+                "taxi_owner": {
+                    "title": "Propietario de licencia de taxi",
+                    "hint": "Tienes una o más licencias de taxi."
+                },
+                "dz_vtc": {
+                    "title": "Chófer VTC",
+                    "hint": "Llevas pasajeros con tu coche."
+                },
+                "dz_taxi": {
+                    "title": "Taxista",
+                    "hint": "Tienes un taxi con su licencia."
+                },
+                "dz_food_delivery": {
+                    "title": "Reparto de comida y compras",
+                    "hint": "Repartes comida y compras en bici, patinete, moto o coche."
+                },
+                "dz_parcels_city": {
+                    "title": "Paquetes en la ciudad",
+                    "hint": "Repartes paquetes en tu ciudad en moto o coche."
+                },
+                "dz_parcels_intercity": {
+                    "title": "Paquetes entre wilayas",
+                    "hint": "Llevas paquetes de una wilaya a otra en furgoneta o camión."
+                }
+            }
         }
     },
     "AccountContacts": {
@@ -841,7 +966,9 @@
         "back": "Reverso del carné",
         "continue": "Continuar con las dos caras",
         "cameraError": "No se pudo abrir la cámara o la galería. Comprueba el permiso de cámara e inténtalo de nuevo.",
-        "pdfError": "No se pudo preparar el carné. Selecciona de nuevo las dos caras."
+        "pdfError": "No se pudo preparar el carné. Selecciona de nuevo las dos caras.",
+        "guided": "Hacer foto del carné",
+        "orManual": "O sube cada cara por separado:"
     },
     "DocumentFiles": {
         "choosePdf": "Elegir PDF",
@@ -909,5 +1036,139 @@
         "requestFailed": "No se ha podido completar la petición. Inténtalo otra vez.",
         "countryES": "España",
         "countryDZ": "Argelia"
+    },
+    "IdentityFlow": {
+        "close": "Cerrar",
+        "doc": {
+            "fit": "Encaje el documento en el marco",
+            "processing": "Procesando el documento...",
+            "tilt": "Incline el documento",
+            "flip": "Dé la vuelta al documento",
+            "help": "Acerque el documento y evite los reflejos",
+            "fitBack": "Encaje el reverso en el marco",
+            "license": "Encaje el anverso del carné de conducir",
+            "licenseBack": "Encaje el reverso del carné de conducir",
+            "manual": "Si no se hace sola, pulse el botón para hacer la foto",
+            "shutter": "Hacer la foto"
+        },
+        "selfie": {
+            "title": "¡Hora de hacer un selfie!",
+            "prepare": "Prepárese",
+            "light": "Buena iluminación.",
+            "accessories": "Sin accesorios: gafas, máscara, sombrero, etc.",
+            "eyes": "Cámara al nivel de los ojos.",
+            "start": "Empezar",
+            "preparing": "Preparando el servicio...",
+            "noFace": "Coloque la cara dentro del círculo",
+            "closer": "Acérquese",
+            "farther": "Aléjese",
+            "center": "Mire de frente al círculo",
+            "still": "Quédese quieto",
+            "turn": "Gire un poco la cabeza",
+            "processing": "Procesamiento...",
+            "noFacePhoto": "No se ve la cara en la foto. Mire de frente al círculo.",
+            "directions": {
+                "up": "Hacia arriba",
+                "down": "Hacia abajo",
+                "left": "Hacia la izquierda",
+                "right": "Hacia la derecha"
+            }
+        },
+        "results": {
+            "title": "Resultados",
+            "back": "Volver",
+            "tabs": {
+                "general": "Resultado general",
+                "text": "Datos de texto",
+                "images": "Imágenes",
+                "security": "Comprobaciones de seguridad",
+                "checks": "Comprobaciones"
+            },
+            "sexAge": "{{sex}}, Edad {{age}}",
+            "sex": {
+                "M": "Masculino",
+                "F": "Femenino"
+            },
+            "noMrz": "No se ha podido leer la zona MRZ del documento. Una persona de Smayta lo revisará con las fotos.",
+            "legend": "—: sin comprobar automáticamente; lo revisa una persona de Smayta.",
+            "state": {
+                "ok": "Correcto",
+                "failed": "No supera la comprobación",
+                "unchecked": "Sin comprobar"
+            },
+            "overall": "Resultado global",
+            "liveness": "Prueba de vida",
+            "faceMatch": "Comparación facial",
+            "fields": {
+                "issuingCode": "Código del estado emisor",
+                "supportNumber": "Número de soporte",
+                "documentNumber": "Número de documento",
+                "expiryDate": "Fecha de expiración",
+                "birthDate": "Fecha de nacimiento",
+                "personalNumber": "Número personal",
+                "surname": "Apellido",
+                "givenNames": "Nombre",
+                "nationalityCode": "Código de nacionalidad",
+                "nationality": "Nacionalidad",
+                "sex": "Sexo",
+                "issuingState": "Estado de emisión",
+                "permitClass": "Clase de permiso",
+                "cardAccessNumber": "Número de acceso a la tarjeta",
+                "age": "Edad",
+                "monthsToExpiry": "Meses hasta la fecha de expiración"
+            },
+            "images": {
+                "portrait": "Foto",
+                "signature": "Firma",
+                "front": "Imagen de documento",
+                "back": "Reverso del documento",
+                "selfie": "Selfie"
+            },
+            "security": {
+                "holograms": "Detección de hologramas",
+                "photoMatch": "Comparación de fotos"
+            },
+            "checks": {
+                "biometric": "Verificación biométrica",
+                "faceMatch": "Comparación facial",
+                "liveness": "Liveness check",
+                "document": "Verificación del documento",
+                "optical": "Ópticos",
+                "documentType": "Tipo de documento",
+                "textFields": "Campos de texto",
+                "imageQuality": "Calidad de la imagen",
+                "authenticity": "Autenticidad",
+                "rfid": "Chip RFID",
+                "bac": "Control básico de acceso (BAC)",
+                "pace": "Establecimiento de conexión con autenticación de contraseña (PACE)",
+                "ca": "Autenticación del chip (CA)",
+                "ta": "Autenticación del terminal (TA)",
+                "aa": "Autenticación activa (AA)",
+                "pa": "Autenticación pasiva (PA)"
+            }
+        },
+        "docTitle": {
+            "dni": "España - Documento nacional de identidad",
+            "nie": "España - Permiso de residencia (TIE)",
+            "cni": "Argelia - Carte nationale d'identité",
+            "passport": "Pasaporte",
+            "id_card": "Documento de identidad"
+        },
+        "countries": {
+            "ESP": "España",
+            "DZA": "Argelia",
+            "MAR": "Marruecos",
+            "TUN": "Túnez",
+            "FRA": "Francia",
+            "PRT": "Portugal",
+            "ITA": "Italia",
+            "D": "Alemania",
+            "ROU": "Rumanía",
+            "GBR": "Reino Unido",
+            "NLD": "Países Bajos",
+            "BEL": "Bélgica",
+            "SEN": "Senegal",
+            "MLI": "Malí"
+        }
     }
 }
