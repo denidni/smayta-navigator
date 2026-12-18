@@ -44,6 +44,12 @@ const DriverAccountScreen = () => {
         toast.success(t('AccountScreen.signedOut'));
     };
 
+    // Teléfono compartido: sale del conductor y de la cuenta Smayta a la vez.
+    const handleSignoutAll = () => {
+        logout({ allSessions: true });
+        toast.success(t('AccountScreen.signedOutAll'));
+    };
+
     const handleOpenTermsOfService = async () => {
         const url = nationalHelpUrl(language?.code, '/info/condiciones');
         if(!url)return;
@@ -399,6 +405,11 @@ const DriverAccountScreen = () => {
                             <Button.Icon>{isSigningOut ? <Spinner color={theme['$errorText'].val} /> : <YStack />}</Button.Icon>
                             <Button.Text color='$errorText' fontWeight='bold'>
                                 {t('AccountScreen.signOut')}
+                            </Button.Text>
+                        </Button>
+                        <Button marginTop='$3' bg='transparent' borderWidth={1} borderColor='$errorBorder' size='$5' onPress={handleSignoutAll} rounded width='100%'>
+                            <Button.Text color='$error' fontWeight='bold'>
+                                {t('AccountScreen.signOutAll')}
                             </Button.Text>
                         </Button>
                     </YStack>

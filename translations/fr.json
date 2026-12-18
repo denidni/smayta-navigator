@@ -52,6 +52,8 @@
         "clearCache": "Vider le cache",
         "signOut": "Se déconnecter",
         "signedOut": "Déconnecté.",
+        "signOutAll": "Fermer toutes les sessions sur ce téléphone",
+        "signedOutAll": "Toutes les sessions sont fermées sur ce téléphone.",
         "cacheCleared": "Cache vidé.",
         "schemeChanged": "Mode {{selectedScheme}} activé.",
         "languageChanged": "Langue : {{selectedLanguage}}.",
