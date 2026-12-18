@@ -795,6 +795,26 @@
                 "max": "Vous avez atteint le nombre maximum d'entretiens",
                 "notFound": "Introuvable"
             }
+        },
+        "offer": {
+            "titleExclusive": "Course pour vous",
+            "titleOpen": "Course à proximité",
+            "hintExclusive": "Proposée à vous seul. Sans réponse à temps, elle passe au chauffeur suivant.",
+            "hintOpen": "Les chauffeurs proches la voient : le premier qui accepte l'obtient.",
+            "secondsLeft": "Il reste {{seconds}} secondes",
+            "loading": "Chargement de la course…",
+            "toPickup": "À {{distance}} du retrait",
+            "trip": "Course de {{distance}}",
+            "cash": "Encaissez {{amount}} en espèces à la livraison",
+            "accept": "Accepter",
+            "decline": "Refuser",
+            "declineCounts": "Refuser ou laisser passer compte dans votre taux d'acceptation.",
+            "expired": "Temps écoulé : la course est passée à un autre chauffeur.",
+            "tooLate": "Cette course n'est plus disponible.",
+            "channelName": "Offres de course",
+            "channelDescription": "Sonne et vibre quand une course arrive.",
+            "pickup": "Retrait",
+            "dropoff": "Livraison"
         }
     }
 }

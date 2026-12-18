@@ -21,6 +21,13 @@ está en [README.fleetbase.md](README.fleetbase.md).
 - Enlace al código fuente dentro de la app (lo pide la AGPL).
 - GPS en segundo plano propio en Android (ver abajo), sin la licencia de pago
   de Transistorsoft.
+- Ofertas de viaje a pantalla completa con cuenta atrás, tono propio
+  (`smayta_oferta.wav`) y vibración, como en las apps de reparto grandes
+  (`src/components/OfferAlertHost.tsx`). La oferta en exclusiva de Smayta
+  dura lo que diga el servidor (`GET /store/transporte/transportista/oferta`,
+  2 minutos) y se puede rechazar para que pase enseguida al siguiente; la
+  abierta a todos suena 30 segundos y luego sigue en la lista. Solo con el
+  conductor conectado.
 
 El marketplace de Smayta habla con Fleetbase solo por su API; este repositorio
 no lleva código de Smayta ni Smayta lleva código de Fleetbase.

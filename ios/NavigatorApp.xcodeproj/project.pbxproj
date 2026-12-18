@@ -13,6 +13,7 @@
 		D30686B2F86D1216E3CA9ABF /* libPods-NavigatorApp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 4582082878954F8C8280EDB3 /* libPods-NavigatorApp.a */; };
 		E4AFEC662CF6BA4C000EDE15 /* Config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = E4AFEC652CF6BA4C000EDE15 /* Config.xcconfig */; };
 		E4CDF7812CE20AF900D34FBB /* BootSplash.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E4CDF7802CE20AF900D34FBB /* BootSplash.storyboard */; };
+		5A17E0F22F0A6C3B00C0FFEE /* smayta_oferta.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5A17E0F12F0A6C3B00C0FFEE /* smayta_oferta.wav */; };
 		FB15EE06433579CB8F2910C6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -20,6 +21,7 @@
 		13B07F961A680F5B00A75B9A /* NavigatorApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NavigatorApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = NavigatorApp/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = NavigatorApp/Info.plist; sourceTree = "<group>"; };
+		5A17E0F12F0A6C3B00C0FFEE /* smayta_oferta.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = smayta_oferta.wav; path = NavigatorApp/smayta_oferta.wav; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = NavigatorApp/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4582082878954F8C8280EDB3 /* libPods-NavigatorApp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-NavigatorApp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = NavigatorApp/AppDelegate.swift; sourceTree = "<group>"; };
@@ -54,6 +56,7 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
+				5A17E0F12F0A6C3B00C0FFEE /* smayta_oferta.wav */,
 			);
 			name = NavigatorApp;
 			sourceTree = "<group>";
@@ -170,6 +173,7 @@
 				E4AFEC662CF6BA4C000EDE15 /* Config.xcconfig in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				FB15EE06433579CB8F2910C6 /* PrivacyInfo.xcprivacy in Resources */,
+				5A17E0F22F0A6C3B00C0FFEE /* smayta_oferta.wav in Resources */,
 				E4CDF7812CE20AF900D34FBB /* BootSplash.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -6,6 +6,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useChat } from '../contexts/ChatContext';
 import { useOrderManager } from '../contexts/OrderManagerContext';
 import useFleetbase from '../hooks/use-fleetbase';
+import OfferAlertHost from '../components/OfferAlertHost';
 
 const getCurrentScreen = (tabNavigation) => {
     const tabState = tabNavigation.getState?.();
@@ -106,7 +107,13 @@ const DriverLayout = ({ children, state, descriptors, navigation: tabNavigation 
         };
     }, [addNotificationListener, removeNotificationListener, fleetbase, tabNavigation, navigation]);
 
-    return <View style={{ width: '100%', height: '100%', flex: 1 }}>{children}</View>;
+    return (
+        <View style={{ width: '100%', height: '100%', flex: 1 }}>
+            {children}
+            {/* SmaytaGo: ofertas de viaje con cuenta atrás, sonido y vibración. */}
+            <OfferAlertHost />
+        </View>
+    );
 };
 
 export default DriverLayout;

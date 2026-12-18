@@ -48,7 +48,9 @@ export const NotificationProvider = ({ children }) => {
             // Notify all listeners
             notificationListeners.current.forEach((listener) => listener(notification, 'received'));
 
-            completion({ alert: true, sound: true, badge: false });
+            // Oferta de viaje (utils/offer-ringer.ts): ya se ve en pantalla, solo suena.
+            const isOffer = Boolean(notification?.payload?.smayta_offer);
+            completion({ alert: !isOffer, sound: true, badge: false });
         });
 
         // Notification opened handler
