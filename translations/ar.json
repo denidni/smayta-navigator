@@ -52,6 +52,8 @@
         "clearCache": "مسح ذاكرة التخزين المؤقت",
         "signOut": "تسجيل الخروج",
         "signedOut": "تم تسجيل الخروج.",
+        "signOutAll": "تسجيل الخروج من كل الجلسات على هذا الهاتف",
+        "signedOutAll": "تم تسجيل الخروج من كل الجلسات على هذا الهاتف.",
         "cacheCleared": "تم مسح ذاكرة التخزين المؤقت.",
         "schemeChanged": "الوضع الحالي: {{selectedScheme}}.",
         "languageChanged": "اللغة الحالية: {{selectedLanguage}}.",

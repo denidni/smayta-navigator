@@ -52,6 +52,8 @@
         "clearCache": "Clear Cache",
         "signOut": "Sign Out",
         "signedOut": "Signed Out.",
+        "signOutAll": "Sign out of all sessions on this phone",
+        "signedOutAll": "Signed out of all sessions on this phone.",
         "cacheCleared": "Cache Cleared.",
         "schemeChanged": "Now using {{selectedScheme}} mode.",
         "languageChanged": "Now using {{selectedLanguage}}.",

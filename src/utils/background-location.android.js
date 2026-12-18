@@ -43,6 +43,16 @@ const BackgroundLocation = {
         return withCallbacks(Native ? Native.stop() : missing(), success, failure);
     },
 
+    /** Cierre de sesión: para el GPS y borra del teléfono destino, token y posiciones pendientes. */
+    reset(_config, success, failure) {
+        return withCallbacks(Native ? Native.reset() : missing(), success, failure);
+    },
+
+    /** La cola ya la borra reset en Android (mismo uso que Transistorsoft). */
+    destroyLocations(success, failure) {
+        return withCallbacks(Promise.resolve(true), success, failure);
+    },
+
     getState(success, failure) {
         return withCallbacks(Native ? Native.getState() : missing(), success, failure);
     },
@@ -59,6 +69,12 @@ const BackgroundLocation = {
             subs.push(emitter.addListener('SmaytaLocation.error', failure));
         }
         return { remove: () => subs.forEach((s) => s.remove()) };
+    },
+
+    /** Respuestas del servidor que la app tiene que saber; hoy solo 401 (sesión caducada). */
+    onHttp(callback) {
+        if (!emitter) return noop;
+        return emitter.addListener('SmaytaLocation.http', (response) => callback?.(response));
     },
 
     /** Avisa cuando el conductor pasa de quieto a en marcha o al revés (según la velocidad). */

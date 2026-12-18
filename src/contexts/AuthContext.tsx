@@ -5,6 +5,7 @@ import { Driver } from '@fleetbase/sdk';
 import { later, isArray, navigatorConfig } from '../utils';
 import useStorage, { storage } from '../hooks/use-storage';
 import useFleetbase from '../hooks/use-fleetbase';
+import { smayta } from '../utils/smayta-api';
 import { useLanguage } from './LanguageContext';
 import { useNotification } from './NotificationContext';
 
@@ -341,7 +342,11 @@ export const AuthProvider = ({ children }) => {
     }, [state.driver]);
 
     // Logout: Clear session
-    const logout = useCallback(() => {
+    // Salir del conductor deja abierta la cuenta Smayta, y al revés (prueba de Codex
+    // en el PR 27). `allSessions` («Cerrar todas las sesiones en este móvil», para un
+    // teléfono compartido) cierra también la cuenta Smayta con su revocación.
+    // El GPS se para y se borra en CountryEntry al quedarse sin conductor.
+    const logout = useCallback((options = {}) => {
         dispatch({ type: 'LOGOUT', isSigningOut: true });
 
         // Remove driver session
@@ -349,6 +354,12 @@ export const AuthProvider = ({ children }) => {
 
         // Clear storage/ cache
         clearSessionData();
+
+        if (options?.allSessions === true) {
+            Promise.resolve()
+                .then(() => smayta.logout())
+                .catch(() => console.warn('[AuthContext] Smayta account sign-out failed'));
+        }
 
         // Reset locale
         setLocale(navigatorConfig('defaultLocale', 'en'));

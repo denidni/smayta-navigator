@@ -1,8 +1,8 @@
 import { useMemo, useCallback } from 'react';
 import Fleetbase from '@fleetbase/sdk';
 import { useConfig } from '../contexts/ConfigContext';
-import useStorage, { storage, remove } from './use-storage';
-import { DRIVER_ISSUER_KEY, driverIssuer, isDriverSessionToken } from '../utils/driver-session';
+import useStorage, { storage } from './use-storage';
+import { clearDriverSession, driverIssuer, isDriverSessionToken } from '../utils/driver-session';
 import { createDriverClient } from '../utils/driver-client';
 import { config } from '../utils';
 import { translate } from '../utils/localize';
@@ -16,7 +16,7 @@ const useFleetbase=()=>{
         try{
             const fleetbase=createDriverClient(authToken,host,Fleetbase,{
                 currentToken:()=>storage.getString('_driver_token'),
-                onUnauthorized:()=>{remove('_driver_token');remove('driver');remove('organizations');remove(DRIVER_ISSUER_KEY);},
+                onUnauthorized:()=>clearDriverSession(storage),
                 message:()=>translate('GoAccess.requestFailed'),
             });
             return {fleetbase,error:null};

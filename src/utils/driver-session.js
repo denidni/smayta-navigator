@@ -20,3 +20,7 @@ export function persistDriverSession(storage,result,get){
     storage.remove('_driver_token');storage.remove('organizations');storage.remove('driver');
     storage.set(DRIVER_ISSUER_KEY,issuer);storage.set('driver',result.driver);storage.set('_driver_token',result.driver.token);
 }
+/** Borra la sesión del conductor (token, ficha, organizaciones y emisor); la cuenta Smayta no se toca. */
+export function clearDriverSession(storage){
+    for(const key of ['_driver_token','driver','organizations',DRIVER_ISSUER_KEY])storage.remove(key);
+}

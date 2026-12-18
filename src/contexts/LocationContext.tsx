@@ -11,6 +11,9 @@ import useStorage from '../hooks/use-storage';
 import useFleetbase from '../hooks/use-fleetbase';
 
 import { translate } from '../utils/localize';
+import { watchTrackingUnauthorized } from '../utils/tracking-session';
+import { clearDriverSession } from '../utils/driver-session';
+import { storage as appStorage } from '../hooks/use-storage';
 const LocationContext = createContext({
     location: null,
     isTracking: false,
@@ -206,6 +209,9 @@ export const LocationProvider = ({ children }) => {
 
         // Subscribe to motion and activity events.
         subscriptions.push(BackgroundGeolocation.onMotionChange(onMotionChange));
+
+        // 401 al mandar posiciones: el token ya no vale, se cierra la sesión del conductor.
+        subscriptions.push({ remove: watchTrackingUnauthorized(() => clearDriverSession(appStorage)) });
 
         // Clean up the listener when unmounting.
         return () => {

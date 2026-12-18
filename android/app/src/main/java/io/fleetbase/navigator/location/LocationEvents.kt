@@ -14,6 +14,7 @@ object LocationEvents {
     const val LOCATION = "SmaytaLocation.location"
     const val ERROR = "SmaytaLocation.error"
     const val STATE = "SmaytaLocation.state"
+    const val HTTP = "SmaytaLocation.http"
 
     @Volatile
     private var context: WeakReference<ReactApplicationContext>? = null
@@ -35,6 +36,12 @@ object LocationEvents {
     fun location(json: JSONObject) = emit(LOCATION, toMap(json))
 
     fun error(code: String) = emit(ERROR, Arguments.createMap().apply { putString("code", code) })
+
+    /** Respuesta del servidor que la app tiene que saber (401: sesión caducada). */
+    fun http(status: Int) = emit(HTTP, Arguments.createMap().apply {
+        putInt("status", status)
+        putBoolean("success", false)
+    })
 
     fun state(enabled: Boolean) = emit(STATE, Arguments.createMap().apply { putBoolean("enabled", enabled) })
 

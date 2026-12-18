@@ -76,6 +76,18 @@ class LocationModule(private val reactContext: ReactApplicationContext) : ReactC
         promise.resolve(state())
     }
 
+    /** Cierre de sesión: para el GPS y borra del teléfono destino, token y posiciones pendientes. */
+    @ReactMethod
+    fun reset(promise: Promise) {
+        try {
+            LocationService.stop(reactContext)
+            settings.clearSession()
+            promise.resolve(state())
+        } catch (e: Exception) {
+            promise.reject("reset_failed", e.message, e)
+        }
+    }
+
     @ReactMethod
     fun getState(promise: Promise) {
         promise.resolve(state())

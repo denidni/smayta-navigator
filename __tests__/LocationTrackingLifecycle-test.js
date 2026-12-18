@@ -26,6 +26,7 @@ jest.mock('../src/utils/background-location', () => ({
         getCurrentPosition: jest.fn(),
         onLocation: jest.fn(() => ({ remove: jest.fn() })),
         onMotionChange: jest.fn(() => ({ remove: jest.fn() })),
+        onHttp: jest.fn(() => ({ remove: jest.fn() })),
         ready: jest.fn((config, callback) => callback({ enabled: false })),
         start: jest.fn((callback) => callback()),
         stop: jest.fn((callback) => callback()),
@@ -90,6 +91,8 @@ describe('location tracking lifecycle', () => {
 
         expect(BackgroundGeolocation.ready).toHaveBeenCalled();
         expect(BackgroundGeolocation.start).toHaveBeenCalled();
+        // Escucha las respuestas del envío de posiciones (401 = sesión caducada).
+        expect(BackgroundGeolocation.onHttp).toHaveBeenCalledWith(expect.any(Function));
         expect(BackgroundFetch.configure).toHaveBeenCalled();
     });
 

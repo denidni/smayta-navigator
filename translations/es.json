@@ -52,6 +52,8 @@
         "clearCache": "Borrar caché",
         "signOut": "Cerrar sesión",
         "signedOut": "Sesión cerrada.",
+        "signOutAll": "Cerrar todas las sesiones en este móvil",
+        "signedOutAll": "Sesiones cerradas en este móvil.",
         "cacheCleared": "Caché borrada.",
         "schemeChanged": "Ahora en modo {{selectedScheme}}.",
         "languageChanged": "Ahora en {{selectedLanguage}}.",

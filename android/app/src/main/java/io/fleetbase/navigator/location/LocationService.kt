@@ -138,13 +138,28 @@ class LocationService : Service(), LocationListener {
         val queue = settings.enqueue(target, body.toString())
         val delivered = mutableListOf<String>()
         for (item in queue) {
-            if (!post(target, item)) break
-            delivered.add(item)
+            when (post(target, item)) {
+                Delivery.SENT -> delivered.add(item)
+                Delivery.RETRY -> break
+                Delivery.SESSION_EXPIRED -> {
+                    // 401: el token ya no vale (caducado, cuenta cerrada u otro servidor).
+                    // No se sigue mandando con él, ni siquiera con la app cerrada: se
+                    // borra la sesión del GPS, se para y se avisa a la app.
+                    if (settings.target() == target) {
+                        settings.clearSession()
+                        LocationEvents.http(401)
+                        stop(this)
+                    }
+                    return
+                }
+            }
         }
         settings.acknowledge(target, delivered)
     }
 
-    private fun post(target: LocationRouting.Target, body: String): Boolean {
+    private enum class Delivery { SENT, RETRY, SESSION_EXPIRED }
+
+    private fun post(target: LocationRouting.Target, body: String): Delivery {
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(target.url).openConnection() as HttpURLConnection).apply {
@@ -159,14 +174,19 @@ class LocationService : Service(), LocationListener {
                 setRequestProperty("Accept", "application/json")
             }
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            val code = connection.responseCode
-            // Un error o redirección conserva la posición en su cola nacional.
-            code in 200..299
+            deliveryFor(connection.responseCode)
         } catch (e: Exception) {
-            false
+            Delivery.RETRY
         } finally {
             connection?.disconnect()
         }
+    }
+
+    /** 2xx enviada; 401 cierra la sesión; cualquier otro error o redirección conserva la posición en su cola. */
+    private fun deliveryFor(code: Int): Delivery = when (code) {
+        in 200..299 -> Delivery.SENT
+        401 -> Delivery.SESSION_EXPIRED
+        else -> Delivery.RETRY
     }
 
     private fun notification(): Notification {
