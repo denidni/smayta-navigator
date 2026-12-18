@@ -484,6 +484,7 @@
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
             "session": "Tu sesión de Smayta ha caducado. Vuelve a entrar.",
+            "emailTaken": "Ya hay una cuenta de Smayta con este correo. Toca «Ya tengo cuenta: entrar» y entra con ella.",
             "tooMany": "Demasiados intentos. Espera un poco y vuelve a probar.",
             "generic": "Algo ha fallado. Vuelve a intentarlo.",
             "login": "Correo o contraseña incorrectos.",
@@ -498,7 +499,11 @@
             "signedInAs": "Has entrado como",
             "driverTitle": "Conductor de SmaytaGo",
             "driverNone": "Aún no te has dado de alta como conductor.",
-            "driverPending": "Smayta está revisando tu alta. Documentos que faltan: {{count}}.",
+            "driverPending": {
+                "one": "Smayta está revisando tu alta. Te falta subir 1 documento.",
+                "other": "Smayta está revisando tu alta. Te faltan {{count}} documentos por subir."
+            },
+            "driverReviewing": "Smayta está revisando tu alta y tus documentos.",
             "driverActive": "Estás activo: ya recibes viajes en esta app.",
             "driverActiveNoApp": "Estás activo. En unos minutos podrás entrar como conductor con tu teléfono.",
             "driverSuspended": "Tu cuenta de conductor está suspendida. Revisa tus documentos o el efectivo pendiente.",
@@ -599,7 +604,28 @@
             "askExpiry": "¿Cuándo caduca: {{document}}?",
             "community_license": "Licencia comunitaria",
             "community_licenseHint": "Adjunta la licencia comunitaria de tu vehículo.",
-            "pdfHint": "Puedes elegir un PDF en Archivos o adjuntar una foto cuando el documento lo permita."
+            "pdfHint": "Puedes elegir un PDF en Archivos o adjuntar una foto cuando el documento lo permita.",
+            "photoTips": "Antes de la foto: que se vean las cuatro esquinas, el texto nítido y sin reflejos del flash.",
+            "driver_card": "Tarjeta del conductor",
+            "driver_cardHint": "La tarjeta o permiso municipal de conductor (VTC o taxi) o tu CAP, por las dos caras.",
+            "transport_license": "Licencia de transporte",
+            "transport_licenseHint": "Tu licencia VTC, VD o de taxi, con la fecha de caducidad.",
+            "social_security": "Alta en la Seguridad Social",
+            "social_securityHint": "El alta o el recibo de la Seguridad Social que te da tu flota.",
+            "sentTitle": "¡Gracias!",
+            "sentBody": "Hemos recibido: {{document}}. Una persona de Smayta lo revisa, normalmente en menos de 1 día laborable, y te avisamos por correo si hay que corregir algo."
+        },
+        "fleet": {
+            "step": "Elige tu flota",
+            "title": "Elige tu flota",
+            "intro": "Reparte con una de las flotas que trabajan con Smayta. La flota te da de alta en la Seguridad Social y te paga; Smayta confirma que eres de ella.",
+            "loading": "Cargando flotas…",
+            "none": "Aún no hay flotas en tu país. Escríbenos y te ponemos en contacto con una.",
+            "choose": "Elegir esta flota",
+            "sending": "Enviando…",
+            "waiting": "Pedida: Smayta lo confirma con la flota",
+            "requested": "Hemos pedido a la flota que te una",
+            "joined": "Repartes con la flota {{name}}"
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -806,6 +832,98 @@
                 "nextKm": "Los km del siguiente tienen que ser más que los de ahora",
                 "max": "Has llegado al máximo de mantenimientos",
                 "notFound": "No encontrado"
+            }
+        },
+        "signup": {
+            "cityTitle": "Empieza a ganar con SmaytaGo",
+            "cityHint": "Tú decides cuándo y dónde trabajas.",
+            "city": "Ciudad donde quieres trabajar",
+            "profileTitle": "¿Cómo quieres trabajar?",
+            "vehicleTitle": "¿Con qué vehículo?",
+            "termsTitle": "Condiciones de colaboración",
+            "termsHint": "Lee las condiciones de SmaytaGo. Al aceptarlas te das de alta y sigues con tus documentos.",
+            "termsRead": "Leer las condiciones",
+            "termsAccept": "Acepto y me doy de alta",
+            "next": "Siguiente",
+            "back": "Atrás",
+            "welcome": "Te damos la bienvenida, {{name}}",
+            "stepsLeft": {
+                "one": "Completa 1 paso más para empezar a trabajar.",
+                "other": "Completa {{count}} pasos más para empezar a trabajar."
+            },
+            "stepsDone": "Has hecho todos los pasos. Smayta lo está revisando.",
+            "stepTerms": "Condiciones",
+            "stepIdentity": "Documento de identidad y selfie",
+            "stepPayout": "Datos de cobro",
+            "stepVehicle": "Tu vehículo",
+            "phoneConfirmHint": "Te mandamos un código por WhatsApp o SMS para confirmar que este teléfono es tuyo: con él entrarás en la app del conductor.",
+            "phoneConfirmed": "Teléfono confirmado ✓",
+            "phoneResend": "Enviar otro código",
+            "phoneRetry": "Volver a intentarlo",
+            "registeredFor": "Te registras para",
+            "registrationChange": "Elegir ciudad y perfil",
+            "nextRecommended": "Siguiente paso recomendado",
+            "registrationTitle": "Cambia dónde y cómo trabajas",
+            "registrationEffectTitle": "Puede afectar a tu alta",
+            "registrationEffect": "Según la ciudad y el perfil que elijas, puede que tengas que subir otros documentos o que Smayta vuelva a revisarlos.",
+            "registrationConfirm": "Confirmar cambios",
+            "registrationSaved": "Datos del alta actualizados",
+            "backToSteps": "‹ Volver a los pasos",
+            "state": {
+                "done": "Completado",
+                "review": "En revisión",
+                "fix": "Hay que corregirlo",
+                "todo": "Empezar"
+            },
+            "profiles": {
+                "fleet_delivery": {
+                    "title": "Reparto con una flota",
+                    "hint": "Repartes en bici, patinete, moto o coche para una empresa de reparto."
+                },
+                "vtc_employee": {
+                    "title": "Conductor VTC asalariado",
+                    "hint": "Conduces para una empresa o un titular con licencias VTC."
+                },
+                "vtc_owner": {
+                    "title": "Con licencias VTC",
+                    "hint": "Eres empresa o autónomo con tus licencias VTC."
+                },
+                "vd_owner": {
+                    "title": "Con licencias VD",
+                    "hint": "Eres empresa o autónomo con licencias VD de autocar o minibús."
+                },
+                "vd_employee": {
+                    "title": "Sin licencias VD",
+                    "hint": "Conduces el autocar o minibús de una empresa con licencias VD."
+                },
+                "taxi_employee": {
+                    "title": "Taxista asalariado",
+                    "hint": "Conduces el taxi de otro titular, con tu permiso municipal."
+                },
+                "taxi_owner": {
+                    "title": "Propietario de licencia de taxi",
+                    "hint": "Tienes una o más licencias de taxi."
+                },
+                "dz_vtc": {
+                    "title": "Chófer VTC",
+                    "hint": "Llevas pasajeros con tu coche."
+                },
+                "dz_taxi": {
+                    "title": "Taxista",
+                    "hint": "Tienes un taxi con su licencia."
+                },
+                "dz_food_delivery": {
+                    "title": "Reparto de comida y compras",
+                    "hint": "Repartes comida y compras en bici, patinete, moto o coche."
+                },
+                "dz_parcels_city": {
+                    "title": "Paquetes en la ciudad",
+                    "hint": "Repartes paquetes en tu ciudad en moto o coche."
+                },
+                "dz_parcels_intercity": {
+                    "title": "Paquetes entre wilayas",
+                    "hint": "Llevas paquetes de una wilaya a otra en furgoneta o camión."
+                }
             }
         }
     },

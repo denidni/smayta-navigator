@@ -484,6 +484,7 @@
         "errors": {
             "network": "No connection to Smayta. Check your internet and try again.",
             "session": "Your Smayta session has expired. Sign in again.",
+            "emailTaken": "There is already a Smayta account with this email. Tap “I already have an account: sign in” and sign in with it.",
             "tooMany": "Too many attempts. Wait a little and try again.",
             "generic": "Something went wrong. Try again.",
             "login": "Wrong email or password.",
@@ -498,7 +499,11 @@
             "signedInAs": "Signed in as",
             "driverTitle": "SmaytaGo driver",
             "driverNone": "You have not signed up as a driver yet.",
-            "driverPending": "Smayta is reviewing your sign-up. Documents missing: {{count}}.",
+            "driverPending": {
+                "one": "Smayta is reviewing your sign-up. 1 document still to upload.",
+                "other": "Smayta is reviewing your sign-up. {{count}} documents still to upload."
+            },
+            "driverReviewing": "Smayta is reviewing your sign-up and your documents.",
             "driverActive": "You are active: you now receive trips in this app.",
             "driverActiveNoApp": "You are active. In a few minutes you can sign in as a driver with your phone.",
             "driverSuspended": "Your driver account is suspended. Check your documents or pending cash.",
@@ -599,7 +604,28 @@
             "askExpiry": "When does it expire: {{document}}?",
             "community_license": "Community licence",
             "community_licenseHint": "Attach the community licence for your vehicle.",
-            "pdfHint": "Choose a PDF from Files or attach a photo where the document allows it."
+            "pdfHint": "Choose a PDF from Files or attach a photo where the document allows it.",
+            "photoTips": "Before the photo: all four corners in view, sharp text and no flash glare.",
+            "driver_card": "Driver card",
+            "driver_cardHint": "Your council driver card or permit (VTC or taxi) or your CPC, both sides.",
+            "transport_license": "Transport licence",
+            "transport_licenseHint": "Your VTC, VD or taxi licence, with its expiry date.",
+            "social_security": "Social Security registration",
+            "social_securityHint": "The Social Security registration or receipt your fleet gives you.",
+            "sentTitle": "Thank you!",
+            "sentBody": "We've received: {{document}}. Someone at Smayta reviews it, usually within 1 working day, and we'll email you if anything needs fixing."
+        },
+        "fleet": {
+            "step": "Choose your fleet",
+            "title": "Choose your fleet",
+            "intro": "Deliver with one of the fleets that work with Smayta. The fleet registers you with Social Security and pays you; Smayta confirms you belong to it.",
+            "loading": "Loading fleets…",
+            "none": "There are no fleets in your country yet. Write to us and we'll put you in touch with one.",
+            "choose": "Choose this fleet",
+            "sending": "Sending…",
+            "waiting": "Requested: Smayta is confirming with the fleet",
+            "requested": "We've asked the fleet to add you",
+            "joined": "You deliver with the fleet {{name}}"
         },
         "identity": {
             "title": "Verify your identity",
@@ -806,6 +832,98 @@
                 "nextKm": "The km for the next one have to be more than the current ones",
                 "max": "You have reached the maximum number of maintenance records",
                 "notFound": "Not found"
+            }
+        },
+        "signup": {
+            "cityTitle": "Start earning with SmaytaGo",
+            "cityHint": "You decide when and where you work.",
+            "city": "City where you want to work",
+            "profileTitle": "How do you want to work?",
+            "vehicleTitle": "Which vehicle?",
+            "termsTitle": "Partnership terms",
+            "termsHint": "Read the SmaytaGo terms. When you accept them you are signed up and go on to your documents.",
+            "termsRead": "Read the terms",
+            "termsAccept": "I accept and sign up",
+            "next": "Next",
+            "back": "Back",
+            "welcome": "Welcome, {{name}}",
+            "stepsLeft": {
+                "one": "Complete 1 more step to start working.",
+                "other": "Complete {{count}} more steps to start working."
+            },
+            "stepsDone": "You have done every step. Smayta is reviewing it.",
+            "stepTerms": "Terms",
+            "stepIdentity": "Identity document and selfie",
+            "stepPayout": "Payout details",
+            "stepVehicle": "Your vehicle",
+            "phoneConfirmHint": "We'll send you a code by WhatsApp or SMS to confirm this phone is yours: you'll log in to the driver app with it.",
+            "phoneConfirmed": "Phone confirmed ✓",
+            "phoneResend": "Send another code",
+            "phoneRetry": "Try again",
+            "registeredFor": "You are signing up for",
+            "registrationChange": "Choose city and profile",
+            "nextRecommended": "Recommended next step",
+            "registrationTitle": "Change where and how you work",
+            "registrationEffectTitle": "This may affect your sign-up",
+            "registrationEffect": "Depending on the city and profile you choose, you may need to upload other documents or Smayta may review them again.",
+            "registrationConfirm": "Confirm changes",
+            "registrationSaved": "Sign-up details updated",
+            "backToSteps": "‹ Back to the steps",
+            "state": {
+                "done": "Completed",
+                "review": "Under review",
+                "fix": "Needs fixing",
+                "todo": "Start"
+            },
+            "profiles": {
+                "fleet_delivery": {
+                    "title": "Delivery with a fleet",
+                    "hint": "You deliver by bicycle, scooter, motorbike or car for a delivery company."
+                },
+                "vtc_employee": {
+                    "title": "Employed VTC driver",
+                    "hint": "You drive for a company or a holder with VTC licences."
+                },
+                "vtc_owner": {
+                    "title": "VTC licence holder",
+                    "hint": "You are a company or self-employed with your own VTC licences."
+                },
+                "vd_owner": {
+                    "title": "VD licence holder",
+                    "hint": "You are a company or self-employed with VD licences for coaches or minibuses."
+                },
+                "vd_employee": {
+                    "title": "Without VD licences",
+                    "hint": "You drive a company's coach or minibus that has VD licences."
+                },
+                "taxi_employee": {
+                    "title": "Employed taxi driver",
+                    "hint": "You drive another holder's taxi, with your council permit."
+                },
+                "taxi_owner": {
+                    "title": "Taxi licence owner",
+                    "hint": "You own one or more taxi licences."
+                },
+                "dz_vtc": {
+                    "title": "VTC driver",
+                    "hint": "You carry passengers in your own car."
+                },
+                "dz_taxi": {
+                    "title": "Taxi driver",
+                    "hint": "You have a taxi with its licence."
+                },
+                "dz_food_delivery": {
+                    "title": "Food and grocery delivery",
+                    "hint": "You deliver food and groceries by bicycle, scooter, motorbike or car."
+                },
+                "dz_parcels_city": {
+                    "title": "Parcels in the city",
+                    "hint": "You deliver parcels in your city by motorbike or car."
+                },
+                "dz_parcels_intercity": {
+                    "title": "Parcels between wilayas",
+                    "hint": "You carry parcels from one wilaya to another by van or truck."
+                }
             }
         }
     },
