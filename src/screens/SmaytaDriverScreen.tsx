@@ -276,17 +276,21 @@ const STATE_COLOR: Record<StepState, string> = { done: '$success', review: '$inf
 export const DriverSteps = ({ me, onOpen }: { me: MiTransportista; onOpen?: (key: string) => void }) => {
     const steps = driverSteps(me);
     const left = steps.filter((s) => s.state === 'todo' || s.state === 'fix').length;
+    const next = steps.find((s) => s.state === 'fix' || s.state === 'todo')?.key;
     const where = [me.city, me.work_profile ? translate(`Smayta.signup.profiles.${me.work_profile}.title`) : null].filter(Boolean).join(' · ');
     return (
         <YStack space='$2' testID='driver-steps'>
             <Text color='$textPrimary' fontSize='$7' fontWeight='bold'>
                 {translate('Smayta.signup.welcome', { name: me.name.split(' ')[0] })}
             </Text>
-            {!!where && (
-                <Text color='$textSecondary' testID='driver-steps-where'>
-                    {where}
+            <Pressable disabled={!onOpen} onPress={() => onOpen?.('registration')} accessibilityRole={onOpen ? 'button' : undefined} testID='driver-change-registration'>
+                <Text color='$textSecondary' fontSize='$2'>
+                    {translate('Smayta.signup.registeredFor')}
                 </Text>
-            )}
+                <Text color='$textPrimary' fontWeight='bold' testID='driver-steps-where'>
+                    {(where || translate('Smayta.signup.registrationChange')) + (onOpen ? '  ⌄' : '')}
+                </Text>
+            </Pressable>
             <Text color='$textSecondary'>{left ? translate('Smayta.signup.stepsLeft', { count: left }) : translate('Smayta.signup.stepsDone')}</Text>
             <XStack space='$1'>
                 {steps.map((s) => (
@@ -303,8 +307,8 @@ export const DriverSteps = ({ me, onOpen }: { me: MiTransportista; onOpen?: (key
                             </Text>
                             <YStack flex={1}>
                                 <Text color='$textPrimary'>{s.label}</Text>
-                                <Text color={STATE_COLOR[s.state]} fontSize='$2'>
-                                    {translate(`Smayta.signup.state.${s.state}`)}
+                                <Text color={s.key === next ? '$info' : STATE_COLOR[s.state]} fontSize='$2'>
+                                    {translate(s.key === next ? 'Smayta.signup.nextRecommended' : `Smayta.signup.state.${s.state}`)}
                                 </Text>
                             </YStack>
                             {tappable && (
@@ -316,6 +320,96 @@ export const DriverSteps = ({ me, onOpen }: { me: MiTransportista; onOpen?: (key
                     </Pressable>
                 );
             })}
+        </YStack>
+    );
+};
+
+/**
+ * Cambiar dónde y cómo trabaja desde el inicio del alta (como «Cambia las
+ * opciones de registro» de las apps de VTC y reparto): ciudad, perfil y
+ * vehículo, con el aviso de que pueden pedirse otros documentos.
+ */
+export const ChangeRegistration = ({ me, onSaved }: { me: MiTransportista; onSaved: (me: MiTransportista) => void }) => {
+    const country: 'ES' | 'DZ' = me.country?.toUpperCase() === 'DZ' ? 'DZ' : 'ES';
+    const [city, setCity] = useState(me.city ?? '');
+    const [profile, setProfile] = useState<string | null>(me.work_profile ?? null);
+    const [vehicle, setVehicle] = useState<VehicleKind | null>(me.vehicle_kind ?? null);
+    const [plate, setPlate] = useState(me.vehicle_plate ?? '');
+    const [busy, setBusy] = useState(false);
+    const vehicles = vehiclesFor(country, profile);
+    const chosenVehicle = vehicles.length === 1 ? vehicles[0] : vehicle && vehicles.includes(vehicle) ? vehicle : null;
+    const changed = city.trim() !== (me.city ?? '') || profile !== (me.work_profile ?? null) || chosenVehicle !== me.vehicle_kind || (hasPlate(chosenVehicle) && plate.trim() !== (me.vehicle_plate ?? ''));
+
+    const confirm = async () => {
+        if (!profile || !chosenVehicle) return;
+        setBusy(true);
+        try {
+            onSaved(
+                await smayta.saveTransportista({
+                    city: city.trim(),
+                    work_profile: profile,
+                    vehicle_kind: chosenVehicle,
+                    vehicle_plate: hasPlate(chosenVehicle) ? plate.trim() || null : null,
+                })
+            );
+            toast.success(translate('Smayta.signup.registrationSaved'));
+        } catch (err) {
+            toast.error(smaytaErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <YStack space='$3' testID='driver-registration'>
+            <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
+                {translate('Smayta.signup.registrationTitle')}
+            </Text>
+            <Field label={translate('Smayta.signup.city')} value={city} onChangeText={setCity} autoComplete='postal-address-locality' testID='registration-city' />
+            <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>
+                {translate('Smayta.signup.profileTitle')}
+            </Text>
+            {profilesFor(country).map((key) => {
+                const on = key === profile;
+                return (
+                    <Pressable
+                        key={key}
+                        onPress={() => {
+                            setProfile(key);
+                            setVehicle(null);
+                        }}
+                        accessibilityRole='radio'
+                        accessibilityState={{ checked: on }}
+                        testID={`registration-profile-${key}`}
+                    >
+                        <YStack borderWidth={on ? 2 : 1} borderColor={on ? '$primary' : '$borderColor'} bg='$surface' borderRadius='$4' p='$3' space='$1'>
+                            <Text color='$textPrimary' fontWeight='bold' fontSize='$5'>
+                                {translate(`Smayta.signup.profiles.${key}.title`)}
+                            </Text>
+                            <Text color='$textSecondary' fontSize='$3'>
+                                {translate(`Smayta.signup.profiles.${key}.hint`)}
+                            </Text>
+                        </YStack>
+                    </Pressable>
+                );
+            })}
+            {vehicles.length > 1 && (
+                <Chips options={vehicles.map((v) => ({ value: v, label: translate(`Smayta.vehicles.${v}`) }))} value={chosenVehicle} onChange={setVehicle} />
+            )}
+            {hasPlate(chosenVehicle) && <Field label={translate('Smayta.driver.plate')} value={plate} onChangeText={setPlate} autoCapitalize='characters' testID='registration-plate' />}
+            <Card tone='warning'>
+                <Text color='$warningText' fontWeight='bold'>
+                    {translate('Smayta.signup.registrationEffectTitle')}
+                </Text>
+                <Text color='$warningText'>{translate('Smayta.signup.registrationEffect')}</Text>
+            </Card>
+            <BigButton
+                title={translate('Smayta.signup.registrationConfirm')}
+                onPress={confirm}
+                loading={busy}
+                disabled={!changed || !profile || !chosenVehicle || city.trim().length < 2}
+                testID='registration-confirm'
+            />
         </YStack>
     );
 };
@@ -415,6 +509,15 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
         <YStack space='$4'>
             {hub && open && <BigButton tone='info' title={translate('Smayta.signup.backToSteps')} onPress={() => setOpen(null)} testID='driver-back-to-steps' />}
             {hub && !open && <DriverSteps me={me} onOpen={setOpen} />}
+            {hub && open === 'registration' && (
+                <ChangeRegistration
+                    me={me}
+                    onSaved={(saved) => {
+                        onChange(saved);
+                        setOpen(null);
+                    }}
+                />
+            )}
             {!open && <Card tone={me.status === 'active' ? 'success' : 'warning'}>
                 <Text color={me.status === 'active' ? '$successText' : '$warningText'} fontSize='$6' fontWeight='bold'>
                     {translate(`Smayta.driver.status.${me.status}`)}

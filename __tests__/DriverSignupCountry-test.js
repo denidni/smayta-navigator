@@ -221,12 +221,66 @@ test('Pasos del alta: cada uno con su estado y se abre al tocarlo', async () => 
         app = Renderer.create(<DriverSteps me={me} onOpen={onOpen} />);
     });
     try {
-        expect(app.root.findAll((n) => n.props.testID === 'driver-steps-where' && n.type === 'ui')[0].props.children).toBe('Ciudad Ficticia · Smayta.signup.profiles.fleet_delivery.title');
+        expect(app.root.findAll((n) => n.props.testID === 'driver-steps-where' && n.type === 'ui')[0].props.children).toBe('Ciudad Ficticia · Smayta.signup.profiles.fleet_delivery.title  ⌄');
         const row = app.root.findAll((n) => n.props.testID === 'driver-open-alta_fiscal' && typeof n.props.onPress === 'function')[0];
         await Renderer.act(async () => row.props.onPress());
         expect(onOpen).toHaveBeenCalledWith('alta_fiscal');
         const terms = app.root.findAll((n) => n.props.testID === 'driver-open-terms' && 'disabled' in n.props)[0];
         expect(terms.props.disabled).toBe(true);
+    } finally {
+        await Renderer.act(async () => app.unmount());
+    }
+});
+
+test('Pasos del alta: «Siguiente paso recomendado» en el primero por hacer', async () => {
+    const { DriverSteps } = require('../src/screens/SmaytaDriverScreen');
+    const me = {
+        name: 'Ensayo Ficticio',
+        city: null,
+        work_profile: null,
+        identity: 'pending',
+        identity_required: true,
+        required_documents: ['driving_license'],
+        missing_documents: ['driving_license'],
+        documents: [],
+        vehicle_kind: 'bicycle',
+        vehicle_plate: null,
+        missing: ['iban'],
+    };
+    let app;
+    await Renderer.act(async () => {
+        app = Renderer.create(<DriverSteps me={me} />);
+    });
+    try {
+        const labels = app.root.findAll((n) => n.type === 'ui' && n.props.children === 'Smayta.signup.nextRecommended');
+        expect(labels).toHaveLength(1);
+        expect(app.root.findAll((n) => n.props.testID === 'driver-steps-where' && n.type === 'ui')[0].props.children).toBe('Smayta.signup.registrationChange');
+    } finally {
+        await Renderer.act(async () => app.unmount());
+    }
+});
+
+test('Cambiar ciudad y perfil: guarda solo ciudad, perfil y vehículo', async () => {
+    const { ChangeRegistration } = require('../src/screens/SmaytaDriverScreen');
+    mockSave.mockReset();
+    mockSave.mockResolvedValue({ id: 'trsp_ficticio' });
+    const onSaved = jest.fn();
+    const me = { country: 'ES', city: 'Ciudad Ficticia', work_profile: 'fleet_delivery', vehicle_kind: 'bicycle', vehicle_plate: null };
+    let app;
+    await Renderer.act(async () => {
+        app = Renderer.create(<ChangeRegistration me={me} onSaved={onSaved} />);
+    });
+    try {
+        const confirm = () => app.root.findAll((n) => n.props.testID === 'registration-confirm')[0];
+        expect(confirm().props.disabled).toBe(true);
+        const vtc = app.root.findAll((n) => n.props.testID === 'registration-profile-vtc_employee' && typeof n.props.onPress === 'function')[0];
+        await Renderer.act(async () => vtc.props.onPress());
+        const plate = app.root.findAll((n) => n.props.testID === 'registration-plate')[0];
+        await Renderer.act(async () => plate.props.onChangeText('0000AAA'));
+        expect(confirm().props.disabled).toBe(false);
+        await Renderer.act(async () => confirm().props.onPress());
+        expect(mockSave).toHaveBeenCalledWith({ city: 'Ciudad Ficticia', work_profile: 'vtc_employee', vehicle_kind: 'car', vehicle_plate: '0000AAA' });
+        expect(onSaved).toHaveBeenCalledWith({ id: 'trsp_ficticio' });
     } finally {
         await Renderer.act(async () => app.unmount());
     }
