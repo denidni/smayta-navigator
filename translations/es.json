@@ -484,6 +484,7 @@
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
             "session": "Tu sesión de Smayta ha caducado. Vuelve a entrar.",
+            "emailTaken": "Ya hay una cuenta de Smayta con este correo. Toca «Ya tengo cuenta: entrar» y entra con ella.",
             "tooMany": "Demasiados intentos. Espera un poco y vuelve a probar.",
             "generic": "Algo ha fallado. Vuelve a intentarlo.",
             "login": "Correo o contraseña incorrectos.",

@@ -336,7 +336,11 @@ export const smayta = {
     /** Crea la cuenta de Smayta (la misma que en la web) y entra con ella. */
     async register(input: { email: string; password: string; first_name: string; last_name: string; phone: string; privacy?: boolean }): Promise<void> {
         const email = input.email.trim();
-        const { token } = await request<{ token: string }>('/auth/customer/emailpass/register', { method: 'POST', body: { email, password: input.password }, token: null });
+        // Medusa contesta 401 cuando el correo ya tiene cuenta: no es una sesión caducada.
+        const { token } = await request<{ token: string }>('/auth/customer/emailpass/register', { method: 'POST', body: { email, password: input.password }, token: null }).catch((err) => {
+            if (err instanceof SmaytaApiError && err.status === 401) throw new SmaytaApiError(409, 'email_taken', 'email_taken');
+            throw err;
+        });
         await request('/store/customers', {
             method: 'POST',
             // El idioma de la app: el correo de bienvenida de Smayta sale en él.

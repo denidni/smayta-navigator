@@ -484,6 +484,7 @@
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
             "session": "Votre session Smayta a expiré. Reconnectez-vous.",
+            "emailTaken": "Un compte Smayta existe déjà avec cet e-mail. Touchez « J’ai déjà un compte : me connecter » et connectez-vous.",
             "tooMany": "Trop de tentatives. Patientez un peu et réessayez.",
             "generic": "Une erreur s’est produite. Réessayez.",
             "login": "E-mail ou mot de passe incorrect.",

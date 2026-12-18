@@ -24,6 +24,7 @@ const VEHICLE_ERRORS: Record<string, string> = {
 export function smaytaErrorMessage(err: unknown): string {
     if (err instanceof SmaytaApiError) {
         if (err.status === 0) return translate('Smayta.errors.network');
+        if (err.code === 'email_taken') return translate('Smayta.errors.emailTaken');
         if (err.status === 401) return translate('Smayta.errors.session');
         if (err.status === 409 && err.message === 'session_changed') return translate('Smayta.errors.generic');
         if (err.status === 429) return translate('Smayta.errors.tooMany');
