@@ -373,6 +373,9 @@ test('Teléfono del alta: con códigos en marcha, se confirma antes de seguir', 
     expect(samePhone('+34 600 000 001', '600000001')).toBe(true);
     expect(samePhone('600000001', '600000002')).toBe(false);
     expect(samePhone('+213600000001', '+34600000001')).toBe(false);
+    // El prefijo escrito sin «+» ni «00» no se repite.
+    expect(samePhone('34600000001', '+34600000001')).toBe(true);
+    expect(samePhone('34 600 000 001', '600000001')).toBe(true);
     mockContacts.mockReset();
     mockContacts.mockResolvedValueOnce({ activo: true, telefono: '600000001', confirmado: false }).mockResolvedValue({ activo: true, telefono: '600000001', confirmado: true });
     mockSendCode.mockReset();

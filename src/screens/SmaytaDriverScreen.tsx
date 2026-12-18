@@ -77,7 +77,12 @@ type SignUpStep = 'city' | 'profile' | 'vehicle' | 'terms';
 const fullPhone = (raw: string | null | undefined) => {
     let n = String(raw ?? '').replace(/[\s().\-/]/g, '');
     if (n.startsWith('00')) n = '+' + n.slice(2);
-    if (!n.startsWith('+')) n = '+' + (smaytaWebCountry() === 'dz' ? '213' : '34') + n.replace(/^0/, '');
+    if (!n.startsWith('+')) {
+        // Con el prefijo del país escrito sin «+» ni «00» (como el servidor): se reconoce, no se repite.
+        const codes = smaytaWebCountry() === 'dz' ? ['213', '34'] : ['34', '213'];
+        const written = codes.find((c) => n.startsWith(c) && n.length > c.length + 8);
+        n = written ? '+' + n : '+' + codes[0] + n.replace(/^0/, '');
+    }
     return /^\+[1-9]\d{7,14}$/.test(n) ? n : null;
 };
 
