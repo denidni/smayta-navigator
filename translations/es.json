@@ -795,6 +795,26 @@
                 "max": "Has llegado al máximo de mantenimientos",
                 "notFound": "No encontrado"
             }
+        },
+        "offer": {
+            "titleExclusive": "Viaje para ti",
+            "titleOpen": "Viaje cerca",
+            "hintExclusive": "Solo te lo ofrecemos a ti. Si no lo aceptas a tiempo, pasa al siguiente conductor.",
+            "hintOpen": "Lo ven los conductores cercanos: se lo queda el primero que lo acepta.",
+            "secondsLeft": "Quedan {{seconds}} segundos",
+            "loading": "Cargando el viaje…",
+            "toPickup": "A {{distance}} de la recogida",
+            "trip": "Viaje de {{distance}}",
+            "cash": "Cobras {{amount}} en efectivo al entregar",
+            "accept": "Aceptar",
+            "decline": "Rechazar",
+            "declineCounts": "Rechazar o dejarlo pasar cuenta en tu aceptación.",
+            "expired": "Se acabó el tiempo: el viaje ha pasado a otro conductor.",
+            "tooLate": "Este viaje ya no está disponible.",
+            "channelName": "Ofertas de viaje",
+            "channelDescription": "Suena y vibra cuando te llega un viaje.",
+            "pickup": "Recogida",
+            "dropoff": "Entrega"
         }
     }
 }

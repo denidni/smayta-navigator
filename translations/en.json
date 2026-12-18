@@ -795,6 +795,26 @@
                 "max": "You have reached the maximum number of maintenance records",
                 "notFound": "Not found"
             }
+        },
+        "offer": {
+            "titleExclusive": "Trip for you",
+            "titleOpen": "Trip nearby",
+            "hintExclusive": "Offered only to you. If you don't accept in time, it goes to the next driver.",
+            "hintOpen": "Nearby drivers see it: the first to accept gets it.",
+            "secondsLeft": "{{seconds}} seconds left",
+            "loading": "Loading the trip…",
+            "toPickup": "{{distance}} to pickup",
+            "trip": "{{distance}} trip",
+            "cash": "Collect {{amount}} in cash on delivery",
+            "accept": "Accept",
+            "decline": "Decline",
+            "declineCounts": "Declining or letting it pass counts in your acceptance rate.",
+            "expired": "Time's up: the trip has gone to another driver.",
+            "tooLate": "This trip is no longer available.",
+            "channelName": "Trip offers",
+            "channelDescription": "Rings and vibrates when a trip comes in.",
+            "pickup": "Pickup",
+            "dropoff": "Delivery"
         }
     }
 }

@@ -252,6 +252,9 @@ export type MaintenanceInput = {
 
 export type PhotoFile = { uri: string; name: string; type: string };
 
+/** Oferta en exclusiva (packages/api/src/workflows/transporte/prioridad.ts, `myPendingOffer`). */
+export type MyOffer = { id: string; order_id: string; expires_at: string; seconds_left: number; seconds_total: number; round: number };
+
 export const smayta = {
     async login(email: string, password: string): Promise<void> {
         const { token } = await request<{ token: string }>('/auth/customer/emailpass', { method: 'POST', body: { email: email.trim(), password }, token: null });
@@ -294,6 +297,27 @@ export const smayta = {
             headers: { 'x-smayta-origen': 'transporte', ...(input.privacy ? { 'x-smayta-privacidad': 'acepto' } : {}) },
         });
         await this.login(email, input.password);
+    },
+
+    /**
+     * La oferta en exclusiva que espera su respuesta (reparto por puntos de
+     * Smayta), con los segundos que le quedan según el servidor. null si no tiene
+     * ninguna, si no ha entrado con su cuenta de Smayta o si el servidor aún no lo tiene.
+     */
+    async miOferta(): Promise<MyOffer | null> {
+        if (!getSmaytaToken()) return null;
+        try {
+            const r = await request<{ oferta?: MyOffer | null }>('/store/transporte/transportista/oferta');
+            return r?.oferta ?? null;
+        } catch (error) {
+            if (error instanceof SmaytaApiError && error.status === 404) return null;
+            throw error;
+        }
+    },
+
+    /** Rechaza la oferta en exclusiva: pasa enseguida al siguiente conductor (cuenta como no aceptada). */
+    async rechazarOferta(id: string): Promise<void> {
+        await request(`/store/transporte/transportista/oferta/${encodeURIComponent(id)}/rechazar`, { method: 'POST' });
     },
 
     logout() {
