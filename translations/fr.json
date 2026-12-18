@@ -609,7 +609,21 @@
             "driver_card": "Carte du conducteur",
             "driver_cardHint": "Votre carte ou permis municipal de conducteur (VTC ou taxi) ou votre FIMO, recto et verso.",
             "transport_license": "Licence de transport",
-            "transport_licenseHint": "Votre licence VTC, VD ou de taxi, avec sa date d'expiration."
+            "transport_licenseHint": "Votre licence VTC, VD ou de taxi, avec sa date d'expiration.",
+            "social_security": "Affiliation à la Sécurité sociale",
+            "social_securityHint": "L’affiliation ou le reçu de la Sécurité sociale que vous donne votre flotte."
+        },
+        "fleet": {
+            "step": "Choisissez votre flotte",
+            "title": "Choisissez votre flotte",
+            "intro": "Livrez avec une des flottes qui travaillent avec Smayta. La flotte vous déclare à la Sécurité sociale et vous paie ; Smayta confirme que vous en faites partie.",
+            "loading": "Chargement des flottes…",
+            "none": "Il n’y a pas encore de flotte dans votre pays. Écrivez-nous et nous vous mettrons en contact avec une.",
+            "choose": "Choisir cette flotte",
+            "sending": "Envoi…",
+            "waiting": "Demandée : Smayta confirme avec la flotte",
+            "requested": "Nous avons demandé à la flotte de vous ajouter",
+            "joined": "Vous livrez avec la flotte {{name}}"
         },
         "identity": {
             "title": "Vérifiez votre identité",

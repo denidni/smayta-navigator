@@ -6,7 +6,7 @@ import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
 import { config } from '../utils';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, type DocumentKind, type MiTransportista, type PhotoFile, type VehicleKind } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, type DocumentKind, type Fleet, type MiTransportista, type PhotoFile, type VehicleKind } from '../utils/smayta-api';
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 import { saveDrivingLicensePdf, removeDrivingLicensePdf } from '../utils/driving-license-pdf';
@@ -15,7 +15,7 @@ import { pickPdf, removePickedPdf } from '../utils/pick-pdf';
 import { hasPlate, profilesFor, vehiclesFor } from '../utils/work-profiles';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
-const EXPIRES: Record<DocumentKind, boolean> = { alta_fiscal: false, driving_license: true, vehicle_insurance: true, goods_insurance: true, community_license: true, driver_card: true, transport_license: true };
+const EXPIRES: Record<DocumentKind, boolean> = { alta_fiscal: false, driving_license: true, vehicle_insurance: true, goods_insurance: true, community_license: true, driver_card: true, transport_license: true, social_security: false };
 const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
 const day = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[getLocale()] ?? 'es-ES', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -244,6 +244,10 @@ export const driverSteps = (me: MiTransportista): DriverStep[] => {
     return [
         { key: 'terms', label: translate('Smayta.signup.stepTerms'), state: 'done' },
         ...(me.identity_required || me.identity !== 'missing' ? [{ key: 'identity', label: translate('Smayta.signup.stepIdentity'), state: idState }] : []),
+        // Reparto con flota: elegir la flota (la confirma Smayta).
+        ...(me.fleet?.profile
+            ? [{ key: 'fleet', label: translate('Smayta.fleet.step'), state: (me.fleet.joined ? 'done' : me.fleet.requested ? 'review' : 'todo') as StepState }]
+            : []),
         ...me.required_documents.map((kind): DriverStep => {
             const doc = me.documents.find((d) => d.kind === kind && d.status !== 'replaced');
             const state: StepState = !doc
@@ -262,7 +266,10 @@ export const driverSteps = (me: MiTransportista): DriverStep[] => {
             label: translate('Smayta.signup.stepVehicle'),
             state: me.vehicle_kind && (!hasPlate(me.vehicle_kind) || me.vehicle_plate) ? 'done' : 'todo',
         },
-        { key: 'payout', label: translate('Smayta.signup.stepPayout'), state: !me.missing.length ? 'done' : me.payout_in_review ? 'review' : 'todo' },
+        // Con una flota, le paga la flota: no hay datos de cobro propios.
+        ...(me.fleet?.profile
+            ? []
+            : [{ key: 'payout', label: translate('Smayta.signup.stepPayout'), state: (!me.missing.length ? 'done' : me.payout_in_review ? 'review' : 'todo') as StepState }]),
     ];
 };
 
@@ -320,6 +327,94 @@ export const DriverSteps = ({ me, onOpen }: { me: MiTransportista; onOpen?: (key
                     </Pressable>
                 );
             })}
+        </YStack>
+    );
+};
+
+/**
+ * Reparto con flota: elige la flota (empresa de transporte de Smayta) con la
+ * que va a repartir. La flota le da de alta en la Seguridad Social y le paga;
+ * Smayta confirma que es de ella.
+ */
+export const ChooseFleet = ({ me, onSaved }: { me: MiTransportista; onSaved: (me: MiTransportista) => void }) => {
+    const [fleets, setFleets] = useState<Fleet[] | null>(null);
+    const [busy, setBusy] = useState<string | null>(null);
+    const joined = me.fleet?.joined ?? null;
+    const requested = me.fleet?.requested?.id ?? null;
+
+    useEffect(() => {
+        let alive = true;
+        smayta
+            .fleets()
+            .then((list) => alive && setFleets(list))
+            .catch((err) => {
+                if (alive) setFleets([]);
+                toast.error(smaytaErrorMessage(err));
+            });
+        return () => {
+            alive = false;
+        };
+    }, []);
+
+    const choose = async (id: string) => {
+        setBusy(id);
+        try {
+            onSaved(await smayta.saveTransportista({ fleet_request_id: id }));
+            toast.success(translate('Smayta.fleet.requested'));
+        } catch (err) {
+            toast.error(smaytaErrorMessage(err));
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    return (
+        <YStack space='$3' testID='driver-fleet'>
+            <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
+                {translate('Smayta.fleet.title')}
+            </Text>
+            <Text color='$textSecondary'>{translate('Smayta.fleet.intro')}</Text>
+            {joined ? (
+                <Card tone='success'>
+                    <Text color='$successText' fontWeight='bold'>
+                        {translate('Smayta.fleet.joined', { name: joined.name })}
+                    </Text>
+                </Card>
+            ) : fleets === null ? (
+                <Text color='$textSecondary'>{translate('Smayta.fleet.loading')}</Text>
+            ) : !fleets.length ? (
+                <Card tone='warning'>
+                    <Text color='$warningText'>{translate('Smayta.fleet.none')}</Text>
+                </Card>
+            ) : (
+                fleets.map((f) => {
+                    const on = f.id === requested;
+                    return (
+                        <Pressable
+                            key={f.id}
+                            disabled={!!busy || on}
+                            onPress={() => choose(f.id)}
+                            accessibilityRole='radio'
+                            accessibilityState={{ checked: on }}
+                            testID={`fleet-${f.id}`}
+                        >
+                            <YStack borderWidth={on ? 2 : 1} borderColor={on ? '$primary' : '$borderColor'} bg='$surface' borderRadius='$4' p='$3' space='$1'>
+                                <Text color='$textPrimary' fontWeight='bold' fontSize='$5'>
+                                    {f.name}
+                                </Text>
+                                {!!(f.city || f.phone) && (
+                                    <Text color='$textSecondary' fontSize='$3'>
+                                        {[f.city, f.phone].filter(Boolean).join(' · ')}
+                                    </Text>
+                                )}
+                                <Text color={on ? '$info' : '$textSecondary'} fontSize='$2'>
+                                    {translate(on ? 'Smayta.fleet.waiting' : busy === f.id ? 'Smayta.fleet.sending' : 'Smayta.fleet.choose')}
+                                </Text>
+                            </YStack>
+                        </Pressable>
+                    );
+                })
+            )}
         </YStack>
     );
 };
@@ -509,6 +604,15 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
         <YStack space='$4'>
             {hub && open && <BigButton tone='info' title={translate('Smayta.signup.backToSteps')} onPress={() => setOpen(null)} testID='driver-back-to-steps' />}
             {hub && !open && <DriverSteps me={me} onOpen={setOpen} />}
+            {hub && open === 'fleet' && (
+                <ChooseFleet
+                    me={me}
+                    onSaved={(saved) => {
+                        onChange(saved);
+                        setOpen(null);
+                    }}
+                />
+            )}
             {hub && open === 'registration' && (
                 <ChangeRegistration
                     me={me}
@@ -627,7 +731,7 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
 
             {visible('vehicle') && <VehicleData me={me} onChange={onChange} />}
 
-            {visible('payout') && <PayoutData me={me} onChange={onChange} />}
+            {visible('payout') && !me.fleet?.profile && <PayoutData me={me} onChange={onChange} />}
         </YStack>
     );
 };

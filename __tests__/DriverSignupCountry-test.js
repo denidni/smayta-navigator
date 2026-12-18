@@ -5,11 +5,12 @@ import React from 'react';
 import Renderer from 'react-test-renderer';
 let mockCountry = 'ES';
 const mockSave = jest.fn();
+const mockFleets = jest.fn();
 const mockMe = jest.fn();
 jest.mock('../src/utils', () => ({ config: (key, fallback) => (key === 'DEFAULT_COUNTRY' ? mockCountry : fallback) }));
 jest.mock('../src/utils/localize', () => ({ translate: (key) => key, getLocale: () => 'es' }));
 jest.mock('../src/utils/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-jest.mock('../src/utils/smayta-api', () => ({ smayta: { saveTransportista: (...args) => mockSave(...args), me: (...args) => mockMe(...args) }, getSmaytaToken: () => null, smaytaWebSignedInUrl: jest.fn() }));
+jest.mock('../src/utils/smayta-api', () => ({ smayta: { saveTransportista: (...args) => mockSave(...args), me: (...args) => mockMe(...args), fleets: (...args) => mockFleets(...args) }, getSmaytaToken: () => null, smaytaWebSignedInUrl: jest.fn() }));
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({}), useFocusEffect: jest.fn() }));
 jest.mock('@react-native-community/datetimepicker', () => () => null);
 jest.mock('@fortawesome/react-native-fontawesome', () => ({ FontAwesomeIcon: () => null }));
@@ -284,4 +285,52 @@ test('Cambiar ciudad y perfil: guarda solo ciudad, perfil y vehículo', async ()
     } finally {
         await Renderer.act(async () => app.unmount());
     }
+});
+
+test('Reparto con flota: paso «Elige tu flota» sin datos de cobro, y elegirla la pide', async () => {
+    const { DriverSteps, ChooseFleet, driverSteps } = require('../src/screens/SmaytaDriverScreen');
+    const base = {
+        name: 'Ensayo Ficticio',
+        city: 'Ciudad Ficticia',
+        work_profile: 'fleet_delivery',
+        identity: 'approved',
+        identity_required: true,
+        required_documents: ['social_security'],
+        missing_documents: ['social_security'],
+        documents: [],
+        vehicle_kind: 'bicycle',
+        vehicle_plate: null,
+        missing: [],
+    };
+    const keys = (me) => driverSteps(me).map((x) => [x.key, x.state]);
+    expect(keys({ ...base, fleet: { profile: true, requested: null, joined: null } })).toEqual([
+        ['terms', 'done'],
+        ['identity', 'done'],
+        ['fleet', 'todo'],
+        ['social_security', 'todo'],
+        ['vehicle', 'done'],
+    ]);
+    const flota = { id: 'trem_ficticia', name: 'Flota Ficticia', city: 'Ciudad Ficticia', phone: null, email: null };
+    expect(keys({ ...base, fleet: { profile: true, requested: flota, joined: null } })[2]).toEqual(['fleet', 'review']);
+    // Sin perfil de flota, sigue el paso de cobro.
+    expect(keys({ ...base, work_profile: null, fleet: { profile: false, requested: null, joined: null } }).map((x) => x[0])).toContain('payout');
+
+    mockFleets.mockReset();
+    mockFleets.mockResolvedValue([flota]);
+    mockSave.mockReset();
+    mockSave.mockResolvedValue({ id: 'trsp_ficticio' });
+    const onSaved = jest.fn();
+    let app;
+    await Renderer.act(async () => {
+        app = Renderer.create(<ChooseFleet me={{ ...base, fleet: { profile: true, requested: null, joined: null } }} onSaved={onSaved} />);
+    });
+    try {
+        const card = app.root.findAll((n) => n.props.testID === 'fleet-trem_ficticia' && typeof n.props.onPress === 'function')[0];
+        await Renderer.act(async () => card.props.onPress());
+        expect(mockSave).toHaveBeenCalledWith({ fleet_request_id: 'trem_ficticia' });
+        expect(onSaved).toHaveBeenCalledWith({ id: 'trsp_ficticio' });
+    } finally {
+        await Renderer.act(async () => app.unmount());
+    }
+    expect(DriverSteps).toBeDefined();
 });

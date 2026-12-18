@@ -101,7 +101,7 @@ export async function loadPrivateCargoPhoto(tripId: string): Promise<string> {
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).
 export type VehicleKind = 'bicycle' | 'scooter' | 'motorbike' | 'car' | 'van' | 'truck';
-export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'community_license' | 'driver_card' | 'transport_license';
+export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'community_license' | 'driver_card' | 'transport_license' | 'social_security';
 export type IdentityState = 'approved' | 'pending' | 'rejected' | 'expired' | 'missing';
 
 export type DriverDocument = {
@@ -150,6 +150,8 @@ export type MiTransportista = {
     missing: string[];
     /** Faltan los datos de cobro, pero su cuenta bancaria ya espera a que Smayta la revise. */
     payout_in_review?: boolean;
+    /** Reparto con flota: la flota que pidió y la suya cuando Smayta lo confirma (servidores antiguos no lo mandan). */
+    fleet?: { profile: boolean; requested: Fleet | null; joined: Fleet | null };
     documents: DriverDocument[];
     /** Fotos del vehículo (la primera la ve el cliente con la matrícula); servidores antiguos no la mandan. */
     vehicle_photos?: { id: string; url: string }[];
@@ -171,6 +173,9 @@ export type DriverScore = {
     at: string | null;
 };
 
+/** Una flota (empresa de transporte de Smayta) a la que puede unirse el repartidor. */
+export type Fleet = { id: string; name: string; city: string | null; phone: string | null; email: string | null };
+
 export type TransportistaInput = Partial<{
     name: string;
     phone: string;
@@ -187,6 +192,7 @@ export type TransportistaInput = Partial<{
     province: string | null;
     holder_name: string | null;
     iban: string | null;
+    fleet_request_id: string | null;
     accept_conditions: true;
 }>;
 
@@ -409,6 +415,12 @@ export const smayta = {
     async transportista(): Promise<MiTransportista | null> {
         const { transportista } = await request<{ transportista: MiTransportista | null }>('/store/transporte/transportista');
         return transportista;
+    },
+
+    /** Flotas de su país a las que puede unirse (reparto con flota). */
+    async fleets(): Promise<Fleet[]> {
+        const { flotas } = await request<{ flotas: Fleet[] }>('/store/transporte/flotas');
+        return flotas;
     },
 
     async saveTransportista(input: TransportistaInput): Promise<MiTransportista> {

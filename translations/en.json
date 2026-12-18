@@ -609,7 +609,21 @@
             "driver_card": "Driver card",
             "driver_cardHint": "Your council driver card or permit (VTC or taxi) or your CPC, both sides.",
             "transport_license": "Transport licence",
-            "transport_licenseHint": "Your VTC, VD or taxi licence, with its expiry date."
+            "transport_licenseHint": "Your VTC, VD or taxi licence, with its expiry date.",
+            "social_security": "Social Security registration",
+            "social_securityHint": "The Social Security registration or receipt your fleet gives you."
+        },
+        "fleet": {
+            "step": "Choose your fleet",
+            "title": "Choose your fleet",
+            "intro": "Deliver with one of the fleets that work with Smayta. The fleet registers you with Social Security and pays you; Smayta confirms you belong to it.",
+            "loading": "Loading fleets…",
+            "none": "There are no fleets in your country yet. Write to us and we'll put you in touch with one.",
+            "choose": "Choose this fleet",
+            "sending": "Sending…",
+            "waiting": "Requested: Smayta is confirming with the fleet",
+            "requested": "We've asked the fleet to add you",
+            "joined": "You deliver with the fleet {{name}}"
         },
         "identity": {
             "title": "Verify your identity",
