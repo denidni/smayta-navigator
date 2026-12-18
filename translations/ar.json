@@ -57,7 +57,9 @@
         "languageChanged": "اللغة الحالية: {{selectedLanguage}}.",
         "photoChanged": "تم تغيير صورة الملف الشخصي.",
         "photoRemoved": "تم حذف صورة الملف الشخصي.",
-        "sourceCode": "الشيفرة المصدرية"
+        "sourceCode": "الشيفرة المصدرية",
+        "nationalHelp": "مساعدة بلدك",
+        "nationalTraining": "الأدلة والتدريب"
     },
     "ProfileScreen": {
         "organizationChanged": "تم التبديل إلى مؤسسة {{selectedOrganization}}."

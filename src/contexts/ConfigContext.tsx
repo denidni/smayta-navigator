@@ -1,3 +1,4 @@
+import { getSelectedCountry, profileForCountry } from '../utils/smayta-country-profile';
 import React, { createContext, useState, useContext, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import Env from 'react-native-config';
 import Config from '../../navigator.config';
@@ -62,11 +63,11 @@ export const ConfigProvider = ({ children }: { children: ReactNode }) => {
     const resolveConnectionConfig = useCallback(
         (key, defaultValue = null) => {
             const fullConfig = {
-                FLEETBASE_HOST: instanceLinkedFleetbaseHost ?? config('FLEETBASE_HOST'),
-                FLEETBASE_KEY: instanceLinkedFleetbaseKey ?? config('FLEETBASE_KEY'),
-                SOCKETCLUSTER_HOST: instanceLinkedSocketclusterHost ?? config('SOCKETCLUSTER_HOST', 'socket.fleetbase.io'),
-                SOCKETCLUSTER_PORT: parseInt(instanceLinkedSocketclusterPort ?? config('SOCKETCLUSTER_PORT', '8000')),
-                SOCKETCLUSTER_SECURE: toBoolean(instanceLinkedSocketclusterSecure ?? config('SOCKETCLUSTER_SECURE', true)),
+                FLEETBASE_HOST: config('FLEETBASE_HOST'),
+                FLEETBASE_KEY: config('FLEETBASE_KEY'),
+                SOCKETCLUSTER_HOST: config('SOCKETCLUSTER_HOST', ''),
+                SOCKETCLUSTER_PORT: parseInt(config('SOCKETCLUSTER_PORT', '443')),
+                SOCKETCLUSTER_SECURE: toBoolean(config('SOCKETCLUSTER_SECURE', true)),
                 SOCKETCLUSTER_PATH: config('SOCKETCLUSTER_PATH', '/socketcluster/'),
             };
 
@@ -79,6 +80,7 @@ export const ConfigProvider = ({ children }: { children: ReactNode }) => {
         return {
             ...Config,
             ...Env,
+            ...profileForCountry(Env, getSelectedCountry()),
             navigatorConfig,
             config,
             instanceLinkConfig: getInstanceLinkConfig(),

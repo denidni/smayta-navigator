@@ -32,16 +32,54 @@ está en [README.fleetbase.md](README.fleetbase.md).
 El marketplace de Smayta habla con Fleetbase solo por su API; este repositorio
 no lleva código de Smayta ni Smayta lleva código de Fleetbase.
 
+## App común y país (13-12-2026)
+
+Una sola app SmaytaGo, con identificador `com.smayta.transporte` y retorno
+`smaytatransporte`, para España y Argelia. La primera apertura propone el
+país por la región del dispositivo, sin GPS. La persona confirma o corrige
+antes de cargar clientes, sesiones y conexiones. El país se conserva al
+reabrir y no cambia por viajar o cambiar de idioma. No hay un cambio de país
+durante la sesión; requiere una futura transición explícita y segura.
+
+La API, Fleetbase, socket, almacenamiento y enlaces son los del país elegido.
+Los datos DZ van a su instalación argelina. Un destino ausente o incompatible
+bloquea el servicio, sin recurrir a España ni a Fleetbase Cloud. Los antiguos
+datos locales se conservan; los dos mercados empiezan en almacenes separados,
+con nuevo acceso, sin interpretar la sesión antigua como una cuenta nacional.
+La ayuda y las guías enlazan la web nacional con el idioma de la persona.
+
 ## Configuración
 
-1. Copia `.env.example` a `.env`.
-2. Verifica con el administrador de Fleetbase las credenciales y permisos
-   necesarios para el alta del conductor. No incluyas una clave secreta de
-   servidor en la app ni en sus artefactos. El `.env` no se sube a Git.
-3. Para el mapa, `GOOGLE_MAPS_API_KEY`.
+1. Copia `.env.example` a `.env` y confirma los servidores de cada país.
+2. Usa perfiles `ES_*` y `DZ_*` en el mismo binario. No incluyas claves
+   secretas de servidor. El fichero de entorno no se publica en Git.
+3. Configura la clave de mapas restringida a la app antes de publicar.
+4. Para pruebas locales, `node scripts/configurar-pruebas.cjs comun` genera
+   ambos perfiles. DZ no tiene todavía Fleetbase de pruebas: su continuación
+   está deshabilitada hasta disponer de una instalación propia.
 
-Antes de publicar, cambia `FLEETBASE_HOST` y `SOCKETCLUSTER_HOST` al servidor
-definitivo. `APP_IDENTIFIER` no se puede cambiar después de publicar la app.
+## Cola GPS y comprobaciones de esta adaptación
+
+Android guarda cada cola por URL completa, incluido el conductor, y captura
+URL y cabeceras juntas. La migración detiene el seguimiento antiguo, conserva
+las posiciones en su destino original y aparta datos ilegibles. Nunca sigue
+una redirección HTTP ni retira de la cola una respuesta de error. Al volver
+a un APK anterior, su cola visible pertenece solo al destino actual.
+
+En iOS, el adaptador detiene el seguimiento y consulta URL y número de
+posiciones del SDK antes de configurar. Si cambia el destino y hay posiciones,
+rechaza el cambio sin borrarlas. Falta validar este comportamiento en un iPhone
+real; no se acredita un ensayo nativo iOS por pasar una prueba JavaScript.
+
+Comprobado: 36 pruebas Jest (selector, fallo y reintento de país, configuración,
+API, OAuth, permisos y protección iOS con SDK simulado). Prueba JVM real de
+LocationRouting: migración, aislamiento ES/DZ y de conductores, credenciales,
+confirmación sin perder nuevas posiciones, persistencia y límite de 100.
+La prueba JVM está en android/app/src/test/java/io/fleetbase/navigator/location.
+Android común compilado en 268340e (firma local, paquete de pruebas, sin claves de servidor).
+El selector retira su propia pantalla de inicio antes de cargar la aplicación.
+Sin comprobar aún: recorrido físico completo de la revisión actual, iPhone, alta/pedido y entrega real,
+Fleetbase DZ de pruebas, conectividad y credenciales de producción.
 
 ## GPS en segundo plano
 
@@ -99,3 +137,21 @@ Android añade `.pruebas` al identificador; la variante lleva JavaScript incluid
 Estos perfiles usan los servidores de pruebas y dejan vacía la clave Fleetbase; mapas y Firebase son ficticios. Compilar no demuestra acceso del conductor, entregas, GPS, notificaciones ni pagos. Estas funciones necesitan su ensayo con dispositivos y una configuración de servicio aprobada. El cliente rechaza una API Smayta del otro país o un identificador incoherente.
 
 La marca mantiene la S existente y usa `#C0571A`. Los SVG en `assets/brand` son las fuentes; `node scripts/exportar-marca.cjs` exporta los PNG de Android, iOS y las fichas. Conserva los iconos monocromos de notificación.
+
+### Reproducir la prueba JVM de las colas
+
+La prueba no necesita red ni Android: compila LocationRouting.kt y
+LocationRoutingTest.kt con el compilador Kotlin JVM y ejecuta
+io.fleetbase.navigator.location.LocationRoutingTestKt con kotlin-stdlib en
+el classpath. En esta revisión se ejecutó con Kotlin 2.0.21 y JDK 21. Comprueba
+migración, aislamiento ES/DZ y de conductores, captura de credenciales,
+confirmación sin perder nuevas posiciones, persistencia y límite de cola.
+
+### Idioma de las páginas web
+
+El prefijo de ruta web es el país (es/dz), no el idioma. Las variables nacionales SMAYTA_WEB_URL_ES/EN/FR/AR permiten indicar únicamente webs de idiomas ya desplegadas en ese país. Si no existe esa composición, se abre la web nacional predeterminada y el botón indica su idioma; no se inventa una web de otro país. El despliegue de todas las composiciones sigue pendiente de su aceptación L09.
+
+
+### Clave pública de Navigator
+
+La prueba física detectó que el SDK rechazaba una clave pública vacía al montar sus clientes. El selector ahora considera el perfil indisponible antes de cargar el SDK si falta esa clave o si lleva el marcador de secreto rechazado por el SDK. El preparador sin credenciales deja las claves vacías deliberadamente: permite revisar el selector y los enlaces, pero no acredita un acceso funcional a Fleetbase. Para el piloto hace falta una clave de cliente existente y aprobada, con sus permisos comprobados; no se reutiliza la clave privada del servidor.

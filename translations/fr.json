@@ -57,7 +57,9 @@
         "languageChanged": "Langue : {{selectedLanguage}}.",
         "photoChanged": "Photo de profil modifiée.",
         "photoRemoved": "Photo de profil supprimée.",
-        "sourceCode": "Code source"
+        "sourceCode": "Code source",
+        "nationalHelp": "Aide de votre pays",
+        "nationalTraining": "Guides et formation"
     },
     "ProfileScreen": {
         "organizationChanged": "Organisation {{selectedOrganization}} sélectionnée."

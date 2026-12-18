@@ -6,7 +6,7 @@ const hosts = {
 function apiForCountry(get) {
     const country = String(get('DEFAULT_COUNTRY', '')).trim().toLowerCase();
     const identifier = String(get('APP_IDENTIFIER', '')).trim();
-    const expected = country === 'dz' ? 'com.smayta.transporte.dz' : 'com.smayta.transporte';
+    const expected = 'com.smayta.transporte';
     if (!hosts[country] || ![expected, expected + '.pruebas'].includes(identifier)) throw Error('network');
     const value = String(get('SMAYTA_API_URL', '')).trim().replace(/\/+$/, '');
     const match = /^(https?):\/\/([a-z0-9.-]+|\[[0-9a-f:]+\])(?::(\d{1,5}))?(\/[^?#]*)?$/i.exec(value);
@@ -16,4 +16,20 @@ function apiForCountry(get) {
     if (!local && (match[1].toLowerCase() !== 'https' || !hosts[country].includes(host))) throw Error('network');
     return value;
 }
-module.exports = {apiForCountry};
+const checks = new Map();
+function verifyApiCountry(get, fetcher = (...args) => fetch(...args)) {
+    const country = String(get('DEFAULT_COUNTRY','')).toLowerCase();
+    const base = apiForCountry(get), key = country + '|' + base;
+    if (!checks.has(key)) checks.set(key, (async () => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(),15000);
+        try {
+            const response = await fetcher(base + '/vendor/alta/pais',{credentials:'omit',redirect:'error',signal:controller.signal,headers:{accept:'application/json'}});
+            if(!response.ok)throw Error('network');
+            const data = await response.json();
+            if(data.country!==country||data.currency_code!==(country==='dz'?'dzd':'eur'))throw Error('network');
+        } finally {clearTimeout(timeout);}
+    })().catch(error=>{checks.delete(key);throw error;}));
+    return checks.get(key);
+}
+module.exports = {apiForCountry,verifyApiCountry};

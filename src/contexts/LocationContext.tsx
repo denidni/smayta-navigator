@@ -115,7 +115,7 @@ export const LocationProvider = ({ children }) => {
     // Callback to handle location updates.
     const onLocation = useCallback(
         (location) => {
-            console.log('[BackgroundGeolocation] onLocation:', location);
+            // La posición se guarda localmente, sin escribirla en los logs.
             setLocation(location);
         },
         [setLocation]
@@ -124,7 +124,7 @@ export const LocationProvider = ({ children }) => {
     // Callback to handle activity updates.
     const onMotionChange = useCallback(
         (event) => {
-            console.log('[BackgroundGeolocation] onMotionChange:', event);
+            // No registrar coordenadas del conductor.
             if (event.location) {
                 onLocation(event.location);
             }

@@ -57,7 +57,9 @@
         "languageChanged": "Now using {{selectedLanguage}}.",
         "photoChanged": "Profile photo changed.",
         "photoRemoved": "Profile photo removed.",
-        "sourceCode": "Source code"
+        "sourceCode": "Source code",
+        "nationalHelp": "Help for your country",
+        "nationalTraining": "Guides and training"
     },
     "ProfileScreen": {
         "organizationChanged": "Switched to {{selectedOrganization}} organization."
