@@ -246,7 +246,7 @@ export const DriverSteps = ({ me }: { me: MiTransportista }) => {
             const doc = me.documents.find((d) => d.kind === kind && d.status !== 'replaced');
             return { key: kind, label: translate(`Smayta.documents.${kind}`), done: Boolean(doc && doc.status !== 'rejected') };
         }),
-        { key: 'payout', label: translate('Smayta.signup.stepPayout'), done: !me.missing.length },
+        { key: 'payout', label: translate('Smayta.signup.stepPayout'), done: !me.missing.length || Boolean(me.payout_in_review) },
     ];
     const left = steps.filter((s) => !s.done).length;
     return (

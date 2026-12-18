@@ -144,3 +144,44 @@ test('la lista de pasos cuenta lo que falta y marca lo hecho', async () => {
         await Renderer.act(async () => app.unmount());
     }
 });
+
+test('DriverSteps: con la cuenta bancaria en revisión, los datos de cobro cuentan como hechos', async () => {
+    const { DriverSteps } = require('../src/screens/SmaytaDriverScreen');
+    const me = {
+        name: 'Ensayo Ficticio',
+        identity: 'pending',
+        identity_required: true,
+        required_documents: ['driving_license'],
+        documents: [{ kind: 'driving_license', status: 'pending' }],
+        missing: ['holder_name', 'iban'],
+        payout_in_review: true,
+    };
+    let app;
+    await Renderer.act(async () => {
+        app = Renderer.create(<DriverSteps me={me} />);
+    });
+    try {
+        expect(app.root.findAll((n) => n.type === 'ui' && n.props.children === 'Smayta.signup.stepsDone')).toHaveLength(1);
+        expect(app.root.findAll((n) => n.type === 'ui' && n.props.children === 'Smayta.signup.stepsLeft')).toHaveLength(0);
+    } finally {
+        await Renderer.act(async () => app.unmount());
+    }
+});
+
+test('Mi cuenta: solo cuentan los documentos que faltan por subir, no los que esperan revisión', () => {
+    const { documentsToUpload } = require('../src/utils/work-profiles');
+    const base = { required_documents: ['driving_license', 'alta_fiscal', 'vehicle_insurance'] };
+    expect(documentsToUpload({ ...base, documents: [{ kind: 'driving_license', status: 'pending' }, { kind: 'alta_fiscal', status: 'approved' }] })).toBe(1);
+    expect(documentsToUpload({ ...base, documents: [{ kind: 'driving_license', status: 'rejected' }, { kind: 'alta_fiscal', status: 'pending' }, { kind: 'vehicle_insurance', status: 'pending' }] })).toBe(1);
+    expect(documentsToUpload({ ...base, documents: [{ kind: 'driving_license', status: 'pending' }, { kind: 'alta_fiscal', status: 'pending' }, { kind: 'vehicle_insurance', status: 'pending' }] })).toBe(0);
+});
+
+test('Textos con plural: «1 paso» y «1 documento» en los cuatro idiomas', () => {
+    for (const lang of ['es', 'en', 'fr', 'ar']) {
+        const t = require(`../translations/${lang}.json`);
+        const flat = JSON.stringify(t);
+        expect(flat).toContain('"stepsLeft":{"one"');
+        expect(flat).toContain('"driverPending":{"one"');
+        expect(flat).toContain('"driverReviewing"');
+    }
+});

@@ -31,3 +31,7 @@ export const vehiclesFor = (country: 'ES' | 'DZ', profile: string | null): Vehic
 
 /** Con bici o patinete no hay matrícula. */
 export const hasPlate = (vehicle: VehicleKind | null) => Boolean(vehicle && vehicle !== 'bicycle' && vehicle !== 'scooter');
+
+/** Documentos que aún no ha subido (o que Smayta rechazó): los subidos que esperan revisión no cuentan. */
+export const documentsToUpload = (d: { required_documents: string[]; documents: { kind: string; status: string }[] }): number =>
+    d.required_documents.filter((kind) => !d.documents.some((doc) => doc.kind === kind && doc.status !== 'replaced' && doc.status !== 'rejected')).length;

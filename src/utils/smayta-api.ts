@@ -148,6 +148,8 @@ export type MiTransportista = {
     required_documents: DocumentKind[];
     missing_documents: DocumentKind[];
     missing: string[];
+    /** Faltan los datos de cobro, pero su cuenta bancaria ya espera a que Smayta la revise. */
+    payout_in_review?: boolean;
     documents: DriverDocument[];
     /** Fotos del vehículo (la primera la ve el cliente con la matrícula); servidores antiguos no la mandan. */
     vehicle_photos?: { id: string; url: string }[];

@@ -498,7 +498,11 @@
             "signedInAs": "Signed in as",
             "driverTitle": "SmaytaGo driver",
             "driverNone": "You have not signed up as a driver yet.",
-            "driverPending": "Smayta is reviewing your sign-up. Documents missing: {{count}}.",
+            "driverPending": {
+                "one": "Smayta is reviewing your sign-up. 1 document still to upload.",
+                "other": "Smayta is reviewing your sign-up. {{count}} documents still to upload."
+            },
+            "driverReviewing": "Smayta is reviewing your sign-up and your documents.",
             "driverActive": "You are active: you now receive trips in this app.",
             "driverActiveNoApp": "You are active. In a few minutes you can sign in as a driver with your phone.",
             "driverSuspended": "Your driver account is suspended. Check your documents or pending cash.",
@@ -825,7 +829,10 @@
             "next": "Next",
             "back": "Back",
             "welcome": "Welcome, {{name}}",
-            "stepsLeft": "Complete {{count}} more steps to start working.",
+            "stepsLeft": {
+                "one": "Complete 1 more step to start working.",
+                "other": "Complete {{count}} more steps to start working."
+            },
             "stepsDone": "You have done every step. Smayta is reviewing it.",
             "stepTerms": "Terms",
             "stepIdentity": "Identity document and selfie",

@@ -498,7 +498,11 @@
             "signedInAs": "Has entrado como",
             "driverTitle": "Conductor de SmaytaGo",
             "driverNone": "Aún no te has dado de alta como conductor.",
-            "driverPending": "Smayta está revisando tu alta. Documentos que faltan: {{count}}.",
+            "driverPending": {
+                "one": "Smayta está revisando tu alta. Te falta subir 1 documento.",
+                "other": "Smayta está revisando tu alta. Te faltan {{count}} documentos por subir."
+            },
+            "driverReviewing": "Smayta está revisando tu alta y tus documentos.",
             "driverActive": "Estás activo: ya recibes viajes en esta app.",
             "driverActiveNoApp": "Estás activo. En unos minutos podrás entrar como conductor con tu teléfono.",
             "driverSuspended": "Tu cuenta de conductor está suspendida. Revisa tus documentos o el efectivo pendiente.",
@@ -825,7 +829,10 @@
             "next": "Siguiente",
             "back": "Atrás",
             "welcome": "Te damos la bienvenida, {{name}}",
-            "stepsLeft": "Completa {{count}} pasos más para empezar a trabajar.",
+            "stepsLeft": {
+                "one": "Completa 1 paso más para empezar a trabajar.",
+                "other": "Completa {{count}} pasos más para empezar a trabajar."
+            },
             "stepsDone": "Has hecho todos los pasos. Smayta lo está revisando.",
             "stepTerms": "Condiciones",
             "stepIdentity": "Documento de identidad y selfie",
