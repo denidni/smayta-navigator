@@ -58,39 +58,43 @@ const DriverReportScreen = () => {
         [navigation, setValue]
     );
 
+    const loadIssues = useCallback(
+        async (params = {}) => {
+            try {
+                const loadedIssues = await adapter.get('issues', { driver: driver.id, sort: '-created_at', ...params });
+                setIssues(loadedIssues);
+            } catch (err) {
+                console.warn('Error loading issues:', err);
+            }
+        },
+        [adapter, driver?.id, setIssues]
+    );
+    const loadFuelReports = useCallback(
+        async (params = {}) => {
+            try {
+                const loadedFuelReports = await adapter.get('fuel-reports', { driver: driver.id, sort: '-created_at', ...params });
+                setFuelReports(loadedFuelReports);
+            } catch (err) {
+                console.warn('Error loading fuel reports:', err);
+            }
+        },
+        [adapter, driver?.id, setFuelReports]
+    );
+
     const handleRefresh = useCallback(async () => {
         setIsRefreshing(true);
         try {
-            (await (currentTab === 'issue')) ? loadIssues() : loadFuelReports();
+            if (currentTab === 'issue') {
+                await loadIssues();
+            } else {
+                await loadFuelReports();
+            }
         } catch (err) {
             console.warn(`Error reloading ${titleize(currentTab)}:`, err);
         } finally {
             setIsRefreshing(false);
         }
-    }, [adapter, currentTab, loadIssues, loadFuelReports]);
-
-    const loadIssues = useCallback(
-        async (params = {}) => {
-            try {
-                const issues = await adapter.get('issues', { driver: driver.id, sort: '-created_at', ...params });
-                setIssues(issues);
-            } catch (err) {
-                console.warn('Error loading issues:', err);
-            }
-        },
-        [adapter]
-    );
-    const loadFuelReports = useCallback(
-        async (params = {}) => {
-            try {
-                const fuelReports = await adapter.get('fuel-reports', { driver: driver.id, sort: '-created_at', ...params });
-                setFuelReports(fuelReports);
-            } catch (err) {
-                console.warn('Error loading fuel reports:', err);
-            }
-        },
-        [adapter]
-    );
+    }, [currentTab, loadIssues, loadFuelReports]);
 
     const renderIssues = ({ item: issue }) => {
         return (
