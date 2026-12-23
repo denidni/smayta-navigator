@@ -653,7 +653,9 @@
                 "driver_earnings": "Ganancias de viajes",
                 "transport": "Transporte",
                 "purchase": "Compra en Smayta",
-                "other": "Recarga o tarjeta regalo"
+                "other": "Recarga o tarjeta regalo",
+                "driver_commission": "Comisión de SmaytaGo",
+                "driver_gift": "Regalo de bienvenida"
             }
         },
         "cash": {
@@ -815,6 +817,15 @@
             "channelDescription": "Suena y vibra cuando te llega un viaje.",
             "pickup": "Recogida",
             "dropoff": "Entrega"
+        },
+        "prepaid": {
+            "title": "Saldo para recibir viajes",
+            "ok": "Puedes recibir viajes. El saldo mínimo es {{min}}.",
+            "blocked": "No estás recibiendo viajes. Recarga al menos {{missing}} para volver a recibirlos.",
+            "owed": "Debes {{owed}} de comisión. Recarga al menos {{missing}} para volver a recibir viajes: se descuenta sola.",
+            "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
+            "topup": "Recargar mi saldo",
+            "places": "Dónde recargar en efectivo"
         }
     }
 }

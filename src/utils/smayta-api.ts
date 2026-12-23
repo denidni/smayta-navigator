@@ -178,11 +178,16 @@ export type CashDeposit = {
     receipt_uploaded_at: string | null;
     confirmed_at: string | null;
     note: string | null;
+    /** Quedarse el efectivo y pagar solo la comisión (docs/transporte.md del repo de Smayta). */
+    settle?: { commission: number } | null;
 };
 export type CashAccount = { name: string; bank_name: string | null; iban: string; holder: string };
-export type MyCash = { blocked: boolean; blocked_at: string | null; deposits: CashDeposit[]; accounts: Record<string, CashAccount[]> };
+/** Comisión por adelantado: el saldo del que se descuenta y el mínimo para recibir viajes. */
+export type MyPrepaid = { currency_code: string; balance: number; min_balance: number; blocked: boolean };
+/** `prepaid` falta si el servidor aún no lo tiene; null si no le toca a este conductor. */
+export type MyCash = { blocked: boolean; blocked_at: string | null; deposits: CashDeposit[]; accounts: Record<string, CashAccount[]>; prepaid?: MyPrepaid | null };
 
-export type WalletMovement = { id: string; type: string; amount: number; created_at: string; source?: 'driver_earnings' | 'transport' | null };
+export type WalletMovement = { id: string; type: string; amount: number; created_at: string; source?: 'driver_earnings' | 'transport' | null; detail?: 'driver_commission' | 'driver_gift' | null };
 export type Cartera = {
     wallet: {
         enabled: boolean;

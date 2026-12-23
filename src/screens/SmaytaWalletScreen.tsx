@@ -86,10 +86,10 @@ const SmaytaWalletScreen = () => {
     };
 
     // Recargar la cartera en la web de Smayta con la misma cuenta, sin volver a entrar.
-    const topup = async () => {
+    const openWeb = async (goal: Parameters<typeof smaytaWebSignedInUrl>[0], path: string) => {
         setOpening(true);
         try {
-            await Linking.openURL(await smaytaWebSignedInUrl('cartera', '/user/balance'));
+            await Linking.openURL(await smaytaWebSignedInUrl(goal, path));
         } finally {
             setOpening(false);
         }
@@ -120,12 +120,45 @@ const SmaytaWalletScreen = () => {
 
     const wallet = data.wallet;
     const earnings = data.driver;
+    // Lo que falta en el saldo para volver a recibir viajes: la comisión de los viajes ya
+    // entregados que no cubrió (se cobra sola al recargar) y el mínimo.
+    const prepaid = cash?.prepaid ?? null;
+    const owed = prepaid
+        ? (cash?.deposits ?? []).filter((d) => d.status === 'pending' && d.currency_code === prepaid.currency_code).reduce((sum, d) => sum + (d.settle?.commission ?? 0), 0)
+        : 0;
+    const noTrips = !!prepaid && (prepaid.blocked || owed > 0);
     const openDeposits = (cash?.deposits ?? []).filter((d) => d.status === 'pending' || d.status === 'review');
 
     return (
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps='handled' refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
             <YStack p='$4' space='$4'>
-                {cash?.blocked && (
+                {prepaid && (
+                    <Card tone={noTrips ? 'error' : 'success'}>
+                        <Text color={noTrips ? '$errorText' : '$successText'} fontWeight='bold'>
+                            {translate('Smayta.prepaid.title')}
+                        </Text>
+                        <Text color={noTrips ? '$errorText' : '$successText'} fontSize='$10' fontWeight='bold'>
+                            {money(prepaid.balance, prepaid.currency_code)}
+                        </Text>
+                        <Text color={noTrips ? '$errorText' : '$successText'}>
+                            {noTrips
+                                ? translate(owed > 0 ? 'Smayta.prepaid.owed' : 'Smayta.prepaid.blocked', {
+                                      owed: money(owed, prepaid.currency_code),
+                                      missing: money(Math.max(0, owed + prepaid.min_balance - prepaid.balance), prepaid.currency_code),
+                                  })
+                                : translate('Smayta.prepaid.ok', { min: money(prepaid.min_balance, prepaid.currency_code) })}
+                        </Text>
+                        <Text color={noTrips ? '$errorText' : '$successText'} fontSize='$3'>
+                            {translate('Smayta.prepaid.hint')}
+                        </Text>
+                        <BigButton tone='info' title={translate('Smayta.prepaid.topup')} onPress={() => openWeb('cartera', '/user/balance')} loading={opening} />
+                        <Text color='$infoText' textDecorationLine='underline' onPress={() => openWeb('cartera', '/puntos-recarga')}>
+                            {translate('Smayta.prepaid.places')}
+                        </Text>
+                    </Card>
+                )}
+
+                {cash?.blocked && !(prepaid && owed > 0) && (
                     <Card tone='error'>
                         <Text color='$errorText' fontWeight='bold'>
                             {translate('Smayta.cash.blocked')}
@@ -150,7 +183,7 @@ const SmaytaWalletScreen = () => {
                         {(wallet.movements ?? []).slice(0, 5).map((m) => (
                             <XStack key={m.id} justifyContent='space-between'>
                                 <Text color='$textSecondary' fontSize='$3' flex={1} numberOfLines={1}>
-                                    {day(m.created_at)} · {translate(`Smayta.wallet.source.${m.source ?? (m.amount < 0 ? 'purchase' : 'other')}`)}
+                                    {day(m.created_at)} · {translate(`Smayta.wallet.source.${m.detail ?? m.source ?? (m.amount < 0 ? 'purchase' : 'other')}`)}
                                 </Text>
                                 <Text color={m.amount < 0 ? '$errorText' : '$successText'} fontSize='$3' fontWeight='bold'>
                                     {money(m.amount, wallet.currency_code)}
@@ -255,7 +288,7 @@ const SmaytaWalletScreen = () => {
                     </Text>
                     <Field label={translate('Smayta.wallet.giftCode')} value={code} onChangeText={setCode} autoCapitalize='characters' autoCorrect={false} />
                     <BigButton tone='info' title={translate('Smayta.wallet.redeem')} onPress={redeem} loading={redeeming} disabled={code.trim().length < 6} />
-                    <BigButton tone='info' title={translate('Smayta.wallet.topup')} onPress={topup} loading={opening} />
+                    <BigButton tone='info' title={translate('Smayta.wallet.topup')} onPress={() => openWeb('cartera', '/user/balance')} loading={opening} />
                 </YStack>
             </YStack>
         </ScrollView>
