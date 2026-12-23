@@ -103,7 +103,7 @@ const SmaytaCollectScreen = ({ route }) => {
     const [polls, setPolls] = useState(0);
     const asking = !!url && (left > 0 || Date.now() - new Date(expiresAt ?? 0).getTime() < 30_000);
     useEffect(() => {
-        if (!asking) return;
+        if (!focused || !asking) return;
         const id = setTimeout(() => {
             smayta
                 .collectStatus(tripId)
@@ -113,7 +113,7 @@ const SmaytaCollectScreen = ({ route }) => {
                 .finally(() => live.current && setPolls((n) => n + 1));
         }, POLL_MS);
         return () => clearTimeout(id);
-    }, [asking, polls, tripId, apply]);
+    }, [focused, asking, polls, tripId, apply]);
 
     const amount = cobro ? formatMoney(cobro.amount, cobro.currency_code.toUpperCase()) : '';
 

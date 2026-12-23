@@ -152,6 +152,25 @@ describe('cobrar un viaje con SmaytaPay', () => {
         expect(native.stop.mock.invocationCallOrder.at(-1)).toBeLessThan(native.start.mock.invocationCallOrder.at(-1));
     });
 
+    it('al volver a la pantalla sigue preguntando si han pagado', async () => {
+        const shown = pending();
+        smayta.openCollect.mockResolvedValue(shown);
+        let answer;
+        smayta.collectStatus.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+        await render();
+        await pass(3000);
+        await focus(false);
+        // La respuesta llega con otra pantalla delante; mientras tanto no se pregunta.
+        await ReactTestRenderer.act(async () => answer({ ...shown, url: null, qr_svg: null }));
+        await pass(9000);
+        expect(smayta.collectStatus).toHaveBeenCalledTimes(1);
+
+        smayta.collectStatus.mockResolvedValue(status('paid'));
+        await focus(true);
+        await pass(3000);
+        expect(text()).toContain('Pagado');
+    });
+
     it('si el enlace llega con la pantalla ya cerrada, no se enseña', async () => {
         let answer;
         smayta.openCollect.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
