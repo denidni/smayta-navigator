@@ -7,9 +7,16 @@ import { smayta, SmaytaApiError, getSmaytaToken } from '../src/utils/smayta-api'
 
 const mockNavigation = { navigate: jest.fn(), goBack: jest.fn() };
 const mockStored = {};
+const mockFocus = { value: true, set: null };
 jest.mock('@react-navigation/native', () => ({
     useNavigation: () => mockNavigation,
-    useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
+    // Como el de verdad: al tapar la pantalla se limpia sin desmontarla.
+    useFocusEffect: (effect) => {
+        const { useEffect, useState } = require('react');
+        const [focused, setFocused] = useState(mockFocus.value);
+        mockFocus.set = setFocused;
+        useEffect(() => (focused ? effect() : undefined), [effect, focused]);
+    },
 }));
 jest.mock('react-native-svg', () => {
     const { View } = require('react-native');
@@ -75,6 +82,7 @@ const press = async (title) => {
     while (!node.props.onPress) node = node.parent;
     await ReactTestRenderer.act(async () => node.props.onPress());
 };
+const focus = (value) => ReactTestRenderer.act(async () => mockFocus.set(value));
 const pass = (ms) => ReactTestRenderer.act(async () => jest.advanceTimersByTimeAsync(ms));
 
 describe('cobrar un viaje con SmaytaPay', () => {
@@ -120,6 +128,37 @@ describe('cobrar un viaje con SmaytaPay', () => {
         expect(text()).not.toContain('missing');
         await press('Volver al viaje');
         expect(mockNavigation.goBack).toHaveBeenCalled();
+    });
+
+    it('con otra pantalla delante no se enseña por NFC, ni si el móvil contesta tarde, y al volver sí', async () => {
+        const native = NativeModules.SmaytaCollect;
+        const shown = pending();
+        smayta.openCollect.mockResolvedValue(shown);
+        let answer;
+        native.getState.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+        await render();
+        expect(native.start).toHaveBeenCalledTimes(1);
+
+        native.stop.mockClear();
+        await focus(false);
+        expect(native.stop).toHaveBeenCalled();
+        await ReactTestRenderer.act(async () => answer({ supported: true, enabled: true }));
+        expect(native.start).toHaveBeenCalledTimes(1);
+
+        // El mismo enlace sigue valiendo: se vuelve a enseñar.
+        await focus(true);
+        expect(native.start.mock.calls.length).toBeGreaterThan(1);
+        expect(native.start).toHaveBeenLastCalledWith(URL, new Date(shown.expires_at).getTime());
+        expect(native.stop.mock.invocationCallOrder.at(-1)).toBeLessThan(native.start.mock.invocationCallOrder.at(-1));
+    });
+
+    it('si el enlace llega con la pantalla ya cerrada, no se enseña', async () => {
+        let answer;
+        smayta.openCollect.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+        await render();
+        await focus(false);
+        await ReactTestRenderer.act(async () => answer(pending()));
+        expect(NativeModules.SmaytaCollect.start).not.toHaveBeenCalled();
     });
 
     it('en iPhone (sin el módulo de NFC) queda el QR', async () => {

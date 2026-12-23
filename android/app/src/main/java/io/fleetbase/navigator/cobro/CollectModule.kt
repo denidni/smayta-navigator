@@ -19,6 +19,7 @@ import com.facebook.react.bridge.UiThreadUtil
 
 /** Módulo nativo `SmaytaCollect` que usa la pantalla de cobrar (src/utils/smayta-nfc.ts). */
 class CollectModule(private val reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext), LifecycleEventListener {
+    private val link = CollectCardService.link
     private val service = ComponentName(reactContext, CollectCardService::class.java)
 
     init {
@@ -50,16 +51,16 @@ class CollectModule(private val reactContext: ReactApplicationContext) : ReactCo
             promise.resolve(false)
             return
         }
-        CollectCardService.show(url, expiresAt.toLong())
+        link.show(url, expiresAt.toLong())
         UiThreadUtil.runOnUiThread {
-            reactContext.currentActivity?.let { prefer(it) }
+            if (link.current() != null) reactContext.currentActivity?.let { prefer(it) }
             promise.resolve(true)
         }
     }
 
     @ReactMethod
     fun stop(promise: Promise) {
-        CollectCardService.clear()
+        link.clear()
         UiThreadUtil.runOnUiThread {
             reactContext.currentActivity?.let { release(it) }
             promise.resolve(null)
@@ -77,19 +78,26 @@ class CollectModule(private val reactContext: ReactApplicationContext) : ReactCo
         }
     }
 
-    // Android quita la preferencia al salir de la app: se vuelve a pedir al entrar.
+    // Al salir de la app deja de responder; al volver sigue si el cobro está abierto y no ha caducado.
     override fun onHostResume() {
-        if (CollectCardService.current() != null) reactContext.currentActivity?.let { prefer(it) }
+        link.resume()
+        if (link.current() != null) reactContext.currentActivity?.let { prefer(it) }
     }
 
     override fun onHostPause() {
-        if (CollectCardService.current() != null) reactContext.currentActivity?.let { release(it) }
+        val shown = link.current() != null
+        link.pause()
+        if (shown) reactContext.currentActivity?.let { release(it) }
     }
 
-    override fun onHostDestroy() = CollectCardService.clear()
+    override fun onHostDestroy() {
+        link.pause()
+        link.clear()
+    }
 
     override fun invalidate() {
-        CollectCardService.clear()
+        link.pause()
+        link.clear()
         reactContext.removeLifecycleEventListener(this)
         super.invalidate()
     }

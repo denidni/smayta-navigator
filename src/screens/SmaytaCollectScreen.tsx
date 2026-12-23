@@ -30,6 +30,7 @@ const SmaytaCollectScreen = ({ route }) => {
     const [nfc, setNfc] = useState<NfcState>('none');
     const [now, setNow] = useState(() => Date.now());
     const [signedIn, setSignedIn] = useState(!!getSmaytaToken());
+    const [focused, setFocused] = useState(false);
     const live = useRef(false);
 
     // El enlace solo viene al pedirlo; al preguntar cómo va, se conserva.
@@ -61,6 +62,7 @@ const SmaytaCollectScreen = ({ route }) => {
     useFocusEffect(
         useCallback(() => {
             live.current = true;
+            setFocused(true);
             nfcState().then(setNfc);
             open();
             // Al volver de los ajustes puede haber encendido el NFC.
@@ -69,6 +71,7 @@ const SmaytaCollectScreen = ({ route }) => {
             });
             return () => {
                 live.current = false;
+                setFocused(false);
                 sub.remove();
                 stopNfc();
             };
@@ -80,13 +83,14 @@ const SmaytaCollectScreen = ({ route }) => {
     const left = url && expiresAt ? Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 1000)) : 0;
     const showing = !!url && left > 0;
 
+    // Solo con esta pantalla delante; con la app en segundo plano se calla el módulo nativo.
     useEffect(() => {
-        if (!showing || !url || !expiresAt) return;
+        if (!focused || !showing || !url || !expiresAt) return;
         showByNfc(url, expiresAt);
         return () => {
             stopNfc();
         };
-    }, [showing, url, expiresAt, nfc]);
+    }, [focused, showing, url, expiresAt, nfc]);
 
     useEffect(() => {
         if (!url) return;
