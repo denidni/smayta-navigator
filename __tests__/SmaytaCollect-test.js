@@ -203,6 +203,22 @@ describe('cobrar un viaje con SmaytaPay', () => {
         expect(start.mock.invocationCallOrder.at(-1)).toBeGreaterThan(stop.mock.invocationCallOrder.at(-1));
     });
 
+    it('una respuesta del enlace anterior no caduca el nuevo', async () => {
+        const old = pending();
+        smayta.openCollect.mockResolvedValue(old);
+        await render();
+        let answer;
+        smayta.collectStatus.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+        await pass(3000);
+        await pass(300_000);
+        smayta.openCollect.mockImplementation(async () => pending());
+        await press('Enseñarlo otra vez');
+        await ReactTestRenderer.act(async () => answer({ ...old, url: null, qr_svg: null }));
+        await pass(1000);
+        expect(text()).toContain('Esperando el pago');
+        expect(tree.root.findAllByProps({ testID: 'qr' }).length).toBeGreaterThan(0);
+    });
+
     it('pagado no vuelve a pendiente por una respuesta atrasada', async () => {
         await render();
         let answer;

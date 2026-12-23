@@ -33,15 +33,16 @@ const SmaytaCollectScreen = ({ route }) => {
     const [focused, setFocused] = useState(false);
     const live = useRef(false);
 
-    // El enlace solo viene al pedirlo; al preguntar cómo va, se conserva.
+    // El enlace solo viene al pedirlo; «pendiente» al preguntar cómo va no cambia nada (puede ser de un enlace anterior).
     const apply = useCallback(
         (next: TripCollect) => {
-            if (!live.current) return;
+            // Aunque la respuesta llegue con otra pantalla delante, el viaje ya no pide efectivo.
             if (next.status === 'paid') markTripPaid(tripId);
+            if (!live.current) return;
             setCobro((prev) => {
                 // Pagado es definitivo: una respuesta atrasada no vuelve a pedir el dinero.
                 if (prev?.status === 'paid') return prev;
-                return next.status === 'pending' && !next.url && prev?.url ? { ...next, url: prev.url, qr_svg: prev.qr_svg } : next;
+                return next.status === 'pending' && !next.url && prev?.url ? prev : next;
             });
         },
         [tripId]
