@@ -9,6 +9,12 @@ describe('Compilaciones nacionales de pruebas', () => {
         expect(es.APP_IDENTIFIER).toBe('com.smayta.transporte'); expect(dz.APP_IDENTIFIER).toBe('com.smayta.transporte.dz');
         expect(es.APP_LINK_PREFIX).toBe('smaytatransporte'); expect(dz.APP_LINK_PREFIX).toBe('smaytatransporte-dz');
         expect(es.SMAYTA_API_URL).not.toBe(dz.SMAYTA_API_URL);
+        // Cada país habla solo con su propio SmaytaGo de pruebas, nunca con producción.
+        expect(es.FLEETBASE_HOST).toBe('https://api-transporte.178-104-19-215.sslip.io');
+        expect(es.SOCKETCLUSTER_HOST).toBe('socket-transporte.178-104-19-215.sslip.io');
+        expect(dz.FLEETBASE_HOST).toBe('https://api-transporte-test-dz.178-104-19-215.sslip.io');
+        expect(dz.SOCKETCLUSTER_HOST).toBe('socket-transporte-test-dz.178-104-19-215.sslip.io');
+        expect(JSON.stringify([es, dz])).not.toMatch(/smayta\.(dz|es|com)/);
         expect(es.PRIVACY_URL).toContain('/es/info/privacidad'); expect(dz.PRIVACY_URL).toContain('/dz/info/donnees-personnelles');
         for (const p of [es,dz]) {
             expect(p.FLEETBASE_KEY).toBe('');
