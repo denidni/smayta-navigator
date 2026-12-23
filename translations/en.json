@@ -653,7 +653,9 @@
                 "driver_earnings": "Trip earnings",
                 "transport": "Transport",
                 "purchase": "Smayta purchase",
-                "other": "Top-up or gift card"
+                "other": "Top-up or gift card",
+                "driver_commission": "SmaytaGo commission",
+                "driver_gift": "Welcome gift"
             }
         },
         "cash": {
@@ -661,6 +663,9 @@
             "blocked": "You will not get new trips until you deposit the cash collected.",
             "deposit": "{{trips}} trips · reference {{reference}} (put it in the transfer description)",
             "uploadReceipt": "Upload the deposit receipt",
+            "blockedAlso": "You also have other cash to deposit or being checked: you will not receive new trips until then.",
+            "titleEither": "Another option: deposit all the cash",
+            "either": "You only have to do one of the two: top up your balance to pay the commission and keep the cash, or deposit all the cash here.",
             "receiptSent": "Receipt sent. Smayta will check it.",
             "receiptReview": "Smayta is checking your receipt."
         },
@@ -815,6 +820,16 @@
             "channelDescription": "Rings and vibrates when a trip comes in.",
             "pickup": "Pickup",
             "dropoff": "Delivery"
+        },
+        "prepaid": {
+            "title": "Balance to receive trips",
+            "ok": "You can receive trips. The minimum balance is {{min}}.",
+            "enough": "Your balance is enough. The minimum is {{min}}.",
+            "blocked": "You are not receiving trips. Top up at least {{missing}} to receive them again.",
+            "owed": "You owe {{owed}} of commission. Top up at least {{missing}} to receive trips again: it is deducted on its own.",
+            "hint": "When you accept a cash trip, only the Smayta commission and taxes are deducted from here. You keep the cash.",
+            "topup": "Top up my balance",
+            "places": "Where to top up in cash"
         }
     }
 }

@@ -653,7 +653,9 @@
                 "driver_earnings": "Gains des trajets",
                 "transport": "Transport",
                 "purchase": "Achat sur Smayta",
-                "other": "Recharge ou carte cadeau"
+                "other": "Recharge ou carte cadeau",
+                "driver_commission": "Commission SmaytaGo",
+                "driver_gift": "Cadeau de bienvenue"
             }
         },
         "cash": {
@@ -661,6 +663,9 @@
             "blocked": "Vous ne recevez plus de trajets tant que les espèces encaissées ne sont pas versées.",
             "deposit": "{{trips}} trajets · référence {{reference}} (à mettre dans le libellé)",
             "uploadReceipt": "Envoyer le justificatif de versement",
+            "blockedAlso": "Vous avez aussi d'autres espèces à verser ou en cours de vérification : d'ici là, vous ne recevez pas de nouvelles courses.",
+            "titleEither": "Autre option : verser toutes les espèces",
+            "either": "Une seule des deux suffit : recharger votre solde pour payer la commission et garder les espèces, ou verser ici toutes les espèces.",
             "receiptSent": "Justificatif envoyé. Smayta va le vérifier.",
             "receiptReview": "Smayta vérifie votre justificatif."
         },
@@ -815,6 +820,16 @@
             "channelDescription": "Sonne et vibre quand une course arrive.",
             "pickup": "Retrait",
             "dropoff": "Livraison"
+        },
+        "prepaid": {
+            "title": "Solde pour recevoir des courses",
+            "ok": "Vous pouvez recevoir des courses. Le solde minimum est de {{min}}.",
+            "enough": "Votre solde est suffisant. Le minimum est de {{min}}.",
+            "blocked": "Vous ne recevez pas de courses. Rechargez au moins {{missing}} pour en recevoir de nouveau.",
+            "owed": "Vous devez {{owed}} de commission. Rechargez au moins {{missing}} pour recevoir de nouveau des courses : elle est prélevée automatiquement.",
+            "hint": "Quand vous acceptez une course en espèces, seules la commission de Smayta et les taxes sont prélevées ici. Vous gardez les espèces.",
+            "topup": "Recharger mon solde",
+            "places": "Où recharger en espèces"
         }
     }
 }
