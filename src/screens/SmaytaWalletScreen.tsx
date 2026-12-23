@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebSignedInUrl, type Cartera, type MyCash } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
@@ -146,13 +146,13 @@ const SmaytaWalletScreen = () => {
                                       owed: money(owed, prepaid.currency_code),
                                       missing: money(Math.max(0, owed + prepaid.min_balance - prepaid.balance), prepaid.currency_code),
                                   })
-                                : translate('Smayta.prepaid.ok', { min: money(prepaid.min_balance, prepaid.currency_code) })}
+                                : translate(cash?.blocked ? 'Smayta.prepaid.enough' : 'Smayta.prepaid.ok', { min: money(prepaid.min_balance, prepaid.currency_code) })}
                         </Text>
                         <Text color={noTrips ? '$errorText' : '$successText'} fontSize='$3'>
                             {translate('Smayta.prepaid.hint')}
                         </Text>
                         <BigButton tone='info' title={translate('Smayta.prepaid.topup')} onPress={() => openWeb('cartera', '/user/balance')} loading={opening} />
-                        <Text color='$infoText' textDecorationLine='underline' onPress={() => openWeb('cartera', '/puntos-recarga')}>
+                        <Text color='$infoText' textDecorationLine='underline' onPress={() => Linking.openURL(smaytaWebPageUrl('/puntos-recarga'))}>
                             {translate('Smayta.prepaid.places')}
                         </Text>
                     </Card>
@@ -288,7 +288,8 @@ const SmaytaWalletScreen = () => {
                     </Text>
                     <Field label={translate('Smayta.wallet.giftCode')} value={code} onChangeText={setCode} autoCapitalize='characters' autoCorrect={false} />
                     <BigButton tone='info' title={translate('Smayta.wallet.redeem')} onPress={redeem} loading={redeeming} disabled={code.trim().length < 6} />
-                    <BigButton tone='info' title={translate('Smayta.wallet.topup')} onPress={() => openWeb('cartera', '/user/balance')} loading={opening} />
+                    {/* Con la tarjeta de arriba ya está el botón de recargar. */}
+                    {!prepaid && <BigButton tone='info' title={translate('Smayta.wallet.topup')} onPress={() => openWeb('cartera', '/user/balance')} loading={opening} />}
                 </YStack>
             </YStack>
         </ScrollView>

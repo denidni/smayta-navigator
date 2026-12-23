@@ -20,7 +20,9 @@ jest.mock('../src/utils/localize', () => ({
 jest.mock('../src/utils/smayta-order', () => ({ formatMoney: (amount, currency) => `${amount} ${currency}` }));
 jest.mock('../src/utils/smayta-api', () => ({
     getSmaytaToken: () => 'token',
-    smaytaWebSignedInUrl: jest.fn(async (goal, path) => `https://smayta.test${path}`),
+    smaytaWebPageUrl: (path) => `https://smayta.test/dz${path}`,
+    // Como la de verdad con el pase: va al destino firmado, no al camino pedido.
+    smaytaWebSignedInUrl: jest.fn(async (goal) => `https://smayta.test/dz/app/entrar?t=pase&a=${goal}`),
     smayta: { cartera: jest.fn(), efectivo: jest.fn() },
 }));
 jest.mock('../src/components/SmaytaUi', () => {
@@ -76,13 +78,25 @@ describe('saldo para la comisión por adelantado', () => {
         const { tree, text } = await render(wallet(), cash({ currency_code: 'dzd', balance: 18, min_balance: 100, blocked: true }));
         expect(text).toContain('Recarga al menos 82 DZD');
         await ReactTestRenderer.act(async () => tree.root.findByProps({ accessibilityLabel: 'Recargar mi saldo' }).props.onPress());
-        expect(open).toHaveBeenCalledWith('https://smayta.test/user/balance');
+        expect(open).toHaveBeenLastCalledWith('https://smayta.test/dz/app/entrar?t=pase&a=cartera');
+        await ReactTestRenderer.act(async () => tree.root.findAllByType(NativeText).find((node) => node.props.children === 'Dónde recargar en efectivo').props.onPress());
+        expect(open).toHaveBeenLastCalledWith('https://smayta.test/dz/puntos-recarga');
+        expect(tree.root.findAllByType(NativeText).filter((node) => /^Recargar/.test(node.props.children))).toHaveLength(1);
     });
 
     it('si debe la comisión de un viaje, la suma y no enseña dos avisos', async () => {
         const { text } = await render(wallet(), cash({ currency_code: 'dzd', balance: 18, min_balance: 100, blocked: true }, [deposit], true));
         expect(text).toContain('Debes 232 DZD de comisión. Recarga al menos 314 DZD');
         expect(text).not.toContain('No recibes viajes nuevos hasta que ingreses');
+    });
+
+    it('con saldo pero con un viaje en efectivo en marcha o un justificante por revisar, no dice que puede recibir viajes', async () => {
+        for (const deposits of [[], [{ ...deposit, status: 'review', settle: null }]]) {
+            const { text } = await render(wallet(), cash({ currency_code: 'dzd', balance: 250, min_balance: 100, blocked: false }, deposits, true));
+            expect(text).toContain('Tu saldo es suficiente. El mínimo es 100 DZD.');
+            expect(text).not.toContain('Puedes recibir viajes');
+            expect(text).toContain('No recibes viajes nuevos hasta que ingreses');
+        }
     });
 
     it('con un servidor que aún no lo tiene, todo sigue como antes', async () => {

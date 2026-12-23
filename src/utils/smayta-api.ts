@@ -475,6 +475,9 @@ export type SmaytaChatOpen = { chat: SmaytaChat; mensajes: SmaytaChatMessage[]; 
 /** País de la web de Smayta (es o dz), el de la app. */
 export const smaytaWebCountry = () => (String(config('DEFAULT_COUNTRY', 'ES')).toUpperCase() === 'DZ' ? 'dz' : 'es');
 
+/** Página pública de la web de Smayta en el país de la app (no necesita la cuenta). */
+export const smaytaWebPageUrl = (path: string) => `${smaytaWebUrl()}/${smaytaWebCountry()}${path}`;
+
 /**
  * Abre la web de Smayta ya con la cuenta de la app: la web enseña la cuenta y,
  * al pulsar «Continuar», lleva al destino (la cartera para recargarla). Si el
@@ -486,6 +489,6 @@ export async function smaytaWebSignedInUrl(destino: 'cartera' | 'transporte' | '
         const token = await smayta.webSession();
         return `${base}/app/entrar?t=${encodeURIComponent(token)}&a=${destino}`;
     } catch {
-        return `${base}${fallbackPath}`;
+        return smaytaWebPageUrl(fallbackPath);
     }
 }

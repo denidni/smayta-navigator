@@ -821,6 +821,7 @@
         "prepaid": {
             "title": "Saldo para recibir viajes",
             "ok": "Puedes recibir viajes. El saldo mínimo es {{min}}.",
+            "enough": "Tu saldo es suficiente. El mínimo es {{min}}.",
             "blocked": "No estás recibiendo viajes. Recarga al menos {{missing}} para volver a recibirlos.",
             "owed": "Debes {{owed}} de comisión. Recarga al menos {{missing}} para volver a recibir viajes: se descuenta sola.",
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",

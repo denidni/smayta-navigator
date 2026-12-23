@@ -821,6 +821,7 @@
         "prepaid": {
             "title": "Balance to receive trips",
             "ok": "You can receive trips. The minimum balance is {{min}}.",
+            "enough": "Your balance is enough. The minimum is {{min}}.",
             "blocked": "You are not receiving trips. Top up at least {{missing}} to receive them again.",
             "owed": "You owe {{owed}} of commission. Top up at least {{missing}} to receive trips again: it is deducted on its own.",
             "hint": "When you accept a cash trip, only the Smayta commission and taxes are deducted from here. You keep the cash.",
