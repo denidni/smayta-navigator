@@ -17,6 +17,14 @@ const VEHICLE_ERRORS: Record<string, string> = {
     MANTENIMIENTO_NO_ENCONTRADO: 'notFound',
 };
 
+/** Cobrar un viaje con SmaytaPay (docs/transporte.md del repo de Smayta). */
+const COLLECT_ERRORS: Record<string, string> = {
+    collect_off: 'unavailable',
+    collect_unavailable: 'off',
+    collect_not_found: 'off',
+    driver_signup_first: 'signup',
+};
+
 export function smaytaErrorMessage(err: unknown): string {
     if (err instanceof SmaytaApiError) {
         if (err.status === 0) return translate('Smayta.errors.network');
@@ -28,6 +36,7 @@ export function smaytaErrorMessage(err: unknown): string {
         // Revisión y mantenimiento del vehículo (docs/transporte-vehiculo.md del repo de Smayta).
         const vehicle = /^SMAYTA_((?:REVISION|MANTENIMIENTO)_[A-Z_]+)/.exec(err.message);
         if (vehicle && VEHICLE_ERRORS[vehicle[1]]) return translate(`Smayta.vehicleCheck.errors.${VEHICLE_ERRORS[vehicle[1]]}`);
+        if (err.code && COLLECT_ERRORS[err.code]) return translate(`Smayta.collect.${COLLECT_ERRORS[err.code]}`);
         return err.message;
     }
     return translate('Smayta.errors.generic');

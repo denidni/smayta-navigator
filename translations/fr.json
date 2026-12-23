@@ -472,7 +472,8 @@
             "identity": "Vérifier l’identité",
             "wallet": "Mon solde",
             "messages": "Messages de Smayta",
-            "vehicle": "Mon véhicule"
+            "vehicle": "Mon véhicule",
+            "collect": "Encaisser avec SmaytaPay"
         },
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
@@ -830,6 +831,27 @@
             "hint": "Quand vous acceptez une course en espèces, seules la commission de Smayta et les taxes sont prélevées ici. Vous gardez les espèces.",
             "topup": "Recharger mon solde",
             "places": "Où recharger en espèces"
+        },
+        "collect": {
+            "button": "Encaisser avec SmaytaPay",
+            "amount": "Le client paie",
+            "tap": "Demandez au client d'approcher son téléphone du dos du vôtre, ou de scanner ce code avec l'appareil photo.",
+            "scan": "Demandez au client de scanner ce code avec l'appareil photo de son téléphone.",
+            "qr": "Code QR pour payer la course",
+            "waiting": "En attente du paiement. Le code est valable {{time}}",
+            "turnOnNfc": "Activer le NFC",
+            "expired": "Le code a expiré sans être payé.",
+            "again": "L'afficher à nouveau",
+            "paid": "Payé",
+            "paidText": "Ne prenez pas d'espèces. Votre part va dans vos gains à la livraison et la commission payée à l'avance revient sur votre solde.",
+            "back": "Retour à la course",
+            "note": "Le client paie la course à Smayta avec son solde. S'il ne suffit pas, il peut recharger tout de suite ou vous payer en espèces.",
+            "off": "Cette course se paie en espèces.",
+            "unavailable": "L'encaissement avec SmaytaPay n'est pas disponible pour le moment. Encaissez en espèces.",
+            "signup": "Inscrivez-vous d'abord comme chauffeur avec votre compte Smayta.",
+            "login": "Connectez-vous à votre compte Smayta pour encaisser cette course avec SmaytaPay.",
+            "loginButton": "Me connecter",
+            "retry": "Réessayer"
         }
     }
 }

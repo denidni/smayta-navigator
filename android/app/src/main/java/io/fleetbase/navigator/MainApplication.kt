@@ -11,6 +11,7 @@ import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.defaults.DefaultReactNativeHost
 import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.soloader.SoLoader
+import io.fleetbase.navigator.cobro.CollectPackage
 import io.fleetbase.navigator.location.LocationPackage
 
 class MainApplication : Application(), ReactApplication {
@@ -20,6 +21,8 @@ class MainApplication : Application(), ReactApplication {
             override fun getPackages(): List<ReactPackage> = PackageList(this).packages.apply {
               // SmaytaGo: GPS en segundo plano propio (android/app/src/main/java/io/fleetbase/navigator/location)
               add(LocationPackage())
+              // SmaytaGo: cobrar con SmaytaPay acercando los móviles (android/app/src/main/java/io/fleetbase/navigator/cobro)
+              add(CollectPackage())
             }
 
             override fun getJSMainModuleName(): String = "index"

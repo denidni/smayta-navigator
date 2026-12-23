@@ -63,6 +63,21 @@ Android lo hemos sustituido por un módulo propio y libre
 En iOS se sigue usando el plugin de Transistorsoft, que allí es gratuito.
 La app llama a los dos igual (`src/utils/background-location*.js`).
 
+## Cobrar con SmaytaPay acercando los móviles
+
+En la entrega de un viaje en efectivo, «Cobrar con SmaytaPay» enseña el enlace
+de pago que da la API de Smayta (`/store/transporte/transportista/cobros`):
+
+- **Android con NFC**: el móvil hace de etiqueta NFC de solo lectura (HCE, NFC
+  Forum Type 4) mientras la pantalla está abierta y el enlace no ha caducado
+  (`android/app/src/main/java/io/fleetbase/navigator/cobro`). No lee al otro
+  móvil ni emula una tarjeta de pago.
+- **iPhone, o sin NFC**: el código QR de la misma pantalla.
+
+La lectura de la etiqueta tiene pruebas sin móvil:
+`./gradlew :app:testPreviewUnitTest --tests '*cobro*'`. El NFC de verdad hay que
+probarlo con dos móviles.
+
 ## Compilar
 
 Igual que Navigator (ver [README.fleetbase.md](README.fleetbase.md)):

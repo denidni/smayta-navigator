@@ -45,7 +45,8 @@ import BackButton from '../components/BackButton';
 import SafeSpinner from '../components/SafeSpinner';
 import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/Content';
 import SmaytaStopCard from '../components/SmaytaStopCard';
-import { cashToCollect, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
+import { getSmaytaToken, smayta } from '../utils/smayta-api';
+import { cashToCollect, formatMoney, markTripPaid, smaytaTripId, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
 import { translate } from '../utils/localize';
 const getOrderDestination = (order, adapter) => {
@@ -85,6 +86,8 @@ const OrderScreen = ({ route }) => {
     const distanceLoadedRef = useRef(false);
     const isUpdatingActivity = useRef(false);
     const listenerRef = useRef();
+    const reloadOrderRef = useRef<() => void>();
+    const paidReloadRef = useRef(false);
     const activitySheetRef = useRef();
     const isAdhoc = order.getAttribute('adhoc') === true;
     const isIncomingAdhoc = isAdhoc && order.getAttribute('driver_assigned') === null;
@@ -159,14 +162,53 @@ const OrderScreen = ({ route }) => {
     // Smayta: la parada actual, qué hay que cobrar y si ya se escaneó el código.
     const currentStopKind = useMemo(() => stopKind(order, destination), [order, destination]);
     const currentStopPhone = useMemo(() => stopPhone(order, destination, currentStopKind), [order, destination, currentStopKind]);
-    const cash = useMemo(() => cashToCollect(order), [order]);
+    // `paidTick`: al volver de cobrar con SmaytaPay se mira otra vez.
+    const [paidTick, setPaidTick] = useState(0);
+    const cash = useMemo(() => cashToCollect(order), [order, paidTick]);
+    const tripId = useMemo(() => smaytaTripId(order), [order]);
+    const [canCollect, setCanCollect] = useState(false);
     const [scanTick, setScanTick] = useState(0);
     const currentScan = useMemo(() => scannedProof(order.id, destination?.id), [order.id, destination?.id, scanTick]);
     useFocusEffect(
         useCallback(() => {
             setScanTick((n) => n + 1);
+            setPaidTick((n) => n + 1);
         }, [])
     );
+
+    // Smayta: si este viaje en efectivo se puede cobrar con SmaytaPay, y si el cliente ya lo pagó.
+    useFocusEffect(
+        useCallback(() => {
+            if (!tripId || !cash) {
+                setCanCollect(false);
+                // Se acaba de pagar: se recarga una vez para que el pedido llegue ya sin efectivo que cobrar.
+                if (tripId && order.getAttribute('meta')?.smayta_payment === 'cash' && !paidReloadRef.current) {
+                    paidReloadRef.current = true;
+                    reloadOrderRef.current?.();
+                }
+                return;
+            }
+            // Sin su cuenta de Smayta, el botón lleva a entrar.
+            if (!getSmaytaToken()) return setCanCollect(true);
+            let live = true;
+            smayta
+                .collectStatus(tripId)
+                .then((cobro) => {
+                    if (!live) return;
+                    if (cobro.status === 'paid') {
+                        markTripPaid(tripId);
+                        setPaidTick((n) => n + 1);
+                    }
+                    setCanCollect(cobro.status === 'available' || cobro.status === 'pending');
+                })
+                // Sin conexión se deja intentar; si el servidor dice que no, solo efectivo.
+                .catch((err) => live && setCanCollect(err?.status === 0 || err?.status === 401));
+            return () => {
+                live = false;
+            };
+        }, [order, tripId, cash])
+    );
+    const collectWithPhone = useCallback(() => navigation.navigate('SmaytaCollect', { tripId }), [navigation, tripId]);
 
     const startNavigation = useCallback(() => navigateTo(destination), [destination]);
     const changeNavigationApp = useCallback(() => navigateTo(destination, { ask: true }), [destination]);
@@ -223,6 +265,7 @@ const OrderScreen = ({ route }) => {
             console.warn('Error reloading order:', err);
         }
     }, [order]);
+    reloadOrderRef.current = reloadOrder;
 
     const setOrderDestination = useCallback(
         async (waypoint) => {
@@ -312,6 +355,7 @@ const OrderScreen = ({ route }) => {
             if (activity.complete && cash && !options.cashConfirmed && !proof) {
                 return Alert.alert(translate('Smayta.cashConfirmTitle'), translate('Smayta.cashConfirmText', { amount: formatMoney(cash.amount, cash.currency) }), [
                     { text: translate('Smayta.cashNotYet'), style: 'cancel' },
+                    ...(canCollect ? [{ text: translate('Smayta.collect.button'), onPress: collectWithPhone }] : []),
                     { text: translate('Smayta.cashCollected'), onPress: () => sendOrderActivityUpdate(activity, proof, { cashConfirmed: true }) },
                 ]);
             }
@@ -360,7 +404,7 @@ const OrderScreen = ({ route }) => {
                 activitySheetRef.current?.closeBottomSheet();
             }
         },
-        [order, destination, cash, navigation]
+        [order, destination, cash, navigation, canCollect, collectWithPhone]
     );
 
     const completeOrder = useCallback(
@@ -579,6 +623,7 @@ const OrderScreen = ({ route }) => {
                             onChangeNavigationApp={changeNavigationApp}
                             onCall={() => callPhone(currentStopPhone)}
                             onScan={scanCurrentStop}
+                            onCollect={canCollect ? collectWithPhone : undefined}
                         />
                     )}
                     {!isIncomingAdhoc && (
