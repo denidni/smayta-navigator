@@ -130,6 +130,8 @@ const SmaytaWalletScreen = () => {
     // Recargar para la comisión o ingresar todo el efectivo: basta con una de las dos.
     const either = (d: { status: string; settle?: unknown }) => !!prepaid && d.status === 'pending' && !!d.settle;
     const openDeposits = (cash?.deposits ?? []).filter((d) => d.status === 'pending' || d.status === 'review');
+    // Efectivo que recargar no resuelve: por ingresar entero o con el justificante en revisión.
+    const others = openDeposits.some((d) => !either(d));
 
     return (
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps='handled' refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
@@ -160,10 +162,10 @@ const SmaytaWalletScreen = () => {
                     </Card>
                 )}
 
-                {cash?.blocked && !(prepaid && owed > 0) && (
+                {cash?.blocked && (!(prepaid && owed > 0) || others) && (
                     <Card tone='error'>
                         <Text color='$errorText' fontWeight='bold'>
-                            {translate('Smayta.cash.blocked')}
+                            {translate(prepaid && owed > 0 ? 'Smayta.cash.blockedAlso' : 'Smayta.cash.blocked')}
                         </Text>
                     </Card>
                 )}
@@ -229,9 +231,9 @@ const SmaytaWalletScreen = () => {
                         <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>
                             {translate(openDeposits.every(either) ? 'Smayta.cash.titleEither' : 'Smayta.cash.title')}
                         </Text>
-                        {openDeposits.some(either) && <Text color='$textSecondary'>{translate('Smayta.cash.either')}</Text>}
                         {openDeposits.map((d) => (
                             <Card key={d.id} tone='warning'>
+                                {either(d) && <Text color='$warningText'>{translate('Smayta.cash.either')}</Text>}
                                 <Text color='$warningText' fontSize='$7' fontWeight='bold'>
                                     {money(d.amount, d.currency_code)}
                                 </Text>

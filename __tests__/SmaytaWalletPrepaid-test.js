@@ -103,6 +103,21 @@ describe('saldo para la comisión por adelantado', () => {
         }
     });
 
+    it('con otro ingreso que recargar no resuelve, lo dice y solo ofrece elegir en el que se puede', async () => {
+        for (const other of [
+            { ...deposit, id: 'd2', amount: 500, settle: null },
+            { ...deposit, id: 'd2', amount: 500, status: 'review' },
+        ]) {
+            const { text } = await render(wallet(), cash({ currency_code: 'dzd', balance: 18, min_balance: 100, blocked: true }, [deposit, other], true));
+            expect(text).toContain('Debes 232 DZD de comisión');
+            expect(text).toContain('Además tienes otro efectivo por ingresar o por comprobar');
+            expect(text).toContain('Efectivo por ingresar a Smayta');
+            expect(text.split('Solo tienes que hacer una de las dos cosas')).toHaveLength(2);
+            expect(text.indexOf('una de las dos')).toBeLessThan(text.indexOf('962 DZD'));
+            expect(text.indexOf('962 DZD')).toBeLessThan(text.indexOf('500 DZD'));
+        }
+    });
+
     it('con un servidor que aún no lo tiene, todo sigue como antes', async () => {
         const { text } = await render(wallet(), cash(undefined, [deposit], true));
         expect(text).toContain('No recibes viajes nuevos hasta que ingreses');

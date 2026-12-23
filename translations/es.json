@@ -663,6 +663,7 @@
             "blocked": "No recibes viajes nuevos hasta que ingreses el efectivo cobrado.",
             "deposit": "{{trips}} viajes · referencia {{reference}} (ponla en el concepto)",
             "uploadReceipt": "Subir el justificante del ingreso",
+            "blockedAlso": "Además tienes otro efectivo por ingresar o por comprobar: hasta entonces no recibes viajes nuevos.",
             "titleEither": "Otra opción: ingresar todo el efectivo",
             "either": "Solo tienes que hacer una de las dos cosas: recargar tu saldo para pagar la comisión y quedarte el efectivo, o ingresar aquí todo el efectivo.",
             "receiptSent": "Justificante enviado. Smayta lo comprobará.",

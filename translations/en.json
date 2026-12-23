@@ -663,6 +663,7 @@
             "blocked": "You will not get new trips until you deposit the cash collected.",
             "deposit": "{{trips}} trips · reference {{reference}} (put it in the transfer description)",
             "uploadReceipt": "Upload the deposit receipt",
+            "blockedAlso": "You also have other cash to deposit or being checked: you will not receive new trips until then.",
             "titleEither": "Another option: deposit all the cash",
             "either": "You only have to do one of the two: top up your balance to pay the commission and keep the cash, or deposit all the cash here.",
             "receiptSent": "Receipt sent. Smayta will check it.",
