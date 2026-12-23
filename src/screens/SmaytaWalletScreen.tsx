@@ -127,6 +127,8 @@ const SmaytaWalletScreen = () => {
         ? (cash?.deposits ?? []).filter((d) => d.status === 'pending' && d.currency_code === prepaid.currency_code).reduce((sum, d) => sum + (d.settle?.commission ?? 0), 0)
         : 0;
     const noTrips = !!prepaid && (prepaid.blocked || owed > 0);
+    // Recargar para la comisión o ingresar todo el efectivo: basta con una de las dos.
+    const either = (d: { status: string; settle?: unknown }) => !!prepaid && d.status === 'pending' && !!d.settle;
     const openDeposits = (cash?.deposits ?? []).filter((d) => d.status === 'pending' || d.status === 'review');
 
     return (
@@ -225,8 +227,9 @@ const SmaytaWalletScreen = () => {
                 {openDeposits.length > 0 && (
                     <YStack space='$2'>
                         <Text color='$textPrimary' fontSize='$6' fontWeight='bold'>
-                            {translate('Smayta.cash.title')}
+                            {translate(openDeposits.every(either) ? 'Smayta.cash.titleEither' : 'Smayta.cash.title')}
                         </Text>
+                        {openDeposits.some(either) && <Text color='$textSecondary'>{translate('Smayta.cash.either')}</Text>}
                         {openDeposits.map((d) => (
                             <Card key={d.id} tone='warning'>
                                 <Text color='$warningText' fontSize='$7' fontWeight='bold'>

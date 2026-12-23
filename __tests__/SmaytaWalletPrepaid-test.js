@@ -87,6 +87,10 @@ describe('saldo para la comisión por adelantado', () => {
     it('si debe la comisión de un viaje, la suma y no enseña dos avisos', async () => {
         const { text } = await render(wallet(), cash({ currency_code: 'dzd', balance: 18, min_balance: 100, blocked: true }, [deposit], true));
         expect(text).toContain('Debes 232 DZD de comisión. Recarga al menos 314 DZD');
+        // El mismo efectivo no aparece como otra deuda, sino como la otra opción.
+        expect(text).toContain('Otra opción: ingresar todo el efectivo');
+        expect(text).toContain('Solo tienes que hacer una de las dos cosas');
+        expect(text).not.toContain('Efectivo por ingresar a Smayta');
         expect(text).not.toContain('No recibes viajes nuevos hasta que ingreses');
     });
 
@@ -103,6 +107,8 @@ describe('saldo para la comisión por adelantado', () => {
         const { text } = await render(wallet(), cash(undefined, [deposit], true));
         expect(text).toContain('No recibes viajes nuevos hasta que ingreses');
         expect(text).not.toContain('Saldo para recibir viajes');
+        expect(text).toContain('Efectivo por ingresar a Smayta');
+        expect(text).not.toContain('una de las dos');
     });
 
     it('nombra la comisión y el regalo en los movimientos', async () => {

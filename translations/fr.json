@@ -663,6 +663,8 @@
             "blocked": "Vous ne recevez plus de trajets tant que les espèces encaissées ne sont pas versées.",
             "deposit": "{{trips}} trajets · référence {{reference}} (à mettre dans le libellé)",
             "uploadReceipt": "Envoyer le justificatif de versement",
+            "titleEither": "Autre option : verser toutes les espèces",
+            "either": "Une seule des deux suffit : recharger votre solde pour payer la commission et garder les espèces, ou verser ici toutes les espèces.",
             "receiptSent": "Justificatif envoyé. Smayta va le vérifier.",
             "receiptReview": "Smayta vérifie votre justificatif."
         },
