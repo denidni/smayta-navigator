@@ -80,7 +80,8 @@ const press = async (title) => {
     const label = tree.root.findAllByType(NativeText).find((node) => node.props.children === title);
     let node = label;
     while (!node.props.onPress) node = node.parent;
-    await ReactTestRenderer.act(async () => node.props.onPress());
+    // Sin esperar a que termine: la respuesta puede tardar.
+    await ReactTestRenderer.act(async () => void node.props.onPress());
 };
 const focus = (value) => ReactTestRenderer.act(async () => mockFocus.set(value));
 const pass = (ms) => ReactTestRenderer.act(async () => jest.advanceTimersByTimeAsync(ms));
@@ -169,6 +170,39 @@ describe('cobrar un viaje con SmaytaPay', () => {
         await focus(true);
         await pass(3000);
         expect(text()).toContain('Pagado');
+    });
+
+    it('si la sesión caduca mientras espera, pide entrar y al volver ve el pago', async () => {
+        await render();
+        smayta.collectStatus.mockRejectedValue(new SmaytaApiError(401, 'x'));
+        NativeModules.SmaytaCollect.stop.mockClear();
+        await pass(3000);
+        expect(text()).toContain('Entrar en mi cuenta');
+        expect(NativeModules.SmaytaCollect.stop).toHaveBeenCalled();
+        await pass(9000);
+        expect(smayta.collectStatus).toHaveBeenCalledTimes(1);
+
+        smayta.collectStatus.mockResolvedValue(status('paid'));
+        await focus(false);
+        await focus(true);
+        await pass(3000);
+        expect(text()).toContain('Pagado');
+    });
+
+    it('pagado no vuelve a pendiente por una respuesta atrasada', async () => {
+        await render();
+        let answer;
+        smayta.collectStatus.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+        await pass(3000);
+        await pass(300_000);
+        let reopened;
+        smayta.openCollect.mockImplementationOnce(() => new Promise((resolve) => (reopened = resolve)));
+        await press('Enseñarlo otra vez');
+        await ReactTestRenderer.act(async () => answer(status('paid')));
+        expect(text()).toContain('Pagado');
+        await ReactTestRenderer.act(async () => reopened(pending()));
+        expect(text()).toContain('Pagado');
+        expect(tree.root.findAllByProps({ testID: 'qr' })).toHaveLength(0);
     });
 
     it('si el enlace llega con la pantalla ya cerrada, no se enseña', async () => {

@@ -38,7 +38,11 @@ const SmaytaCollectScreen = ({ route }) => {
         (next: TripCollect) => {
             if (!live.current) return;
             if (next.status === 'paid') markTripPaid(tripId);
-            setCobro((prev) => (next.status === 'pending' && !next.url && prev?.url ? { ...next, url: prev.url, qr_svg: prev.qr_svg } : next));
+            setCobro((prev) => {
+                // Pagado es definitivo: una respuesta atrasada no vuelve a pedir el dinero.
+                if (prev?.status === 'paid') return prev;
+                return next.status === 'pending' && !next.url && prev?.url ? { ...next, url: prev.url, qr_svg: prev.qr_svg } : next;
+            });
         },
         [tripId]
     );
@@ -81,7 +85,7 @@ const SmaytaCollectScreen = ({ route }) => {
     const url = cobro?.status === 'pending' ? cobro.url : null;
     const expiresAt = cobro?.expires_at ?? null;
     const left = url && expiresAt ? Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 1000)) : 0;
-    const showing = !!url && left > 0;
+    const showing = signedIn && !!url && left > 0;
 
     // Solo con esta pantalla delante; con la app en segundo plano se calla el módulo nativo.
     useEffect(() => {
@@ -101,7 +105,7 @@ const SmaytaCollectScreen = ({ route }) => {
 
     // Se sigue preguntando un poco después de caducar: el cliente puede haber pagado en el último segundo.
     const [polls, setPolls] = useState(0);
-    const asking = !!url && (left > 0 || Date.now() - new Date(expiresAt ?? 0).getTime() < 30_000);
+    const asking = signedIn && !!url && (left > 0 || Date.now() - new Date(expiresAt ?? 0).getTime() < 30_000);
     useEffect(() => {
         if (!focused || !asking) return;
         const id = setTimeout(() => {
@@ -109,7 +113,10 @@ const SmaytaCollectScreen = ({ route }) => {
                 .collectStatus(tripId)
                 // Caducado sin pagar: se queda la pantalla para enseñarlo otra vez.
                 .then((next) => next.status !== 'available' && apply(next))
-                .catch(() => undefined)
+                .catch((err) => {
+                    // Sin sesión no se sabría si ha pagado: se pide entrar otra vez.
+                    if (live.current && err instanceof SmaytaApiError && err.status === 401) setSignedIn(false);
+                })
                 .finally(() => live.current && setPolls((n) => n + 1));
         }, POLL_MS);
         return () => clearTimeout(id);
