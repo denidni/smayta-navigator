@@ -189,6 +189,20 @@ describe('cobrar un viaje con SmaytaPay', () => {
         expect(text()).toContain('Pagado');
     });
 
+    it('si al volver sale un error, deja de enseñarse por NFC', async () => {
+        await render();
+        await focus(false);
+        smayta.openCollect.mockRejectedValueOnce(new SmaytaApiError(400, 'x', 'collect_off'));
+        await focus(true);
+        const { start, stop } = NativeModules.SmaytaCollect;
+        expect(text()).toContain('Cobra en efectivo');
+        expect(stop.mock.invocationCallOrder.at(-1)).toBeGreaterThan(start.mock.invocationCallOrder.at(-1));
+
+        // Al reintentar se vuelve a enseñar.
+        await press('Volver a intentarlo');
+        expect(start.mock.invocationCallOrder.at(-1)).toBeGreaterThan(stop.mock.invocationCallOrder.at(-1));
+    });
+
     it('pagado no vuelve a pendiente por una respuesta atrasada', async () => {
         await render();
         let answer;

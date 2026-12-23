@@ -85,7 +85,8 @@ const SmaytaCollectScreen = ({ route }) => {
     const url = cobro?.status === 'pending' ? cobro.url : null;
     const expiresAt = cobro?.expires_at ?? null;
     const left = url && expiresAt ? Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 1000)) : 0;
-    const showing = signedIn && !!url && left > 0;
+    // Por NFC, solo mientras se ve el código: con un error o sin entrar, no.
+    const showing = signedIn && !error && !!url && left > 0;
 
     // Solo con esta pantalla delante; con la app en segundo plano se calla el módulo nativo.
     useEffect(() => {
