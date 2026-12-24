@@ -3,9 +3,11 @@ import { act, create } from 'react-test-renderer';
 import useFleetbase from '../src/hooks/use-fleetbase';
 
 let mockKey;
+let mockToken;
+beforeEach(() => { mockToken = undefined; });
 const mockResolve = (name) => (name === 'FLEETBASE_KEY' ? mockKey : 'https://fleetbase.invalid');
 jest.mock('../src/contexts/ConfigContext', () => ({ useConfig: () => ({ resolveConnectionConfig: mockResolve }) }));
-jest.mock('../src/hooks/use-storage', () => ({ __esModule: true, default: () => [undefined, jest.fn()] }));
+jest.mock('../src/hooks/use-storage', () => ({ __esModule: true, default: () => [mockToken, jest.fn()] }));
 
 const montar = () => {
     let api;
@@ -24,6 +26,13 @@ describe('Cliente de Fleetbase', () => {
     });
     it('con clave crea el cliente', () => {
         mockKey = 'flb_test_inventada';
+        const api = montar();
+        expect(api.adapter).toBeTruthy();
+        expect(api.hasFleetbaseConfig()).toBe(true);
+    });
+    it('sin clave pero con la sesión guardada, sigue abriendo la sesión', () => {
+        mockKey = '';
+        mockToken = 'sesion_inventada';
         const api = montar();
         expect(api.adapter).toBeTruthy();
         expect(api.hasFleetbaseConfig()).toBe(true);

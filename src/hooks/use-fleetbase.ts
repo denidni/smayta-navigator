@@ -17,11 +17,12 @@ const useFleetbase = () => {
     const [fleetbase, setFleetbase] = useState<Fleetbase | null>(() => createFleetbase(authToken || FLEETBASE_KEY, FLEETBASE_HOST));
 
     const hasFleetbaseConfig = useCallback(() => {
-        const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_KEY');
+        // Vale la misma credencial con la que se crea el cliente: la sesión guardada o la clave.
+        const credential = authToken || resolveConnectionConfig('FLEETBASE_KEY');
         const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
 
-        return typeof FLEETBASE_KEY === 'string' && FLEETBASE_KEY !== '' && typeof FLEETBASE_HOST === 'string' && FLEETBASE_HOST !== '';
-    }, [resolveConnectionConfig]);
+        return typeof credential === 'string' && credential !== '' && typeof FLEETBASE_HOST === 'string' && FLEETBASE_HOST !== '';
+    }, [authToken, resolveConnectionConfig]);
 
     useEffect(() => {
         const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
