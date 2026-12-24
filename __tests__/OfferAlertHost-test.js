@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Text as NativeText, Vibration } from 'react-native';
+import { AppState, Text as NativeText, Vibration } from 'react-native';
 
 const mockNavigate = jest.fn();
 const mockState = { online: true, nearby: [], dismissed: [] };
@@ -244,6 +244,29 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(mockToast.info).toHaveBeenCalled();
         // La silenció: tampoco se le lee que ha caducado.
         expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+    });
+
+    it('si una oferta en exclusiva sustituye a la abierta, no se lee con los datos del viaje anterior', async () => {
+        AppState.currentState = 'active';
+        mockState.nearby = [mockOrder('order_a')];
+        const r = await mount();
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+        let arrive;
+        mockFindRecord.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+        mockApi.miOferta.mockResolvedValue({ id: 'trof_6', order_id: 'order_x', seconds_left: 90, seconds_total: 120 });
+        mockVoice.stopSpeaking.mockClear();
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(15_500);
+        });
+        // La nueva ya está en pantalla, pero aún no se sabe adónde va: se calla la anterior y no se lee nada.
+        expect(text(r.root)).toContain('Trip for you');
+        expect(text(r.root)).not.toContain('C/ Mayor 1');
+        expect(mockVoice.stopSpeaking).toHaveBeenCalled();
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+
+        await ReactTestRenderer.act(async () => arrive(mockOrder('order_x', { adhoc: false, 'payload.pickup': place('C/ Nueva 9, Castelló', 39.995, -0.051) })));
+        expect(mockVoice.speak).toHaveBeenCalledTimes(2);
+        expect(mockVoice.speak.mock.calls[1][0]).toContain('C/ Nueva 9');
     });
 
     it('con los importes ocultos no lee en voz alta lo que cobra', async () => {

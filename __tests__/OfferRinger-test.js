@@ -88,5 +88,37 @@ describe('sonido y vibración de la oferta', () => {
         expect(posted()).toMatchObject({ android_channel_id: 'smayta_ofertas_silencio' });
         expect(posted().sound).toBeUndefined();
         AppState.currentState = 'active';
+        ringer.stopRinging();
+    });
+
+    it('sin sonido, si se va de la app con la oferta pendiente, sale el aviso callado una vez', () => {
+        const remove = jest.fn();
+        let change;
+        const listen = jest.spyOn(AppState, 'addEventListener').mockImplementation((_, fn) => {
+            change = fn;
+            return { remove };
+        });
+        const go = (state) => {
+            AppState.currentState = state;
+            change(state);
+        };
+        mockPrefs.sound = false;
+        AppState.currentState = 'active';
+        ringer.startRinging('d', { title: 'Viaje para ti', body: '' }, 90);
+        go('inactive');
+        expect(Notifications.postLocalNotification).not.toHaveBeenCalled();
+        go('background');
+        expect(Notifications.postLocalNotification).toHaveBeenCalledTimes(1);
+        expect(Notifications.postLocalNotification.mock.calls[0][0]).toMatchObject({ smayta_offer: 'd', android_channel_id: 'smayta_ofertas_silencio' });
+        expect(remove).toHaveBeenCalledTimes(1);
+        ringer.stopRinging();
+
+        // Contestada con la app delante: ya no queda nada escuchando.
+        AppState.currentState = 'active';
+        ringer.startRinging('e', { title: 'Viaje para ti', body: '' }, 90);
+        ringer.stopRinging();
+        expect(remove).toHaveBeenCalledTimes(2);
+        listen.mockRestore();
+        AppState.currentState = 'active';
     });
 });

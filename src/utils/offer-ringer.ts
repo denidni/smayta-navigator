@@ -31,6 +31,7 @@ let channelReady = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 let ringingKey: string | null = null;
 let hurry = false;
+let leaving: { remove: () => void } | null = null;
 
 /** Crea (una vez) el canal de Android con el tono y la vibración de las ofertas. */
 export function ensureOfferChannel(name: string, description: string, quiet: { noVibration: string; silent: string }) {
@@ -83,7 +84,17 @@ export function startRinging(key: string, text: { title: string; body: string },
     hurry = false;
     if (alertPref('vibration')) Vibration.vibrate(vibrationPattern(seconds), true);
     postSound(text, key);
-    if (alertPref('sound')) timer = setInterval(() => postSound(text, key), RING_EVERY_MS);
+    if (alertPref('sound')) {
+        timer = setInterval(() => postSound(text, key), RING_EVERY_MS);
+    } else if (AppState.currentState === 'active') {
+        // Sin sonido y con la app delante no ha salido aviso: sale, callado, si se va de la app con la oferta pendiente.
+        leaving = AppState.addEventListener('change', (state) => {
+            if (state !== 'background') return;
+            leaving?.remove();
+            leaving = null;
+            postSound(text, key);
+        });
+    }
 }
 
 /** En los últimos segundos vibra más seguido. */
@@ -100,6 +111,8 @@ export function updateRinging(key: string, seconds: number) {
 export function stopRinging() {
     if (timer) clearInterval(timer);
     timer = null;
+    leaving?.remove();
+    leaving = null;
     if (ringingKey !== null) Vibration.cancel();
     ringingKey = null;
     hurry = false;

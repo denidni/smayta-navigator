@@ -53,7 +53,9 @@ const OfferAlertHost = () => {
     const [now, setNow] = useState(Date.now());
     const [exclusive, setExclusive] = useState<IncomingOffer | null>(null);
     const [offer, setOffer] = useState<IncomingOffer | null>(null);
-    const [order, setOrder] = useState<any>(null);
+    const [loaded, setLoaded] = useState<{ key: string; order: any } | null>(null);
+    /** El viaje de esta oferta: al cambiar de oferta, el de la anterior deja de valer en el acto. */
+    const order = offer && loaded?.key === offer.key ? loaded.order : null;
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
     /** La oferta que el conductor ha silenciado: se calla, pero sigue a la vista y con su tiempo. */
@@ -129,17 +131,18 @@ const OfferAlertHost = () => {
 
     // Datos del viaje: de la lista de cercanos o de Fleetbase.
     useEffect(() => {
-        setOrder(null);
+        setLoaded(null);
         if (!offer) return;
+        const { key } = offer;
         const listed = openOrders.find((o: any) => o?.id === offer.orderId);
         if (listed) {
-            setOrder(listed);
+            setLoaded({ key, order: listed });
             return;
         }
         let alive = true;
         fleetbase?.orders
             ?.findRecord(offer.orderId)
-            .then((found: any) => alive && setOrder(typeof found?.getAttribute === 'function' ? found : new Order(found, adapter)))
+            .then((found: any) => alive && setLoaded({ key, order: typeof found?.getAttribute === 'function' ? found : new Order(found, adapter) }))
             .catch((error: unknown) => console.warn('[Oferta] No se pudo cargar el viaje:', error));
         return () => {
             alive = false;
@@ -167,9 +170,9 @@ const OfferAlertHost = () => {
         speak(offerSpeech(offer, detailsOf(order, location), secondsLeft(offer, Date.now()), hideAmounts));
     }, [offer?.key, order, muted]);
 
-    // Al silenciarla, contestarla o caducar se calla también la voz.
+    // Al silenciarla, contestarla, caducar o llegar otra se calla también la voz.
     useEffect(() => {
-        if (!offer || muted) stopSpeaking();
+        if (!offer || muted || spoken.current !== offer.key) stopSpeaking();
     }, [offer?.key, muted]);
 
     // Caducada: la abierta sigue en la lista; la exclusiva ya es de otro.
