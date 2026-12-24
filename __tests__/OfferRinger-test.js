@@ -1,6 +1,8 @@
-import { Platform, Vibration } from 'react-native';
+import { AppState, Platform, Vibration } from 'react-native';
 import { Notifications } from 'react-native-notifications';
 
+const mockPrefs = {};
+jest.mock('../src/utils/smayta-local', () => ({ alertPref: (pref) => mockPrefs[pref] ?? true }));
 jest.mock('react-native-notifications', () => ({
     Notifications: {
         setNotificationChannel: jest.fn(),
@@ -15,6 +17,7 @@ describe('sonido y vibración de la oferta', () => {
     beforeEach(() => {
         jest.useFakeTimers();
         jest.clearAllMocks();
+        ['sound', 'vibration'].forEach((pref) => delete mockPrefs[pref]);
         Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
         jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
         jest.spyOn(Vibration, 'cancel').mockImplementation(() => {});
@@ -25,10 +28,13 @@ describe('sonido y vibración de la oferta', () => {
     afterEach(() => jest.useRealTimers());
 
     it('crea el canal de Android con el tono propio una sola vez', () => {
-        ringer.ensureOfferChannel('Ofertas de viaje', 'Suena y vibra');
-        ringer.ensureOfferChannel('Ofertas de viaje', 'Suena y vibra');
-        expect(Notifications.setNotificationChannel).toHaveBeenCalledTimes(1);
-        expect(Notifications.setNotificationChannel).toHaveBeenCalledWith(expect.objectContaining({ channelId: 'smayta_ofertas', importance: 5, soundFile: 'smayta_oferta.wav', enableVibration: true }));
+        ringer.ensureOfferChannel('Ofertas de viaje', 'Suena y vibra', { noVibration: 'Sin vibrar', silent: 'En silencio' });
+        ringer.ensureOfferChannel('Ofertas de viaje', 'Suena y vibra', { noVibration: 'Sin vibrar', silent: 'En silencio' });
+        // El normal, el que no vibra y el que no suena.
+        expect(Notifications.setNotificationChannel).toHaveBeenCalledTimes(3);
+        expect(Notifications.setNotificationChannel).toHaveBeenCalledWith(
+            expect.objectContaining({ channelId: 'smayta_ofertas', importance: 5, soundFile: 'smayta_oferta.wav', enableVibration: true })
+        );
     });
 
     it('suena y vibra hasta que se contesta, y en los últimos segundos vibra más seguido', () => {
@@ -54,5 +60,33 @@ describe('sonido y vibración de la oferta', () => {
         expect(ringer.isRinging()).toBe(false);
         jest.advanceTimersByTime(ringer.RING_EVERY_MS * 3);
         expect(Notifications.postLocalNotification).toHaveBeenCalledTimes(4);
+    });
+
+    it('respeta lo que el conductor ha apagado', () => {
+        const start = (key) => ringer.startRinging(key, { title: 'Viaje para ti', body: '' }, 90);
+        const posted = () => Notifications.postLocalNotification.mock.calls.at(-1)[0];
+
+        mockPrefs.vibration = false;
+        start('a');
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+        expect(posted()).toMatchObject({ sound: 'smayta_oferta.wav', android_channel_id: 'smayta_ofertas_sin_vibrar' });
+        ringer.updateRinging('a', 8);
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+        ringer.stopRinging();
+
+        // Sin sonido: con la app delante no sale nada; detrás, un aviso callado y una sola vez.
+        Notifications.postLocalNotification.mockClear();
+        mockPrefs.sound = false;
+        AppState.currentState = 'active';
+        start('b');
+        expect(Notifications.postLocalNotification).not.toHaveBeenCalled();
+        ringer.stopRinging();
+        AppState.currentState = 'background';
+        start('c');
+        jest.advanceTimersByTime(ringer.RING_EVERY_MS * 3);
+        expect(Notifications.postLocalNotification).toHaveBeenCalledTimes(1);
+        expect(posted()).toMatchObject({ android_channel_id: 'smayta_ofertas_silencio' });
+        expect(posted().sound).toBeUndefined();
+        AppState.currentState = 'active';
     });
 });

@@ -3,6 +3,11 @@ import SmaytaDriverScreen from '../../screens/SmaytaDriverScreen';
 import SmaytaIdentityScreen from '../../screens/SmaytaIdentityScreen';
 import SmaytaIncomeScreen from '../../screens/SmaytaIncomeScreen';
 import SmaytaReceiptScreen from '../../screens/SmaytaReceiptScreen';
+import SmaytaSafetyScreen from '../../screens/SmaytaSafetyScreen';
+import SmaytaContactsScreen from '../../screens/SmaytaContactsScreen';
+import SmaytaHelpScreen from '../../screens/SmaytaHelpScreen';
+import SmaytaAlertsScreen from '../../screens/SmaytaAlertsScreen';
+import SmaytaPermissionsScreen from '../../screens/SmaytaPermissionsScreen';
 import SmaytaMessagesScreen from '../../screens/SmaytaMessagesScreen';
 import SmaytaWalletScreen from '../../screens/SmaytaWalletScreen';
 import SmaytaVehicleScreen from '../../screens/SmaytaVehicleScreen';
@@ -33,4 +38,24 @@ export const SmaytaMessages = { screen: SmaytaMessagesScreen, options: options('
 
 export const SmaytaVehicle = { screen: SmaytaVehicleScreen, options: options('Smayta.titles.vehicle') };
 
-export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet, SmaytaIncome, SmaytaReceipt, SmaytaMessages, SmaytaVehicle };
+export const SmaytaSafety = { screen: SmaytaSafetyScreen, options: options('Smayta.titles.safety') };
+export const SmaytaContacts = { screen: SmaytaContactsScreen, options: options('Smayta.titles.contacts') };
+export const SmaytaHelp = { screen: SmaytaHelpScreen, options: options('Smayta.titles.help') };
+export const SmaytaAlerts = { screen: SmaytaAlertsScreen, options: options('Smayta.titles.alerts') };
+export const SmaytaPermissions = { screen: SmaytaPermissionsScreen, options: options('Smayta.titles.permissions') };
+
+export default {
+    SmaytaAccount,
+    SmaytaDriver,
+    SmaytaIdentity,
+    SmaytaWallet,
+    SmaytaIncome,
+    SmaytaReceipt,
+    SmaytaMessages,
+    SmaytaVehicle,
+    SmaytaSafety,
+    SmaytaContacts,
+    SmaytaHelp,
+    SmaytaAlerts,
+    SmaytaPermissions,
+};

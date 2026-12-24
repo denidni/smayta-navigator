@@ -51,6 +51,9 @@ jest.mock('../src/utils/smayta-order', () => ({
     cashToCollect: (o) => (o?.getAttribute?.('meta')?.smayta_payment === 'cash' ? { amount: 1500, currency: 'DZD' } : null),
     formatMoney: (a, c) => `${a} ${c}`,
 }));
+const mockVoice = { speak: jest.fn(), stopSpeaking: jest.fn() };
+jest.mock('../src/utils/smayta-voice', () => mockVoice);
+jest.mock('../src/utils/smayta-privacy', () => ({ useHiddenAmounts: () => mockState.hidden }));
 jest.mock('../src/components/SmaytaUi', () => ({ smaytaErrorMessage: () => 'error' }));
 jest.mock('react-native-notifications', () => ({
     Notifications: { setNotificationChannel: jest.fn(), postLocalNotification: jest.fn(), cancelLocalNotification: jest.fn(), ios: { removeDeliveredNotifications: jest.fn() } },
@@ -105,7 +108,7 @@ describe('oferta de viaje a pantalla completa', () => {
         jest.clearAllMocks();
         jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
         jest.spyOn(Vibration, 'cancel').mockImplementation(() => {});
-        Object.assign(mockState, { online: true, nearby: [], dismissed: [] });
+        Object.assign(mockState, { online: true, nearby: [], dismissed: [], hidden: false });
         mockApi.miOferta.mockResolvedValue(null);
         mockApi.rechazarOferta.mockResolvedValue(undefined);
     });
@@ -211,6 +214,43 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
         expect(mockToast.info).toHaveBeenCalledWith("Time's up: the trip has gone to another driver.");
         expect(Vibration.cancel).toHaveBeenCalled();
+    });
+
+    it('silenciarla quita el sonido, la vibración y la voz, pero no para el tiempo ni quita la oferta', async () => {
+        mockFindRecord.mockResolvedValue(mockOrder('order_x', { adhoc: false }));
+        mockApi.miOferta.mockResolvedValueOnce({ id: 'trof_5', order_id: 'order_x', seconds_left: 20, seconds_total: 120 }).mockResolvedValue(null);
+        const r = await mount();
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+        const said = mockVoice.speak.mock.calls[0][0];
+        for (const part of ['Trip for you', '1.0 km to pickup', 'C/ Mayor 1, Castelló', 'Av. del Mar 20, Castelló', '1500 DZD', '20 seconds']) expect(said).toContain(part);
+
+        await ReactTestRenderer.act(async () => byTestID(r.root, 'offer-mute').props.onPress());
+        expect(mockVoice.stopSpeaking).toHaveBeenCalled();
+        Notifications.postLocalNotification.mockClear();
+        Vibration.vibrate.mockClear();
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(12_000);
+        });
+        // Ni en los últimos segundos vuelve a avisar, y el tiempo ha seguido bajando a la vista.
+        expect(Notifications.postLocalNotification).not.toHaveBeenCalled();
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+        expect(text(r.root)).toContain('0:08');
+        for (const id of ['offer-accept', 'offer-decline']) expect(byTestID(r.root, id).props.disabled).toBe(false);
+
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(8500);
+        });
+        expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
+        expect(mockToast.info).toHaveBeenCalled();
+        // La silenció: tampoco se le lee que ha caducado.
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+    });
+
+    it('con los importes ocultos no lee en voz alta lo que cobra', async () => {
+        mockState.hidden = true;
+        mockState.nearby = [mockOrder('order_h')];
+        await mount();
+        expect(mockVoice.speak.mock.calls[0][0]).not.toContain('1500');
     });
 
     it('desconectado no sale nada', async () => {

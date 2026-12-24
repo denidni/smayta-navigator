@@ -475,7 +475,12 @@
             "messages": "Messages de Smayta",
             "vehicle": "Mon véhicule",
             "income": "Revenus",
-            "receipt": "Reçu de la course"
+            "receipt": "Reçu de la course",
+            "safety": "Sécurité",
+            "contacts": "Contacts d'urgence",
+            "help": "Demander de l'aide à Smayta",
+            "alerts": "Alertes et voix",
+            "permissions": "Autorisations du téléphone"
         },
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
@@ -905,7 +910,10 @@
             "channelName": "Offres de course",
             "channelDescription": "Sonne et vibre quand une course arrive.",
             "pickup": "Retrait",
-            "dropoff": "Livraison"
+            "dropoff": "Livraison",
+            "mute": "Couper le son de cette offre",
+            "unmute": "Réactiver les alertes",
+            "muteHint": "Coupe seulement le son, la vibration et la voix. Le temps continue."
         },
         "prepaid": {
             "title": "Solde pour recevoir des courses",
@@ -916,6 +924,145 @@
             "hint": "Quand vous acceptez une course en espèces, seules la commission de Smayta et les taxes sont prélevées ici. Vous gardez les espèces.",
             "topup": "Recharger mon solde",
             "places": "Où recharger en espèces"
+        },
+        "safety": {
+            "open": "Sécurité : urgences et aide",
+            "emergencyHint": "Urgences. C'est vous qui appelez : Smayta n'est pas un service d'urgence.",
+            "numbers": {
+                "all": "Urgences",
+                "gendarmerie": "Gendarmerie",
+                "police": "Police",
+                "civil": "Protection civile"
+            },
+            "callNumber": "Appeler {{name}} {{number}}",
+            "dialError": "Impossible d'ouvrir le téléphone. Composez le {{number}}.",
+            "smsError": "Impossible d'ouvrir les messages.",
+            "driving": "Vous conduisez. Pour écrire, arrêtez-vous d'abord dans un endroit sûr.",
+            "contacts": "Vos contacts",
+            "noContacts": "Ajoutez une personne de confiance pour la prévenir d'un geste en cas de problème.",
+            "sms": "SMS",
+            "smsTo": "Écrire un SMS à {{name}}",
+            "call": "Appeler",
+            "callTo": "Appeler {{name}}",
+            "smsHint": "Le SMS dit que vous avez besoin d'aide et où vous êtes. C'est vous qui l'envoyez et il part sans internet.",
+            "smsHere": "J'ai besoin d'aide. Je suis ici : {{url}}",
+            "smsHelp": "J'ai besoin d'aide. Appelez-moi, s'il vous plaît.",
+            "addContact": "Ajouter un contact",
+            "editContacts": "Ajouter ou retirer des contacts",
+            "changeContacts": "Changer vos contacts",
+            "contactsHint": "Jusqu'à {{max}} personnes. Elles sont enregistrées uniquement sur ce téléphone : Smayta ne les voit pas. Prévenez-les d'abord.",
+            "name": "Nom",
+            "phone": "Téléphone",
+            "saveContact": "Enregistrer le contact",
+            "remove": "Retirer",
+            "removeContact": "Retirer {{name}}",
+            "nameMissing": "Écrivez le nom.",
+            "phoneInvalid": "Écrivez un numéro de téléphone valable.",
+            "phoneRepeated": "Ce numéro est déjà enregistré.",
+            "trip": "Ce trajet",
+            "loading": "Chargement du trajet…",
+            "noTrip": "Vous n'avez aucun trajet en cours.",
+            "unavailable": "Partager le trajet et demander de l'aide ici ne sont pas encore disponibles dans votre pays.",
+            "loginText": "Connectez-vous avec votre compte Smayta pour partager le trajet et demander de l'aide à Smayta.",
+            "login": "Me connecter avec mon compte Smayta",
+            "retry": "Réessayer",
+            "tripReference": "Trajet {{reference}}",
+            "share": "Partager le trajet",
+            "shareAgain": "Partager encore",
+            "stopSharing": "Ne plus partager",
+            "shareHint": "La personne qui reçoit le lien voit où vous êtes, votre prénom et votre immatriculation. Elle ne voit ni le client ni son adresse. Il expire à la livraison ou après 24 heures.",
+            "sharedUntil": "Vous le partagez. Le lien ne marche plus après la livraison ou le {{date}}.",
+            "shareStopped": "Vous ne partagez plus le trajet.",
+            "shareMessage": "Suivez mon trajet avec SmaytaGo : {{url}}",
+            "notShareable": "Ce trajet ne peut pas être partagé : vous ne l'avez pas commencé ou il est terminé.",
+            "steps": "Étapes du trajet",
+            "state": {
+                "assigned": "Accepté",
+                "in_transit": "En route",
+                "delivered": "Livré",
+                "cancelled": "Annulé",
+                "failed": "Livraison impossible"
+            },
+            "help": "Aide de Smayta",
+            "helpHint": "Pour ce qui n'est pas urgent. Smayta vous répond ici.",
+            "askHelp": "Demander de l'aide",
+            "askHelpTrip": "Aide pour ce trajet",
+            "answer": "Smayta : {{answer}}",
+            "waiting": "Pas encore de réponse",
+            "helpTrip": "Smayta verra les données du trajet {{reference}}.",
+            "helpNoTrip": "Smayta vous répondra dans Sécurité.",
+            "what": "Que se passe-t-il ?",
+            "kind": {
+                "accident": "Accident",
+                "threat": "Menace ou agression",
+                "vehicle": "Panne",
+                "customer": "Problème avec le client",
+                "package": "Problème avec la marchandise",
+                "minor": "Un mineur est concerné",
+                "other": "Autre chose"
+            },
+            "urgentAdvice": "En cas de blessé ou de danger, appelez d'abord les urgences.",
+            "minorAdvice": "Ne faites pas monter le mineur dans le véhicule. Restez dans un endroit visible et, s'il est en danger, appelez les urgences.",
+            "detail": "Dites-nous ce qui s'est passé (facultatif)",
+            "sendPosition": "Envoyer ma position",
+            "sendPositionHint": "Smayta la voit seulement jusqu'à sa réponse.",
+            "send": "Envoyer à Smayta",
+            "helpSent": "Envoyé. Smayta vous répondra dans Sécurité.",
+            "position": "Où vous êtes",
+            "positionAt": "Votre position à {{time}}. Donnez-la si on vous la demande.",
+            "positionHint": "Votre dernière position. Donnez-la si on vous la demande.",
+            "noPosition": "Le téléphone ne sait pas où vous êtes. Vérifiez l'autorisation de localisation.",
+            "minors": "Mineurs",
+            "minorsText": "SmaytaGo transporte des marchandises, pas des personnes. Ne faites pas monter un mineur dans le véhicule. Si la personne qui remet ou reçoit le colis semble mineure, demandez un adulte et ne lui demandez ni papiers ni photo."
+        },
+        "alerts": {
+            "intro": "Choisissez comment l'application vous prévient d'un trajet. Même si tout est coupé, l'offre et son temps restent visibles.",
+            "sound": "Son",
+            "soundHint": "Sonne tant que l'offre attend votre réponse.",
+            "vibration": "Vibration",
+            "voice": "Lire à voix haute",
+            "voiceHint": "Lit les offres et les changements du trajet avec la voix de votre téléphone. Les personnes proches peuvent entendre les adresses.",
+            "allOff": "Si tout est coupé, vous pouvez manquer des offres sans regarder l'écran.",
+            "noVoice": "Votre téléphone n'a pas de voix dans cette langue. Installez-la dans les réglages du téléphone, dans Synthèse vocale.",
+            "test": "Écouter un essai",
+            "sample": "Voici comment je lirai vos trajets.",
+            "nextStop": "Prochain arrêt : {{address}}",
+            "channelNoVibration": "Offres sans vibration",
+            "channelSilent": "Offres en silence"
+        },
+        "permissions": {
+            "intro": "Ce que l'application utilise sur votre téléphone. Vous pouvez le changer à tout moment.",
+            "allow": "Autoriser",
+            "allowLabel": "Autoriser : {{name}}",
+            "settings": "Ouvrir les réglages du téléphone",
+            "settingsLabel": "Ouvrir les réglages du téléphone : {{name}}",
+            "state": {
+                "granted": "Autorisé",
+                "limited": "Autorisé en partie",
+                "denied": "Non autorisé",
+                "blocked": "Non autorisé",
+                "unavailable": "Non disponible"
+            },
+            "location": {
+                "name": "Position",
+                "why": "Pour vous proposer des trajets proches et montrer au client où vous êtes. Sans elle, vous ne recevez pas de trajets."
+            },
+            "background": {
+                "name": "Position avec l'application fermée",
+                "why": "Pour que le trajet reste suivi avec l'écran éteint. Seulement quand vous êtes disponible."
+            },
+            "notifications": {
+                "name": "Notifications",
+                "why": "Pour vous prévenir d'un trajet même si l'application n'est pas ouverte."
+            },
+            "camera": {
+                "name": "Appareil photo",
+                "why": "Pour scanner les codes et prendre la photo de la livraison et de vos documents."
+            },
+            "photos": {
+                "name": "Photos",
+                "why": "Pour choisir une photo de votre galerie au lieu de la prendre."
+            }
         }
     }
 }

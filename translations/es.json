@@ -475,7 +475,12 @@
             "messages": "Mensajes de Smayta",
             "vehicle": "Mi vehículo",
             "income": "Ingresos",
-            "receipt": "Recibo del viaje"
+            "receipt": "Recibo del viaje",
+            "safety": "Seguridad",
+            "contacts": "Contactos de emergencia",
+            "help": "Pedir ayuda a Smayta",
+            "alerts": "Avisos y voz",
+            "permissions": "Permisos del teléfono"
         },
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
@@ -905,7 +910,10 @@
             "channelName": "Ofertas de viaje",
             "channelDescription": "Suena y vibra cuando te llega un viaje.",
             "pickup": "Recogida",
-            "dropoff": "Entrega"
+            "dropoff": "Entrega",
+            "mute": "Silenciar esta oferta",
+            "unmute": "Volver a avisar",
+            "muteHint": "Solo quita el sonido, la vibración y la voz. El tiempo sigue corriendo."
         },
         "prepaid": {
             "title": "Saldo para recibir viajes",
@@ -916,6 +924,145 @@
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
             "topup": "Recargar mi saldo",
             "places": "Dónde recargar en efectivo"
+        },
+        "safety": {
+            "open": "Seguridad: emergencias y ayuda",
+            "emergencyHint": "Emergencias. La llamada la haces tú: Smayta no es un servicio de emergencias.",
+            "numbers": {
+                "all": "Emergencias",
+                "gendarmerie": "Gendarmería",
+                "police": "Policía",
+                "civil": "Protección Civil"
+            },
+            "callNumber": "Llamar a {{name}} {{number}}",
+            "dialError": "No se ha podido abrir el teléfono. Marca el {{number}}.",
+            "smsError": "No se han podido abrir los mensajes.",
+            "driving": "Estás conduciendo. Para escribir, para antes en un lugar seguro.",
+            "contacts": "Tus contactos",
+            "noContacts": "Añade a alguien de confianza para avisarle con un toque si te pasa algo.",
+            "sms": "SMS",
+            "smsTo": "Escribir un SMS a {{name}}",
+            "call": "Llamar",
+            "callTo": "Llamar a {{name}}",
+            "smsHint": "El SMS lleva escrito que necesitas ayuda y dónde estás. Lo envías tú y funciona sin internet.",
+            "smsHere": "Necesito ayuda. Estoy aquí: {{url}}",
+            "smsHelp": "Necesito ayuda. Llámame, por favor.",
+            "addContact": "Añadir un contacto",
+            "editContacts": "Añadir o quitar contactos",
+            "changeContacts": "Cambiar tus contactos",
+            "contactsHint": "Hasta {{max}} personas. Se guardan solo en este teléfono: Smayta no los ve. Díselo antes a cada una.",
+            "name": "Nombre",
+            "phone": "Teléfono",
+            "saveContact": "Guardar contacto",
+            "remove": "Quitar",
+            "removeContact": "Quitar a {{name}}",
+            "nameMissing": "Escribe el nombre.",
+            "phoneInvalid": "Escribe un teléfono válido.",
+            "phoneRepeated": "Ese teléfono ya está guardado.",
+            "trip": "Este viaje",
+            "loading": "Cargando el viaje…",
+            "noTrip": "No tienes ningún viaje en curso.",
+            "unavailable": "Compartir el viaje y pedir ayuda desde aquí aún no están disponibles en tu país.",
+            "loginText": "Entra con tu cuenta de Smayta para compartir el viaje y pedir ayuda a Smayta.",
+            "login": "Entrar con mi cuenta de Smayta",
+            "retry": "Reintentar",
+            "tripReference": "Viaje {{reference}}",
+            "share": "Compartir viaje",
+            "shareAgain": "Compartir otra vez",
+            "stopSharing": "Dejar de compartir",
+            "shareHint": "Quien reciba el enlace ve por dónde vas, tu nombre de pila y tu matrícula. No ve al cliente ni su dirección. Caduca al entregar o a las 24 horas.",
+            "sharedUntil": "Lo estás compartiendo. El enlace deja de valer al entregar o el {{date}}.",
+            "shareStopped": "Ya no compartes el viaje.",
+            "shareMessage": "Sigue mi viaje con SmaytaGo: {{url}}",
+            "notShareable": "Este viaje no se puede compartir: aún no lo has empezado o ya ha terminado.",
+            "steps": "Pasos del viaje",
+            "state": {
+                "assigned": "Aceptado",
+                "in_transit": "En marcha",
+                "delivered": "Entregado",
+                "cancelled": "Anulado",
+                "failed": "No se pudo entregar"
+            },
+            "help": "Ayuda de Smayta",
+            "helpHint": "Para lo que no es urgente. Smayta te contesta aquí.",
+            "askHelp": "Pedir ayuda",
+            "askHelpTrip": "Ayuda con este viaje",
+            "answer": "Smayta: {{answer}}",
+            "waiting": "Sin contestar todavía",
+            "helpTrip": "Smayta verá los datos del viaje {{reference}}.",
+            "helpNoTrip": "Smayta te contestará en Seguridad.",
+            "what": "¿Qué pasa?",
+            "kind": {
+                "accident": "Accidente",
+                "threat": "Amenaza o agresión",
+                "vehicle": "Avería",
+                "customer": "Problema con el cliente",
+                "package": "Problema con la mercancía",
+                "minor": "Hay un menor implicado",
+                "other": "Otra cosa"
+            },
+            "urgentAdvice": "Si hay heridos o peligro, llama primero a emergencias.",
+            "minorAdvice": "No subas al menor al vehículo. Quédate en un lugar a la vista y, si está en peligro, llama a emergencias.",
+            "detail": "Cuéntanos qué ha pasado (opcional)",
+            "sendPosition": "Enviar dónde estoy",
+            "sendPositionHint": "Smayta la ve solo hasta que te conteste.",
+            "send": "Enviar a Smayta",
+            "helpSent": "Enviado. Smayta te contestará en Seguridad.",
+            "position": "Dónde estás",
+            "positionAt": "Tu posición a las {{time}}. Dila si te la piden.",
+            "positionHint": "Tu última posición. Dila si te la piden.",
+            "noPosition": "El teléfono no sabe dónde estás. Revisa el permiso de ubicación.",
+            "minors": "Menores",
+            "minorsText": "SmaytaGo lleva mercancía, no personas. No subas a un menor al vehículo. Si quien te da o recibe el paquete parece menor, pide que venga un adulto y no le pidas documentos ni fotos."
+        },
+        "alerts": {
+            "intro": "Elige cómo te avisa la app cuando llega un viaje. Aunque lo apagues todo, la oferta y su tiempo se siguen viendo.",
+            "sound": "Sonido",
+            "soundHint": "Suena mientras la oferta espera tu respuesta.",
+            "vibration": "Vibración",
+            "voice": "Leer en voz alta",
+            "voiceHint": "Lee las ofertas y los cambios del viaje con la voz de tu teléfono. Quien esté cerca puede oír las direcciones.",
+            "allOff": "Con todo apagado puedes perder ofertas si no miras la pantalla.",
+            "noVoice": "Tu teléfono no tiene voz en este idioma. Instálala en los ajustes del teléfono, en Texto a voz.",
+            "test": "Escuchar una prueba",
+            "sample": "Así te leeré los viajes.",
+            "nextStop": "Siguiente parada: {{address}}",
+            "channelNoVibration": "Ofertas sin vibración",
+            "channelSilent": "Ofertas en silencio"
+        },
+        "permissions": {
+            "intro": "Lo que la app usa de tu teléfono. Puedes cambiarlo cuando quieras.",
+            "allow": "Permitir",
+            "allowLabel": "Permitir: {{name}}",
+            "settings": "Abrir los ajustes del teléfono",
+            "settingsLabel": "Abrir los ajustes del teléfono: {{name}}",
+            "state": {
+                "granted": "Permitido",
+                "limited": "Permitido en parte",
+                "denied": "Sin permitir",
+                "blocked": "Sin permitir",
+                "unavailable": "No disponible"
+            },
+            "location": {
+                "name": "Ubicación",
+                "why": "Para ofrecerte viajes cercanos y que el cliente vea por dónde vas. Sin ella no recibes viajes."
+            },
+            "background": {
+                "name": "Ubicación con la app cerrada",
+                "why": "Para que el viaje se siga viendo con la pantalla apagada. Solo mientras estás disponible."
+            },
+            "notifications": {
+                "name": "Notificaciones",
+                "why": "Para avisarte de un viaje aunque la app no esté abierta."
+            },
+            "camera": {
+                "name": "Cámara",
+                "why": "Para escanear códigos y hacer la foto de la entrega y de tus documentos."
+            },
+            "photos": {
+                "name": "Fotos",
+                "why": "Para elegir una foto de tu galería en vez de hacerla."
+            }
         }
     }
 }

@@ -41,6 +41,7 @@
         "@gorhom/bottom-sheet": "^5",
         "@gorhom/portal": "^1.0.14",
         "@invertase/react-native-apple-authentication": "^2.4.0",
+        "@iternio/react-native-tts": "5.0.2",
         "@react-native-camera-roll/camera-roll": "^7.10.0",
         "@react-native-community/blur": "^4.4.1",
         "@react-native-community/datetimepicker": "^8.2.0",

@@ -14,8 +14,10 @@ import { smayta } from '../utils/smayta-api';
 import { cashToCollect } from '../utils/smayta-order';
 import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, type IncomingOffer } from '../utils/smayta-offer';
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
+import { speak, stopSpeaking } from '../utils/smayta-voice';
+import { useHiddenAmounts } from '../utils/smayta-privacy';
 import { smaytaErrorMessage } from './SmaytaUi';
-import OfferAlert, { type OfferDetails } from './OfferAlert';
+import OfferAlert, { offerSpeech, type OfferDetails } from './OfferAlert';
 
 /** Cada cuánto se pregunta por ofertas nuevas mientras está conectado (además de con cada aviso de un viaje). */
 export const OFFER_POLL_MS = 15000;
@@ -54,6 +56,12 @@ const OfferAlertHost = () => {
     const [order, setOrder] = useState<any>(null);
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
+    /** La oferta que el conductor ha silenciado: se calla, pero sigue a la vista y con su tiempo. */
+    const [mutedKey, setMutedKey] = useState<string | null>(null);
+    const muted = !!offer && mutedKey === offer.key;
+    const expired = useRef(false);
+    const spoken = useRef<string | null>(null);
+    const hideAmounts = useHiddenAmounts();
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
     const handled = useRef<Set<string>>(new Set());
 
@@ -80,7 +88,10 @@ const OfferAlertHost = () => {
             setExclusive(null);
             return;
         }
-        ensureOfferChannel(translate('Smayta.offer.channelName'), translate('Smayta.offer.channelDescription'));
+        ensureOfferChannel(translate('Smayta.offer.channelName'), translate('Smayta.offer.channelDescription'), {
+            noVibration: translate('Smayta.alerts.channelNoVibration'),
+            silent: translate('Smayta.alerts.channelSilent'),
+        });
         checkExclusive();
         const interval = setInterval(() => {
             if (AppState.currentState === 'active') checkAll();
@@ -139,7 +150,7 @@ const OfferAlertHost = () => {
 
     // Sonar y vibrar mientras espera; parar al contestar o caducar.
     useEffect(() => {
-        if (!offer || seconds <= 0) {
+        if (!offer || seconds <= 0 || muted) {
             stopRinging();
             return;
         }
@@ -147,7 +158,19 @@ const OfferAlertHost = () => {
         const body = pickup?.address ?? pickup?.street1 ?? translate('Smayta.offer.hintOpen');
         startRinging(offer.key, { title: translate(offer.kind === 'exclusive' ? 'Smayta.offer.titleExclusive' : 'Smayta.offer.titleOpen'), body }, seconds);
         updateRinging(offer.key, seconds);
-    }, [offer?.key, seconds, order]);
+    }, [offer?.key, seconds, order, muted]);
+
+    // Leerla en voz alta, una vez, cuando ya se sabe adónde va.
+    useEffect(() => {
+        if (!offer || !order || muted || spoken.current === offer.key) return;
+        spoken.current = offer.key;
+        speak(offerSpeech(offer, detailsOf(order, location), secondsLeft(offer, Date.now()), hideAmounts));
+    }, [offer?.key, order, muted]);
+
+    // Al silenciarla, contestarla o caducar se calla también la voz.
+    useEffect(() => {
+        if (!offer || muted) stopSpeaking();
+    }, [offer?.key, muted]);
 
     // Caducada: la abierta sigue en la lista; la exclusiva ya es de otro.
     useEffect(() => {
@@ -156,13 +179,27 @@ const OfferAlertHost = () => {
             if (offer.kind === 'exclusive') {
                 setExclusive(null);
                 toast.info(translate('Smayta.offer.expired'));
+                expired.current = !muted;
                 reloadCurrentOrders?.();
             }
             setOffer(null);
         }
     }, [offer, seconds]);
 
-    useEffect(() => () => stopRinging(), []);
+    // Después de callar la oferta, para que el aviso no se corte.
+    useEffect(() => {
+        if (offer || !expired.current) return;
+        expired.current = false;
+        speak(translate('Smayta.offer.expired'));
+    }, [offer]);
+
+    useEffect(
+        () => () => {
+            stopRinging();
+            stopSpeaking();
+        },
+        []
+    );
 
     const close = useCallback(
         (o: IncomingOffer) => {
@@ -179,6 +216,7 @@ const OfferAlertHost = () => {
         const current = offer;
         setAccepting(true);
         stopRinging();
+        stopSpeaking();
         try {
             const target = order ?? (await fleetbase.orders.findRecord(current.orderId));
             // En exclusiva ya es suyo: empezarlo es aceptarlo. Abierta: se lo asigna al empezar.
@@ -231,6 +269,8 @@ const OfferAlertHost = () => {
             fraction={remainingFraction(offer, now)}
             accepting={accepting}
             declining={declining}
+            muted={muted}
+            onToggleMute={() => setMutedKey(muted ? null : offer.key)}
             onAccept={handleAccept}
             onDecline={handleDecline}
         />

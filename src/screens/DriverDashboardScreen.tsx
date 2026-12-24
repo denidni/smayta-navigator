@@ -100,6 +100,8 @@ const DriverDashboardScreen = () => {
                     {allActiveOrders.length > 0 && <BigButton title={t('seeOrders')} onPress={() => navigation.navigate('DriverTaskTab', { screen: 'DriverOrderManagement' })} />}
                 </YStack>
 
+                <BigButton tone='info' title={translate('Smayta.titles.safety')} onPress={() => navigation.navigate('SmaytaSafety')} />
+
                 <YStack space='$3' testID='driver-today'>
                     <XStack justifyContent='space-between' alignItems='center'>
                         <Heading>{t('today')}</Heading>
