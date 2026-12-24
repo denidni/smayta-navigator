@@ -805,7 +805,7 @@ const OrderScreen = ({ route }) => {
                             onPress={() => navigation.navigate('SmaytaTripCancel', { orderId: order.id })}
                             testID='trip-cancel'
                         >
-                            <Button.Text color='$errorText' fontSize='$5'>
+                            <Button.Text color='$textPrimary' fontSize='$5'>
                                 {translate('Smayta.cancel.open')}
                             </Button.Text>
                         </Button>
