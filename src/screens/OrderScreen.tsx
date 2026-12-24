@@ -102,7 +102,9 @@ const OrderDetails = ({ route }) => {
     const distanceLoadedRef = useRef(false);
     const isUpdatingActivity = useRef(false);
     // Smayta: cerrando el viaje (GPS, avisos y envío): un segundo toque no abre otro aviso ni lo cierra dos veces.
-    const isClosing = useRef(false);
+    // Mientras dura, el conductor está ocupado y una oferta nueva no le tapa la pantalla. Guarda cómo dejar de estarlo.
+    const closing = useRef<(() => void) | null>(null);
+    useEffect(() => () => closing.current?.(), []);
     const listenerRef = useRef();
     const activitySheetRef = useRef();
     const isAdhoc = order.getAttribute('adhoc') === true;
@@ -315,7 +317,7 @@ const OrderDetails = ({ route }) => {
     );
 
     const updateOrderActivity = useCallback(async () => {
-        if (isClosing.current) return;
+        if (closing.current) return;
         activitySheetRef.current?.openBottomSheet();
 
         try {
@@ -364,11 +366,18 @@ const OrderDetails = ({ route }) => {
         async (activity, proof, options: { cashConfirmed?: boolean; farConfirmed?: boolean } = {}) => {
             if (activity.complete) {
                 // Con la prueba o ya confirmado es el mismo cierre, que sigue.
-                if (isClosing.current && !proof && !options.farConfirmed && !options.cashConfirmed) return;
-                isClosing.current = true;
+                if (closing.current && !proof && !options.farConfirmed && !options.cashConfirmed) return;
+                closing.current = closing.current ?? startBusy('closing');
             }
             const stopClosing = () => {
-                isClosing.current = false;
+                closing.current?.();
+                closing.current = null;
+            };
+            // Al pasar a la prueba o al resumen sigue ocupado hasta que esa pantalla, que también lo marca, está delante.
+            const handOver = () => {
+                const release = closing.current;
+                closing.current = null;
+                if (release) setTimeout(release, 1000);
             };
 
             // Smayta: si está lejos del destino, preguntar antes de cerrar (casi siempre es un toque sin querer).
@@ -377,20 +386,15 @@ const OrderDetails = ({ route }) => {
                 const meters = farFrom(await freshLocation(trackLocation, location), endOfTrip(order, destination));
                 setActivityLoading(null);
                 if (meters !== null) {
-                    const release = startBusy('far');
                     return Alert.alert(translate('Smayta.farTitle'), translate('Smayta.farText', { distance: formatMeters(meters) }), [
                         {
                             text: translate('Smayta.farNotYet'),
                             style: 'cancel',
-                            onPress: () => {
-                                release();
-                                stopClosing();
-                            },
+                            onPress: stopClosing,
                         },
                         {
                             text: translate('Smayta.farFinish'),
                             onPress: () => {
-                                release();
                                 sendOrderActivityUpdate(activity, proof, { ...options, farConfirmed: true });
                             },
                         },
@@ -401,20 +405,15 @@ const OrderDetails = ({ route }) => {
 
             // Smayta: antes de terminar la entrega, confirmar que se ha cobrado el efectivo.
             if (activity.complete && cash && !options.cashConfirmed && !proof) {
-                const release = startBusy('cash');
                 return Alert.alert(translate('Smayta.cashConfirmTitle'), translate('Smayta.cashConfirmText', { amount: formatMoney(cash.amount, cash.currency) }), [
                     {
                         text: translate('Smayta.cashNotYet'),
                         style: 'cancel',
-                        onPress: () => {
-                            release();
-                            stopClosing();
-                        },
+                        onPress: stopClosing,
                     },
                     {
                         text: translate('Smayta.cashCollected'),
                         onPress: () => {
-                            release();
                             sendOrderActivityUpdate(activity, proof, { ...options, cashConfirmed: true });
                         },
                     },
@@ -432,7 +431,7 @@ const OrderDetails = ({ route }) => {
             if (activity.require_pod && !proof) {
                 activitySheetRef.current?.closeBottomSheet();
                 setActivityLoading(null);
-                stopClosing();
+                handOver();
                 return navigation.navigate('ProofOfDelivery', { activity, order: order.serialize(), waypoint: destination.serialize() });
             }
 
@@ -451,6 +450,7 @@ const OrderDetails = ({ route }) => {
                 if (scanProof) consumeScan(order.id, destination?.id);
 
                 if (updatedOrder.getAttribute('status') === 'completed') {
+                    handOver();
                     navigation.navigate('SmaytaTripEnd', { orderId: order.id, ...tripStops(order) });
                     return;
                 }
