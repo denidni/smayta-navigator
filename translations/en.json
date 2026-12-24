@@ -417,6 +417,7 @@
         "invalidPhoneNumberProvided": "Invalid phone number provided."
     },
     "PhoneLoginVerifyScreen": {
+        "codeSentTo": "Code sent to {{phone}}",
         "verifyCode": "Verify Code",
         "retry": "Retry",
         "unableToSendSms": "Unable to send SMS.",

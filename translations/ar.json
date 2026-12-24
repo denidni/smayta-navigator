@@ -417,6 +417,7 @@
         "invalidPhoneNumberProvided": "رقم الهاتف غير صالح."
     },
     "PhoneLoginVerifyScreen": {
+        "codeSentTo": "تم إرسال الرمز إلى {{phone}}",
         "verifyCode": "تحقق من الرمز",
         "retry": "إعادة المحاولة",
         "unableToSendSms": "تعذّر إرسال الرسالة القصيرة.",

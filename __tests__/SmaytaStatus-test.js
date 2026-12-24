@@ -2,7 +2,7 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import I18n from 'i18n-js';
 import OdometerNumber from '../src/components/OdometerNumber';
-import { activityLabel, statusLabel } from '../src/utils/smayta-status';
+import { activityLabel, proofLabel, statusLabel } from '../src/utils/smayta-status';
 
 // `format` usa de aquí solo comprobaciones de tipo; el resto carga módulos nativos.
 jest.mock('../src/utils', () => ({}));
@@ -39,4 +39,14 @@ it.each([
     expect(shown).toHaveLength(digits);
     expect(Number(shown.join(''))).toBe(Math.max(0, value ?? 0));
     await ReactTestRenderer.act(async () => tree.unmount());
+});
+
+it('una distancia que falta no sale como «NaN km»', () => {
+    const { formatMeters } = require('../src/utils/format');
+    expect([undefined, null, NaN].map(formatMeters)).toEqual(['—', '—', '—']);
+    expect([0, 900, 1500].map(formatMeters)).toEqual(['0 m', '900 m', '1.5 km']);
+});
+
+it('traduce la prueba de entrega', () => {
+    expect(['Verified by Photo', 'Verified by Scan', 'Otra', null].map(proofLabel)).toEqual(['Photo', 'Code QR', 'Otra', '']);
 });

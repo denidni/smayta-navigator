@@ -33,12 +33,12 @@ const countStops = (orders = []) =>
 
 const sumDuration = (orders = []) =>
     orders.reduce((total, order) => {
-        return total + order.getAttribute('time');
+        return total + (Number(order.getAttribute('time')) || 0);
     }, 0);
 
 const sumDistance = (orders = []) =>
     orders.reduce((total, order) => {
-        return total + order.getAttribute('distance');
+        return total + (Number(order.getAttribute('distance')) || 0);
     }, 0);
 
 const REFRESH_NEARBY_ORDERS_MS = 6000 * 5; // 5 mins

@@ -17,3 +17,9 @@ export function activityLabel(activity: Activity): { title: string; details?: st
     if (title) return { title };
     return { title: activity._resolved_status ?? activity.status ?? '', details: activity._resolved_details ?? activity.details };
 }
+
+/** Prueba de entrega: Fleetbase la guarda como «Verified by Signature», siempre en inglés. */
+export function proofLabel(remarks: unknown): string {
+    const kind = /(Signature|Photo|Scan)$/.exec(String(remarks ?? ''))?.[1];
+    return kind ? translate(`Smayta.pod.${kind.toLowerCase()}`) : String(remarks ?? '');
+}
