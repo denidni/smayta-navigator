@@ -472,7 +472,10 @@
             "identity": "Verify identity",
             "wallet": "My balance",
             "messages": "Messages from Smayta",
-            "vehicle": "My vehicle"
+            "vehicle": "My vehicle",
+            "cancellations": "Cancelled trips",
+            "tripCancel": "Cancel trip",
+            "tripEnd": "Trip finished"
         },
         "errors": {
             "network": "No connection to Smayta. Check your internet and try again.",
@@ -819,7 +822,9 @@
             "channelName": "Trip offers",
             "channelDescription": "Rings and vibrates when a trip comes in.",
             "pickup": "Pickup",
-            "dropoff": "Delivery"
+            "dropoff": "Delivery",
+            "bannerHint": "You can open it when you finish",
+            "bannerOpen": "View"
         },
         "prepaid": {
             "title": "Balance to receive trips",
@@ -830,6 +835,78 @@
             "hint": "When you accept a cash trip, only the Smayta commission and taxes are deducted from here. You keep the cash.",
             "topup": "Top up my balance",
             "places": "Where to top up in cash"
+        },
+        "farTitle": "Are you at the destination?",
+        "farText": "The destination is {{distance}} away from you. Do you want to finish the trip anyway?",
+        "farNotYet": "Not yet",
+        "farFinish": "Finish",
+        "tripEnd": {
+            "earned": "You earned",
+            "price": "Trip price, before tax",
+            "commission": "Smayta commission",
+            "cashPrepaid": "You collected {{collected}} in cash and it is yours: {{smayta}} of commission and tax was already taken from your balance when you accepted.",
+            "cashOwed": "You collected {{collected}} in cash. {{smayta}} belongs to Smayta (commission and tax); you will see it in “My balance”.",
+            "loading": "Working out what you earned…",
+            "company": "Your company is paid for this trip.",
+            "later": "We do not have the figures for this trip yet. You will see them in “My balance” in a few minutes.",
+            "noAccount": "Sign in to your Smayta account in “Account” to see what you earn on each trip.",
+            "done": "Done"
+        },
+        "cancel": {
+            "open": "Cancel this trip",
+            "why": "Why are you cancelling?",
+            "note": "Tell us more (optional)",
+            "warning": "The trip is closed. If the customer has already paid, we refund them. The cancellation may count towards your rate.",
+            "positions": "When you cancel, we send Smayta your route for the last 15 minutes and follow your position for 15 more minutes. It is deleted after 90 days.",
+            "button": "Cancel the trip",
+            "done": "Trip cancelled",
+            "later": "Answer later",
+            "questionsTitle": "Tell us what happened",
+            "questionsHint": "The customer will not see your answers. You can answer until {{date}}.",
+            "together": "Did you meet the customer?",
+            "askedBy": "Who asked to cancel?",
+            "asked": {
+                "driver": "I did",
+                "customer": "The customer",
+                "nobody": "Nobody"
+            },
+            "tripMade": "Did you make the trip anyway, or are you going to, without Smayta?",
+            "yes": "Yes",
+            "no": "No",
+            "sendAnswers": "Send",
+            "answersSent": "Thank you, we have received it.",
+            "orderCancelled": "This trip was cancelled.",
+            "tell": "Tell us what happened",
+            "reasons": {
+                "customer_absent": "The customer is not there or does not answer",
+                "customer_asked": "The customer asked me to cancel",
+                "wrong_goods": "The load is not what the request said",
+                "vehicle": "Breakdown or problem with my vehicle",
+                "too_far": "It is too far for me",
+                "safety": "I do not feel safe",
+                "other": "Another reason"
+            },
+            "rate": "You cancel {{percent}}% of your trips",
+            "rateHint": "In the last 6 months: {{caused}} cancelled by you and {{delivered}} delivered.",
+            "empty": "You have no cancelled trips.",
+            "byDriver": "You cancelled it",
+            "byCustomer": "The customer cancelled it",
+            "status": {
+                "open": "Smayta is looking into it.",
+                "claimed": "We have received your appeal and a person is looking at it.",
+                "counts": "It counts towards your cancellation rate.",
+                "notCounts": "It does not count towards your cancellation rate."
+            },
+            "claimLabel": "Do you disagree? Tell us why",
+            "claim": "Ask for a review",
+            "claimSent": "Appeal sent",
+            "errors": {
+                "trip_not_cancellable": "This trip can no longer be cancelled.",
+                "trip_cargo_loaded": "You already have the load: finish the trip or write to us from “Messages from Smayta”.",
+                "trip_store_order": "Store orders cannot be cancelled from the app: write to us from “Messages from Smayta”.",
+                "cancellation_answered": "We no longer need your answers.",
+                "cancellation_claim_closed": "This decision can no longer be appealed."
+            }
         }
     }
 }

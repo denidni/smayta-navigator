@@ -28,6 +28,14 @@ está en [README.fleetbase.md](README.fleetbase.md).
   2 minutos) y se puede rechazar para que pase enseguida al siguiente; la
   abierta a todos suena 30 segundos y luego sigue en la lista. Solo con el
   conductor conectado.
+- Mientras el conductor escribe, recoge la prueba de entrega o mira lo que ha
+  ganado, un viaje nuevo sale como un aviso pequeño con el tiempo que queda, no
+  a pantalla completa (`src/utils/smayta-busy.ts`).
+- Final del viaje: pregunta antes de cerrarlo a más de 300 m del destino y
+  enseña lo que gana limpio (`src/screens/SmaytaTripEndScreen.tsx`).
+- Cancelar un viaje aceptado, contestar qué pasó y ver su tasa. El recorrido de
+  los últimos 15 minutos vive en la memoria del móvil y solo se envía al
+  cancelar (`src/utils/smayta-trip.ts`; `docs/transporte.md` del repo de Smayta).
 
 El marketplace de Smayta habla con Fleetbase solo por su API; este repositorio
 no lleva código de Smayta ni Smayta lleva código de Fleetbase.

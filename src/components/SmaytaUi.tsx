@@ -17,11 +17,15 @@ const VEHICLE_ERRORS: Record<string, string> = {
     MANTENIMIENTO_NO_ENCONTRADO: 'notFound',
 };
 
+/** Cancelar un viaje: la API manda el código (docs/transporte.md del repo de Smayta). */
+const TRIP_ERRORS = ['trip_not_cancellable', 'trip_cargo_loaded', 'trip_store_order', 'cancellation_answered', 'cancellation_claim_closed'];
+
 export function smaytaErrorMessage(err: unknown): string {
     if (err instanceof SmaytaApiError) {
         if (err.status === 0) return translate('Smayta.errors.network');
         if (err.status === 401) return translate('Smayta.errors.session');
         if (err.status === 429) return translate('Smayta.errors.tooMany');
+        if (err.code && TRIP_ERRORS.includes(err.code)) return translate(`Smayta.cancel.errors.${err.code}`);
         // NIN argelino (docs/identidad.md del repo de Smayta): la API manda un código.
         if (err.message.startsWith('SMAYTA_DZ_NIN_FALTA')) return translate('Smayta.errors.ninMissing');
         if (err.message.startsWith('SMAYTA_DZ_NIN_')) return translate('Smayta.errors.ninFormat');

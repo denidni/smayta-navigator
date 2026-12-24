@@ -10,6 +10,7 @@ import { useAuth } from './AuthContext';
 import useStorage from '../hooks/use-storage';
 import useFleetbase from '../hooks/use-fleetbase';
 
+import { forgetPositions, rememberPosition } from '../utils/smayta-trip';
 import { translate } from '../utils/localize';
 const LocationContext = createContext({
     location: null,
@@ -70,7 +71,9 @@ export const LocationProvider = ({ children }) => {
                 },
             });
             setLocation(location);
+            rememberPosition(location);
             trackDriver(location.coords);
+            return location;
         } catch (error) {
             console.warn('Error attempting to track and update location:', error);
         }
@@ -117,6 +120,7 @@ export const LocationProvider = ({ children }) => {
         (location) => {
             console.log('[BackgroundGeolocation] onLocation:', location);
             setLocation(location);
+            rememberPosition(location);
         },
         [setLocation]
     );
@@ -164,6 +168,7 @@ export const LocationProvider = ({ children }) => {
     useEffect(() => {
         if (!canTrackLocation) {
             stopTracking();
+            forgetPositions();
             return;
         }
 

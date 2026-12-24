@@ -4,6 +4,9 @@ import SmaytaIdentityScreen from '../../screens/SmaytaIdentityScreen';
 import SmaytaMessagesScreen from '../../screens/SmaytaMessagesScreen';
 import SmaytaWalletScreen from '../../screens/SmaytaWalletScreen';
 import SmaytaVehicleScreen from '../../screens/SmaytaVehicleScreen';
+import SmaytaCancellationsScreen from '../../screens/SmaytaCancellationsScreen';
+import SmaytaTripCancelScreen from '../../screens/SmaytaTripCancelScreen';
+import SmaytaTripEndScreen from '../../screens/SmaytaTripEndScreen';
 import { translate } from '../../utils/localize';
 import { getTheme } from '../../utils';
 
@@ -29,4 +32,10 @@ export const SmaytaMessages = { screen: SmaytaMessagesScreen, options: options('
 
 export const SmaytaVehicle = { screen: SmaytaVehicleScreen, options: options('Smayta.titles.vehicle') };
 
-export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet, SmaytaMessages, SmaytaVehicle };
+export const SmaytaCancellations = { screen: SmaytaCancellationsScreen, options: options('Smayta.titles.cancellations') };
+
+/** Van dentro de «Viajes» (DriverNavigator): al terminar o cancelar se vuelve a la lista. */
+export const SmaytaTripCancel = { screen: SmaytaTripCancelScreen, options: options('Smayta.titles.tripCancel') };
+export const SmaytaTripEnd = { screen: SmaytaTripEndScreen, options: () => ({ ...options('Smayta.titles.tripEnd')(), headerBackVisible: false, gestureEnabled: false }) };
+
+export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet, SmaytaMessages, SmaytaVehicle, SmaytaCancellations };

@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Text as NativeText, Vibration } from 'react-native';
+import { Keyboard, Text as NativeText, Vibration } from 'react-native';
 
 const mockNavigate = jest.fn();
 const mockState = { online: true, nearby: [], dismissed: [] };
@@ -9,7 +9,10 @@ const mockFindRecord = jest.fn();
 const mockReload = { nearby: jest.fn(), current: jest.fn(), active: jest.fn() };
 const mockToast = { info: jest.fn(), error: jest.fn() };
 
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }), useFocusEffect: () => {} }));
+jest.mock('@gorhom/portal', () => ({ Portal: ({ children }) => children }));
+jest.mock('react-native-screens', () => ({ FullWindowOverlay: ({ children }) => children }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@fleetbase/sdk', () => ({ Order: class {} }));
 jest.mock('../src/contexts/AuthContext', () => ({ useAuth: () => ({ driver: { id: 'driver_1' }, isOnline: mockState.online }) }));
 jest.mock('../src/contexts/LocationContext', () => ({ useLocation: () => ({ location: { coords: { latitude: 39.986, longitude: -0.051 } } }) }));
@@ -220,5 +223,48 @@ describe('oferta de viaje a pantalla completa', () => {
         const r = await mount();
         expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
         expect(mockApi.miOferta).not.toHaveBeenCalled();
+    });
+
+    it('mientras cierra otro viaje sale un aviso pequeño con el tiempo y se abre al tocarlo o al acabar', async () => {
+        const { startBusy } = require('../src/utils/smayta-busy');
+        const full = () => r.root.findAll((n) => n.props.testID === 'offer-alert').length > 0;
+        mockFindRecord.mockResolvedValue(mockOrder('order_x', { adhoc: false }));
+        mockApi.miOferta.mockResolvedValue({ id: 'trof_b1', order_id: 'order_x', seconds_left: 95, seconds_total: 120 });
+        let release;
+        await ReactTestRenderer.act(async () => {
+            release = startBusy('proof');
+        });
+        const r = await mount();
+        expect(full()).toBe(false);
+        expect(text(r.root)).toContain('Trip for you');
+        expect(text(r.root)).toContain('1:35');
+        expect(Vibration.vibrate).toHaveBeenCalled();
+
+        await ReactTestRenderer.act(async () => {
+            byTestID(r.root, 'offer-banner-open').props.onPress();
+        });
+        expect(full()).toBe(true);
+        await ReactTestRenderer.act(async () => release());
+        expect(full()).toBe(true);
+    });
+
+    it('con el teclado abierto no tapa lo que escribe; al cerrarlo sale entera', async () => {
+        const keyboard = {};
+        const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+            keyboard[event] = listener;
+            return { remove: jest.fn() };
+        });
+        const full = () => r.root.findAll((n) => n.props.testID === 'offer-alert').length > 0;
+        const r = await mount();
+        await ReactTestRenderer.act(async () => keyboard.keyboardDidShow());
+        mockState.nearby = [mockOrder('order_k')];
+        await ReactTestRenderer.act(async () => {
+            r.update(<OfferAlertHost />);
+        });
+        expect(full()).toBe(false);
+        expect(text(r.root)).toContain('Trip nearby');
+        await ReactTestRenderer.act(async () => keyboard.keyboardDidHide());
+        expect(full()).toBe(true);
+        spy.mockRestore();
     });
 });
