@@ -6,6 +6,7 @@ import SmaytaContactsScreen from '../src/screens/SmaytaContactsScreen';
 import SmaytaHelpScreen from '../src/screens/SmaytaHelpScreen';
 import SmaytaAlertsScreen from '../src/screens/SmaytaAlertsScreen';
 import SmaytaPermissionsScreen from '../src/screens/SmaytaPermissionsScreen';
+import { request } from 'react-native-permissions';
 import { getSmaytaToken, smayta, SmaytaApiError } from '../src/utils/smayta-api';
 import { cleanPhone, getContacts, isDriving, saveContacts, validPhone } from '../src/utils/smayta-safety';
 import { alertPref, setAlertPref, store } from '../src/utils/smayta-local';
@@ -382,6 +383,21 @@ describe('permisos del teléfono', () => {
         expect(settings).not.toHaveBeenCalled();
         await press(tree, 'act-camera');
         expect(settings).toHaveBeenCalledTimes(1);
+    });
+
+    it('en Android, un permiso bloqueado solo se sabe al pedirlo: lleva a los ajustes y el botón lo dice', async () => {
+        const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+        settings.mockClear();
+        Object.assign(mockPermissions, { loc: 'granted', notifications: 'granted', always: 'granted', photo: 'granted', cam: 'denied' });
+        request.mockResolvedValueOnce('blocked');
+        const tree = await render(<SmaytaPermissionsScreen />);
+        expect(byId(tree, 'act-camera').props.accessibilityLabel).toBe('Permitir: Cámara');
+        await press(tree, 'act-camera');
+        expect(settings).toHaveBeenCalledTimes(1);
+        expect(byId(tree, 'act-camera').props.accessibilityLabel).toBe('Abrir los ajustes del teléfono: Cámara');
+        await press(tree, 'act-camera');
+        expect(request).toHaveBeenCalledTimes(1);
+        expect(settings).toHaveBeenCalledTimes(2);
     });
 });
 

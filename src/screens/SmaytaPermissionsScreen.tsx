@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Text, XStack, YStack } from 'tamagui';
@@ -11,10 +11,12 @@ const t = (key: string, vars?: object) => translate(`Smayta.permissions.${key}`,
 /** Los permisos del teléfono que usa la app: para qué es cada uno, si está dado y cómo cambiarlo. */
 const SmaytaPermissionsScreen = () => {
     const [states, setStates] = useState<Partial<Record<PermissionKey, PermissionState>>>({});
+    /** Android solo dice que un permiso está bloqueado al pedirlo; al consultarlo, siempre «sin permitir». */
+    const blocked = useRef<Set<PermissionKey>>(new Set());
 
     const load = useCallback(async () => {
         const read = await Promise.all(PERMISSION_KEYS.map(async (key) => [key, await readPermission(key).catch(() => 'unavailable' as const)] as const));
-        setStates(Object.fromEntries(read));
+        setStates(Object.fromEntries(read.map(([key, state]) => [key, state === 'denied' && blocked.current.has(key) ? 'blocked' : state])));
     }, []);
     useFocusEffect(
         useCallback(() => {
@@ -26,8 +28,11 @@ const SmaytaPermissionsScreen = () => {
 
     const act = async (key: PermissionKey) => {
         if (states[key] === 'denied') {
-            await askPermission(key).catch(() => undefined);
-            return load();
+            const result = await askPermission(key).catch(() => undefined);
+            if (result === 'blocked') blocked.current.add(key);
+            await load();
+            // El teléfono ya no lo pregunta: solo se puede cambiar en sus ajustes.
+            if (result !== 'blocked') return;
         }
         await Linking.openSettings();
     };
