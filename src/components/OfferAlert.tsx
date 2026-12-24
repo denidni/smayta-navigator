@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, I18nManager, ScrollView } from 'react-native';
+import { Modal, I18nManager, ScrollView, useWindowDimensions } from 'react-native';
 import { Button, Spinner, Text, XStack, YStack, useTheme } from 'tamagui';
 import Svg, { Circle } from 'react-native-svg';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -32,7 +32,7 @@ export type OfferDetails = {
 type Props = {
     offer: IncomingOffer;
     details: OfferDetails | null;
-    /** Lo que gana; null: aún no se sabe o no se puede saber (no se enseña). */
+    /** Las cuentas del viaje; null: aún no se sabe o no se puede saber (no se enseña). */
     earnings: OfferEarnings | null;
     route: OfferRoute | null;
     routeLoading: boolean;
@@ -110,33 +110,72 @@ const Stop = ({ icon, title, place, leg, fallback, testID }: { icon: any; title:
     );
 };
 
-/** Lo que se lleva del viaje, en grande, y de dónde sale. */
+/** Una línea de las cuentas del viaje. El lector de pantalla la lee entera. */
+const Line = ({ label, amount, testID }: { label: string; amount: string; testID: string }) => {
+    const theme = useTheme();
+    return (
+        <XStack justifyContent='space-between' alignItems='baseline' space='$3' accessible accessibilityLabel={`${label}: ${amount}`} testID={testID}>
+            <Text color={theme.textSecondary?.val} fontSize={15} flexShrink={1}>
+                {label}
+            </Text>
+            <Text color={theme.textPrimary?.val} fontSize={16} style={{ fontVariant: ['tabular-nums'] }}>
+                {amount}
+            </Text>
+        </XStack>
+    );
+};
+
+/** Las cuentas del viaje: tarifa, impuestos, comisión y lo que queda, que es una estimación y se dice. */
 const Earnings = ({ earnings, compact }: { earnings: OfferEarnings; compact?: boolean }) => {
     const theme = useTheme();
-    const currency = earnings.currency_code.toUpperCase();
-    return (
-        <YStack testID='offer-earnings'>
-            <Text color={theme.textSecondary?.val} fontSize={14}>
-                {translate('Smayta.offer.earn')}
-            </Text>
-            <Text color={theme.textPrimary?.val} fontSize={compact ? 24 : 34} fontWeight='bold' numberOfLines={1} adjustsFontSizeToFit>
-                {formatMoney(earnings.net, currency)}
-            </Text>
-            {!compact && (
+    const money = (amount: number) => formatMoney(amount, earnings.currency_code.toUpperCase());
+    const minus = (amount: number) => `\u2212${money(amount)}`;
+    const estimate = money(earnings.net);
+    if (compact) {
+        return (
+            <YStack testID='offer-earnings' accessible accessibilityLabel={`${translate('Smayta.offer.earn')}: ${estimate}`}>
                 <Text color={theme.textSecondary?.val} fontSize={14}>
-                    {translate('Smayta.offer.fare', {
-                        price: formatMoney(earnings.price, currency),
-                        commission: formatMoney(earnings.commission, currency),
-                        rate: formatNumber(earnings.commission_rate, 2),
-                    })}
+                    {translate('Smayta.offer.earn')}
                 </Text>
-            )}
+                <Text color={theme.textPrimary?.val} fontSize={24} fontWeight='bold' numberOfLines={1} adjustsFontSizeToFit>
+                    {estimate}
+                </Text>
+            </YStack>
+        );
+    }
+    return (
+        <YStack testID='offer-earnings' space='$1'>
+            <Line label={translate(earnings.taxes > 0 ? 'Smayta.offer.fare' : 'Smayta.offer.fareNoTax')} amount={money(earnings.fare)} testID='offer-fare' />
+            {earnings.taxes > 0 && <Line label={translate('Smayta.offer.taxes')} amount={minus(earnings.taxes)} testID='offer-taxes' />}
+            <Line label={translate('Smayta.offer.commission', { rate: formatNumber(earnings.commission_rate, 2) })} amount={minus(earnings.commission)} testID='offer-commission' />
+            <XStack
+                justifyContent='space-between'
+                alignItems='baseline'
+                space='$3'
+                pt='$2'
+                mt='$1'
+                borderTopWidth={1}
+                borderColor={theme.borderColor?.val}
+                accessible
+                accessibilityLabel={`${translate('Smayta.offer.earn')}: ${estimate}`}
+                testID='offer-estimate'
+            >
+                <Text color={theme.textPrimary?.val} fontSize={16} fontWeight='bold' flexShrink={1}>
+                    {translate('Smayta.offer.earn')}
+                </Text>
+                <Text color={theme.textPrimary?.val} fontSize={26} fontWeight='bold' style={{ fontVariant: ['tabular-nums'] }}>
+                    {estimate}
+                </Text>
+            </XStack>
+            <Text color={theme.textSecondary?.val} fontSize={13}>
+                {translate('Smayta.offer.estimateNote')}
+            </Text>
         </YStack>
     );
 };
 
 /**
- * SmaytaGo: oferta de viaje a pantalla completa, con lo que gana el conductor,
+ * SmaytaGo: oferta de viaje a pantalla completa, con la tarifa y la ganancia estimada,
  * la ruta en el mapa y la cuenta atrás. Suena y vibra mientras está abierta (lo
  * hace quien la enseña, `OfferAlertHost`). Con el mapa en grande siguen a la
  * vista la cuenta atrás y los botones.
@@ -144,6 +183,8 @@ const Earnings = ({ earnings, compact }: { earnings: OfferEarnings; compact?: bo
 const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, seconds, fraction, accepting, declining, onAccept, onDecline }: Props) => {
     const theme = useTheme();
     const [expanded, setExpanded] = useState(false);
+    // En un móvil bajo cede el mapa (se puede ampliar), no los datos del viaje.
+    const short = useWindowDimensions().height < 700;
     const busy = accepting || declining;
     const exclusive = offer.kind === 'exclusive';
     const pickup = pointOf(details?.pickup);
@@ -154,7 +195,7 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
 
     return (
         <Modal visible animationType='slide' presentationStyle='fullScreen' onRequestClose={big ? () => setExpanded(false) : onDecline} statusBarTranslucent>
-            <YStack flex={1} bg={theme.background?.val} pt='$8' pb='$5' testID='offer-alert'>
+            <YStack flex={1} bg={theme.background?.val} pt={short ? '$6' : '$8'} pb={short ? '$3' : '$5'} testID='offer-alert'>
                 <XStack alignItems='center' px='$4' pb='$3' space='$3'>
                     <YStack flex={1}>
                         {big && earnings ? (
@@ -176,7 +217,7 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
                 </XStack>
 
                 {hasMap && (
-                    <YStack flex={1} minHeight={150}>
+                    <YStack flex={1} minHeight={short ? 90 : 150}>
                         <OfferMap driver={driver} pickup={pickup} dropoff={dropoff} route={route} expanded={big} onToggle={() => setExpanded((v) => !v)} />
                     </YStack>
                 )}
@@ -200,7 +241,7 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
                         </XStack>
                     )
                 ) : (
-                    <ScrollView style={{ flexGrow: hasMap ? 0 : 1, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 14, gap: 14 }}>
+                    <ScrollView style={{ flexGrow: hasMap ? 0 : 1, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: short ? 8 : 14, gap: short ? 8 : 14 }}>
                         {earnings && <Earnings earnings={earnings} />}
                         {!details ? (
                             <XStack alignItems='center' justifyContent='center' space='$2' py='$4'>
@@ -236,13 +277,17 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
                                         {translate('Smayta.offer.routeLoading')}
                                     </Text>
                                 )}
-                                {details.cash && (
+                                {details.cash ? (
                                     <XStack alignItems='center' space='$3' bg={theme.warning?.val} borderWidth={1} borderColor={theme.warningBorder?.val} borderRadius='$4' p='$3'>
                                         <FontAwesomeIcon icon={faMoneyBillWave} color={theme.warningText?.val} size={20} />
                                         <Text color={theme.warningText?.val} fontSize={14} fontWeight='bold' flex={1}>
                                             {translate('Smayta.offer.cash', { amount: formatMoney(details.cash.amount, details.cash.currency) })}
                                         </Text>
                                     </XStack>
+                                ) : (
+                                    <Text color={theme.textSecondary?.val} fontSize={14} testID='offer-payment'>
+                                        {translate('Smayta.offer.paidOnline')}
+                                    </Text>
                                 )}
                             </>
                         )}

@@ -156,7 +156,7 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(shown).toContain('Av. del Mar 20, Castelló');
         expect(shown).toContain('1 km to pickup');
         expect(shown).toContain('5.2 km trip');
-        expect(shown).toContain('Collect 1500 DZD in cash on delivery');
+        expect(shown).toContain('Cash payment: collect 1500 DZD on delivery');
         expect(shown).toContain('counts in your acceptance rate');
         expect(Vibration.vibrate).toHaveBeenCalledWith(expect.any(Array), true);
         expect(Notifications.postLocalNotification).toHaveBeenCalledWith(expect.objectContaining({ sound: 'smayta_oferta.wav', smayta_offer: 'x:trof_1' }), expect.any(Number));
@@ -270,14 +270,19 @@ describe('oferta de viaje a pantalla completa', () => {
     };
     const has = (r, id) => r.root.findAll((n) => n.props.testID === id).length > 0;
 
-    it('enseña lo que gana y la ruta en dos tramos, con el tráfico, pedidos una sola vez', async () => {
+    it('enseña la tarifa, las deducciones, la ganancia estimada y la ruta en dos tramos, con el tráfico, pedidos una sola vez', async () => {
         mockState.nearby = [mockOrder('order_a')];
-        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', price: 1400, commission_rate: 7.5, commission: 105, net: 1295 });
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', fare: 1683, taxes: 283, price: 1400, commission_rate: 7.5, commission: 105, net: 1295 });
         mockApi.rutaOferta.mockResolvedValue(ROUTE);
         const r = await mount();
         const shown = text(r.root);
-        expect(shown).toContain('You earn 1295 DZD');
-        expect(shown).toContain('Fare 1400 DZD before tax, minus 105 DZD commission (7.5%)');
+        expect(shown).toContain('Trip fare 1683 DZD');
+        expect(shown).toContain('Taxes −283 DZD');
+        expect(shown).toContain('Smayta commission (7.5%) −105 DZD');
+        // Lo que queda es una estimación, y se dice.
+        expect(shown).toContain('Estimated earnings 1295 DZD');
+        expect(shown).toContain('This is an estimate');
+        expect(shown).not.toContain('You earn');
         expect(shown).toContain('8 min · 2.3 km');
         expect(shown).toContain('1 h 7 min · 8.4 km');
         const { Polyline } = require('react-native-maps');
@@ -298,7 +303,7 @@ describe('oferta de viaje a pantalla completa', () => {
     it('si la posición llega después de la oferta, pide otra vez la ruta, ya con el tramo a la recogida', async () => {
         mockState.location = null;
         mockState.nearby = [mockOrder('order_a')];
-        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', fare: 1683, taxes: 283, price: 1400, commission_rate: 10, commission: 140, net: 1260 });
         mockApi.rutaOferta.mockImplementation(async (_, position) => (position ? ROUTE : { ...ROUTE, to_pickup: null }));
         const r = await mount();
         expect(text(r.root)).toContain('1 h 7 min · 8.4 km');
@@ -327,14 +332,14 @@ describe('oferta de viaje a pantalla completa', () => {
 
     it('con el mapa en grande siguen la cuenta atrás, la ganancia y los botones', async () => {
         mockState.nearby = [mockOrder('order_a')];
-        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', fare: 1683, taxes: 283, price: 1400, commission_rate: 10, commission: 140, net: 1260 });
         mockApi.rutaOferta.mockResolvedValue(ROUTE);
         const r = await mount();
         await ReactTestRenderer.act(async () => {
             byTestID(r.root, 'offer-map-toggle').props.onPress();
         });
         const shown = text(r.root);
-        expect(shown).toContain('1260 DZD');
+        expect(shown).toContain('Estimated earnings 1260 DZD');
         expect(shown).toContain('8 min · 2.3 km');
         expect(shown).not.toContain('C/ Mayor 1');
         expect(has(r, 'offer-countdown')).toBe(true);
@@ -343,6 +348,22 @@ describe('oferta de viaje a pantalla completa', () => {
             byTestID(r.root, 'offer-map-toggle').props.onPress();
         });
         expect(text(r.root)).toContain('C/ Mayor 1');
+    });
+
+    it('dice cómo se paga: en efectivo con lo que cobra, o a través de Smayta; sin impuestos en la tarifa no pone un cero', async () => {
+        mockState.nearby = [mockOrder('order_a', { meta: { smayta_payment: 'cash' } })];
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', fare: 1400, taxes: 0, price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+        const cash = await mount();
+        expect(text(cash.root)).toContain('Cash payment: collect 1500 DZD on delivery');
+        expect(has(cash, 'offer-payment')).toBe(false);
+        expect(text(cash.root)).toContain('Trip fare, before tax 1400 DZD');
+        expect(has(cash, 'offer-taxes')).toBe(false);
+        await ReactTestRenderer.act(async () => cash.unmount());
+
+        mockState.nearby = [mockOrder('order_b', { meta: { smayta_payment: 'paid' } })];
+        const paid = await mount();
+        expect(has(paid, 'offer-payment')).toBe(true);
+        expect(text(paid.root)).toContain('Paid through Smayta');
     });
 
     it('si fallan la ganancia y la ruta, la oferta sale y suena igual, sin importes', async () => {

@@ -188,7 +188,14 @@ export type MyPrepaid = { currency_code: string; balance: number; min_balance: n
 /** `prepaid` falta si el servidor aún no lo tiene; null si no le toca a este conductor. */
 export type MyCash = { blocked: boolean; blocked_at: string | null; deposits: CashDeposit[]; accounts: Record<string, CashAccount[]>; prepaid?: MyPrepaid | null };
 
-export type WalletMovement = { id: string; type: string; amount: number; created_at: string; source?: 'driver_earnings' | 'transport' | null; detail?: 'driver_commission' | 'driver_gift' | null };
+export type WalletMovement = {
+    id: string;
+    type: string;
+    amount: number;
+    created_at: string;
+    source?: 'driver_earnings' | 'transport' | null;
+    detail?: 'driver_commission' | 'driver_gift' | null;
+};
 export type Cartera = {
     wallet: {
         enabled: boolean;
@@ -261,8 +268,12 @@ export type PhotoFile = { uri: string; name: string; type: string };
 /** Oferta en exclusiva (packages/api/src/workflows/transporte/prioridad.ts, `myPendingOffer`). */
 export type MyOffer = { id: string; order_id: string; expires_at: string; seconds_left: number; seconds_total: number; round: number };
 
-/** Lo que gana con un viaje que se le ofrece (`estimateTrip` del repo de Smayta): tarifa sin impuestos, comisión y neto. */
-export type OfferEarnings = { currency_code: string; price: number; commission_rate: number; commission: number; net: number };
+/**
+ * Las cuentas de un viaje que se le ofrece (`estimateTrip` del repo de Smayta):
+ * `fare` (tarifa) menos `taxes` (impuestos) y `commission` es `net`, que es una
+ * estimación: el importe definitivo es el de la liquidación.
+ */
+export type OfferEarnings = { currency_code: string; fare: number; taxes: number; price: number; commission_rate: number; commission: number; net: number };
 
 export const smayta = {
     async login(email: string, password: string): Promise<void> {
@@ -329,7 +340,7 @@ export const smayta = {
         await request(`/store/transporte/transportista/oferta/${encodeURIComponent(id)}/rechazar`, { method: 'POST' });
     },
 
-    /** Lo que ganaría con el viaje, o null si no se sabe (servidor antiguo, conductor de una empresa, sin cuenta de Smayta). */
+    /** Tarifa, deducciones y ganancia estimada del viaje, o null si no se sabe (servidor antiguo, conductor de una empresa, sin cuenta de Smayta). */
     async gananciaOferta(orderId: string): Promise<OfferEarnings | null> {
         if (!getSmaytaToken()) return null;
         const { ganancia } = await request<{ ganancia: OfferEarnings | null }>(`/store/transporte/transportista/oferta/viaje/${encodeURIComponent(orderId)}/ganancia`);
