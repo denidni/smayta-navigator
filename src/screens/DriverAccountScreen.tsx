@@ -25,11 +25,17 @@ const DriverAccountScreen = () => {
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
     // Mensajes de Smayta sin leer (docs/chat-smayta.md en el repo de Smayta), si tiene la cuenta de Smayta en la app.
     const [smaytaUnread, setSmaytaUnread] = useState(0);
+    const [professional, setProfessional] = useState(false);
     useEffect(() => {
         if (!getSmaytaToken()) return;
         smayta
             .smaytaChatsUnread()
             .then(setSmaytaUnread)
+            .catch(() => undefined);
+        // «Mis facturas» solo con el sello «Profesional verificado» (Argelia).
+        smayta
+            .transportista()
+            .then((me) => setProfessional(me?.professional?.verified === true))
             .catch(() => undefined);
     }, []);
 
@@ -268,6 +274,7 @@ const DriverAccountScreen = () => {
             rightComponent: null,
             onPress: () => navigation.navigate('SmaytaWallet'),
         },
+        ...(professional ? [{ title: t('Smayta.titles.invoices'), rightComponent: null, onPress: () => navigation.navigate('SmaytaInvoices') }] : []),
         {
             title: t('Smayta.titles.messages'),
             rightComponent: smaytaUnread > 0 ? <Text color='$infoText' fontWeight='bold'>{smaytaUnread}</Text> : null,

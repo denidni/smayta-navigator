@@ -472,7 +472,8 @@
             "identity": "Verify identity",
             "wallet": "My balance",
             "messages": "Messages from Smayta",
-            "vehicle": "My vehicle"
+            "vehicle": "My vehicle",
+            "invoices": "My invoices"
         },
         "errors": {
             "network": "No connection to Smayta. Check your internet and try again.",
@@ -847,6 +848,14 @@
             "hint": "When you accept a cash trip, only the Smayta commission and taxes are deducted from here. You keep the cash.",
             "topup": "Top up my balance",
             "places": "Where to top up in cash"
+        },
+        "invoices": {
+            "hint": "With the “Verified professional” badge, when you deliver a trip you sold, your invoice is created by itself and sent to the customer.",
+            "empty": "You have no invoices yet.",
+            "customer": "Customer: {{name}}",
+            "open": "Open or send the PDF",
+            "more": "Show more",
+            "see": "See my invoices"
         }
     }
 }

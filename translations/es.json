@@ -472,7 +472,8 @@
             "identity": "Verificar identidad",
             "wallet": "Mi saldo",
             "messages": "Mensajes de Smayta",
-            "vehicle": "Mi vehículo"
+            "vehicle": "Mi vehículo",
+            "invoices": "Mis facturas"
         },
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
@@ -847,6 +848,14 @@
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
             "topup": "Recargar mi saldo",
             "places": "Dónde recargar en efectivo"
+        },
+        "invoices": {
+            "hint": "Con el sello «Profesional verificado», cuando entregas un viaje que has vendido tú, tu factura se hace sola y se manda al cliente.",
+            "empty": "Aún no tienes facturas.",
+            "customer": "Cliente: {{name}}",
+            "open": "Abrir o enviar el PDF",
+            "more": "Ver más",
+            "see": "Ver mis facturas"
         }
     }
 }
