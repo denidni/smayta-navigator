@@ -4,7 +4,7 @@ import { Text as NativeText, Vibration } from 'react-native';
 
 const mockNavigate = jest.fn();
 const mockState = { online: true, nearby: [], dismissed: [] };
-const mockApi = { miOferta: jest.fn(), rechazarOferta: jest.fn() };
+const mockApi = { miOferta: jest.fn(), rechazarOferta: jest.fn(), efectivo: jest.fn() };
 const mockFindRecord = jest.fn();
 const mockReload = { nearby: jest.fn(), current: jest.fn(), active: jest.fn() };
 const mockToast = { info: jest.fn(), error: jest.fn() };
@@ -25,7 +25,7 @@ jest.mock('../src/contexts/OrderManagerContext', () => ({
     }),
 }));
 jest.mock('../src/hooks/use-fleetbase', () => () => ({ fleetbase: { orders: { findRecord: mockFindRecord } }, adapter: {} }));
-jest.mock('../src/utils/smayta-api', () => ({ smayta: mockApi, SmaytaApiError: class extends Error {} }));
+jest.mock('../src/utils/smayta-api', () => ({ smayta: mockApi, getSmaytaToken: () => 'token', SmaytaApiError: class extends Error {} }));
 jest.mock('../src/utils/toast', () => ({ toast: mockToast }));
 jest.mock('../src/utils/localize', () => {
     const en = require('../translations/en.json');
@@ -108,6 +108,7 @@ describe('oferta de viaje a pantalla completa', () => {
         Object.assign(mockState, { online: true, nearby: [], dismissed: [] });
         mockApi.miOferta.mockResolvedValue(null);
         mockApi.rechazarOferta.mockResolvedValue(undefined);
+        mockApi.efectivo.mockResolvedValue({ blocked: false, deposits: [], prepaid: null });
     });
     afterEach(() => jest.useRealTimers());
 
@@ -198,6 +199,29 @@ describe('oferta de viaje a pantalla completa', () => {
             await byTestID(r.root, 'offer-accept').props.onPress();
         });
         expect(b.start).toHaveBeenCalledWith({ assign: 'driver_1' });
+    });
+
+    it('sin saldo no puede aceptar un viaje abierto que ya tenía: se le dice cuánto le falta', async () => {
+        const order = mockOrder('order_y');
+        mockState.nearby = [order];
+        mockApi.efectivo.mockResolvedValue({ blocked: false, deposits: [], prepaid: { blocked: true, balance: 76, min_balance: 100, currency_code: 'dzd' } });
+        const r = await mount();
+        await ReactTestRenderer.act(async () => {
+            await byTestID(r.root, 'offer-accept').props.onPress();
+        });
+        expect(order.start).not.toHaveBeenCalled();
+        expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining('24 DZD'));
+    });
+
+    it('si no se puede preguntar a Smayta, el conductor puede aceptar', async () => {
+        const order = mockOrder('order_y');
+        mockState.nearby = [order];
+        mockApi.efectivo.mockRejectedValue(new Error('sin red'));
+        const r = await mount();
+        await ReactTestRenderer.act(async () => {
+            await byTestID(r.root, 'offer-accept').props.onPress();
+        });
+        expect(order.start).toHaveBeenCalledWith({ assign: 'driver_1' });
     });
 
     it('si se acaba el tiempo de la exclusiva, avisa de que pasó a otro conductor y deja de sonar', async () => {

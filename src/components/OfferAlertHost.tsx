@@ -13,6 +13,7 @@ import { toast } from '../utils/toast';
 import { smayta } from '../utils/smayta-api';
 import { cashToCollect } from '../utils/smayta-order';
 import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, type IncomingOffer } from '../utils/smayta-offer';
+import { tripBlockReason } from '../utils/smayta-accept';
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
 import { smaytaErrorMessage } from './SmaytaUi';
 import OfferAlert, { type OfferDetails } from './OfferAlert';
@@ -180,6 +181,12 @@ const OfferAlertHost = () => {
         setAccepting(true);
         stopRinging();
         try {
+            const reason = current.kind === 'open' ? await tripBlockReason() : null;
+            if (reason) {
+                close(current);
+                toast.error(reason);
+                return;
+            }
             const target = order ?? (await fleetbase.orders.findRecord(current.orderId));
             // En exclusiva ya es suyo: empezarlo es aceptarlo. Abierta: se lo asigna al empezar.
             const started = current.kind === 'exclusive' ? await target.start() : await target.start({ assign: driver.id });

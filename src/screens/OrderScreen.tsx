@@ -45,6 +45,7 @@ import BackButton from '../components/BackButton';
 import SafeSpinner from '../components/SafeSpinner';
 import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/Content';
 import SmaytaStopCard from '../components/SmaytaStopCard';
+import { tripBlockReason } from '../utils/smayta-accept';
 import { cashToCollect, dropoffBeforeComplete, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
 import { translate } from '../utils/localize';
@@ -407,6 +408,8 @@ const OrderScreen = ({ route }) => {
                     setIsAccepting(true);
 
                     try {
+                        const reason = await tripBlockReason();
+                        if (reason) return toast.error(reason);
                         const startedOrder = await order.start({ assign: driver.id });
                         setOrder(startedOrder);
                     } catch (err) {

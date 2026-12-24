@@ -5,6 +5,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBox, faLocationDot, faBan, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { formatDuration, formatMeters, titleize, formatWhatsAppTimestamp } from '../utils/format';
 import { getDistance } from '../utils/location';
+import { toast } from '../utils/toast';
+import { tripBlockReason } from '../utils/smayta-accept';
 import { Place } from '@fleetbase/sdk';
 import { format as formatDate } from 'date-fns';
 import { useLocation } from '../contexts/LocationContext';
@@ -56,6 +58,8 @@ export const AdhocOrderCard = ({ order, onPress, onAccept, onDismiss }) => {
                     setIsAccepting(true);
 
                     try {
+                        const reason = await tripBlockReason();
+                        if (reason) return toast.error(reason);
                         await order.start({ assign: driver.id });
                         if (typeof onAccept === 'function') {
                             onAccept(order);
