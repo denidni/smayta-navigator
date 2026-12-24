@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import socketClusterClient from 'socketcluster-client';
 import { consumeAsyncIterator } from '../utils';
 import { useConfig } from './ConfigContext';
+import useStorage from '../hooks/use-storage';
+import { createSocketAuth, subscribeWithRetry } from '../utils/socket-auth';
 
 const SocketClusterContext = createContext(null);
 
@@ -14,6 +16,8 @@ export const SocketClusterProvider = ({ children }) => {
     const [socket, setSocket] = useState(null);
     const [isConnected, setIsConnected] = useState(false);
     const [error, setError] = useState(null);
+    const [driverToken] = useStorage('_driver_token');
+    const authRef = useRef(null);
 
     useEffect(() => {
         // Initialize the socket connection
@@ -24,7 +28,11 @@ export const SocketClusterProvider = ({ children }) => {
             secure: resolveConnectionConfig('SOCKETCLUSTER_SECURE'),
         };
 
-        const scSocket = socketClusterClient.create(options);
+        const auth = createSocketAuth({ host: resolveConnectionConfig('FLEETBASE_HOST') });
+        auth.setSession(driverToken);
+        authRef.current = auth;
+        const scSocket = socketClusterClient.create({ ...options, authEngine: auth.engine });
+        auth.attach(scSocket);
 
         // Define handlers for socket events
         const handleConnect = () => {
@@ -61,10 +69,16 @@ export const SocketClusterProvider = ({ children }) => {
             stopDisconnect();
             stopError();
 
+            auth.stop();
             scSocket.disconnect();
             console.log('Socket connection closed.');
         };
     }, []);
+
+    // Entra, sale o cambia de organización: el permiso de antes ya no vale.
+    useEffect(() => {
+        authRef.current?.setSession(driverToken);
+    }, [driverToken]);
 
     /**
      * Subscribes to a specific channel.
@@ -79,13 +93,15 @@ export const SocketClusterProvider = ({ children }) => {
             }
 
             try {
-                const channel = socket.subscribe(channelName);
-                if (channel.isSubscribed()) {
-                    console.log(`Already subscribed to channel "${channelName}".`);
-                    return channel;
+                const auth = authRef.current;
+                await auth?.ready();
+                auth?.watch(channelName);
+                const channel = await subscribeWithRetry(socket, channelName, { active: () => authRef.current === auth });
+                if (!channel) {
+                    auth?.unwatch(channelName);
+                    console.warn(`Channel "${channelName}" was rejected.`);
+                    return null;
                 }
-
-                await channel.listener('subscribe').once();
                 console.log(`Subscribed to channel "${channelName}".`);
                 return channel;
             } catch (err) {
@@ -108,6 +124,7 @@ export const SocketClusterProvider = ({ children }) => {
             }
 
             try {
+                authRef.current?.unwatch(channelName);
                 await socket.closeChannel(channelName);
                 console.log(`Gracefully closed channel "${channelName}".`);
             } catch (err) {
@@ -129,6 +146,7 @@ export const SocketClusterProvider = ({ children }) => {
             }
 
             try {
+                authRef.current?.unwatch(channelName);
                 await socket.killChannel(channelName);
                 console.log(`Forcefully killed channel "${channelName}".`);
             } catch (err) {
@@ -148,6 +166,7 @@ export const SocketClusterProvider = ({ children }) => {
         }
 
         try {
+            authRef.current?.unwatchAll();
             await socket.closeAllChannels();
             console.log('Gracefully closed all channels.');
         } catch (err) {
@@ -165,6 +184,7 @@ export const SocketClusterProvider = ({ children }) => {
         }
 
         try {
+            authRef.current?.unwatchAll();
             await socket.killAllChannels();
             console.log('Forcefully killed all channels.');
         } catch (err) {

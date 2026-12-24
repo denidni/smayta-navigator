@@ -4,7 +4,9 @@ import useFleetbase from '../src/hooks/use-fleetbase';
 
 let mockKey;
 let mockToken;
-beforeEach(() => { mockToken = undefined; });
+let mockEntorno;
+beforeEach(() => { mockToken = undefined; mockEntorno = ''; });
+jest.mock('../src/utils', () => ({ config: (name, defecto) => (name === 'SMAYTA_ENTORNO' ? mockEntorno : defecto) }));
 const mockResolve = (name) => (name === 'FLEETBASE_KEY' ? mockKey : 'https://fleetbase.invalid');
 jest.mock('../src/contexts/ConfigContext', () => ({ useConfig: () => ({ resolveConnectionConfig: mockResolve }) }));
 jest.mock('../src/hooks/use-storage', () => ({ __esModule: true, default: () => [mockToken, jest.fn()] }));
@@ -33,6 +35,20 @@ describe('Cliente de Fleetbase', () => {
     it('sin clave pero con la sesión guardada, sigue abriendo la sesión', () => {
         mockKey = '';
         mockToken = 'sesion_inventada';
+        const api = montar();
+        expect(api.adapter).toBeTruthy();
+        expect(api.hasFleetbaseConfig()).toBe(true);
+    });
+    it.each(['flb_live_inventada', 'flb_test_inventada', 'otra'])('en pruebas no usa %s, que no es un token de plataforma', (clave) => {
+        mockEntorno = 'pruebas';
+        mockKey = clave;
+        const api = montar();
+        expect(api.fleetbase).toBeNull();
+        expect(api.hasFleetbaseConfig()).toBe(false);
+    });
+    it('en pruebas usa el token de plataforma', () => {
+        mockEntorno = 'pruebas';
+        mockKey = 'flb_platform_inventado';
         const api = montar();
         expect(api.adapter).toBeTruthy();
         expect(api.hasFleetbaseConfig()).toBe(true);

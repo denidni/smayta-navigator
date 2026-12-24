@@ -441,6 +441,8 @@ const OrderScreen = ({ route }) => {
             return;
         }
 
+        // Mientras el viaje no es suyo, el canal puede tardar en abrirse: si ya ha salido de la pantalla, se cierra.
+        let mounted = true;
         const listenForUpdates = async () => {
             const listener = await listen(`order.${order.id}`, (event) => {
                 // only reload order if status changed
@@ -452,7 +454,9 @@ const OrderScreen = ({ route }) => {
                     reloadOrder();
                 }
             });
-            if (listener) {
+            if (listener && !mounted) {
+                listener.stop();
+            } else if (listener) {
                 listenerRef.current = listener;
             }
         };
@@ -460,6 +464,7 @@ const OrderScreen = ({ route }) => {
         listenForUpdates();
 
         return () => {
+            mounted = false;
             if (listenerRef.current) {
                 listenerRef.current.stop();
             }
