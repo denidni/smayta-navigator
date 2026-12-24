@@ -81,16 +81,14 @@ describe('fin del viaje', () => {
     afterEach(() => jest.useRealTimers());
 
     it('espera a que Smayta haga la cuenta y enseña el neto, la comisión y el efectivo', async () => {
-        mockApi.miViaje
-            .mockResolvedValueOnce({ state: 'in_progress', can_cancel: false, currency_code: 'dzd', earnings: null, company: false, cash: null })
-            .mockResolvedValue({
-                state: 'delivered',
-                can_cancel: false,
-                currency_code: 'dzd',
-                earnings: { price: 800, commission: 80, net: 720 },
-                company: false,
-                cash: { collected: 962, smayta: 242, prepaid: true },
-            });
+        mockApi.miViaje.mockResolvedValueOnce({ state: 'in_progress', can_cancel: false, currency_code: 'dzd', earnings: null, company: false, cash: null }).mockResolvedValue({
+            state: 'delivered',
+            can_cancel: false,
+            currency_code: 'dzd',
+            earnings: { price: 800, commission: 80, net: 720 },
+            company: false,
+            cash: { collected: 962, smayta: 242, prepaid: true },
+        });
         const r = await render(<TripEnd route={route} />);
         expect(text(r.root)).toContain('Working out what you earned');
         await ReactTestRenderer.act(async () => jest.advanceTimersByTime(1500));
@@ -98,6 +96,21 @@ describe('fin del viaje', () => {
         expect(text(r.root)).toContain('-80 DZD');
         expect(text(r.root)).toContain('242 DZD of commission and tax was already taken');
         expect(mockApi.miViaje).toHaveBeenCalledTimes(2);
+    });
+
+    it('enseña recogida, destino, tarifa con impuestos y que no cobra al cliente', async () => {
+        mockApi.miViaje.mockResolvedValue({
+            state: 'delivered',
+            can_cancel: false,
+            currency_code: 'dzd',
+            earnings: { price: 800, commission: 80, net: 720 },
+            company: false,
+            cash: null,
+            fare: { total: 952, taxes: 152 },
+            payment: 'online',
+        });
+        const r = await render(<TripEnd route={{ params: { orderId: 'order_1', pickup: 'Rue A, Oran', dropoff: 'Rue B, Oran' } }} />);
+        for (const shown of ['Rue A, Oran', 'Rue B, Oran', '952 DZD', '-152 DZD', '800 DZD', '720 DZD', 'Paid through Smayta']) expect(text(r.root)).toContain(shown);
     });
 
     it('con un servidor antiguo no insiste y lo dice', async () => {

@@ -49,7 +49,7 @@ import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/C
 import SmaytaStopCard from '../components/SmaytaStopCard';
 import { getSmaytaToken, smayta } from '../utils/smayta-api';
 import { startBusy } from '../utils/smayta-busy';
-import { endOfTrip, farFrom } from '../utils/smayta-trip';
+import { endOfTrip, farFrom, headingToDropoff, tripStops } from '../utils/smayta-trip';
 import { tripBlockReason } from '../utils/smayta-accept';
 import { cashToCollect, dropoffBeforeComplete, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
@@ -101,6 +101,8 @@ const OrderDetails = ({ route }) => {
     const { trackerData } = useOrderResource(memoizedOrder, { loadEta: false });
     const distanceLoadedRef = useRef(false);
     const isUpdatingActivity = useRef(false);
+    // Smayta: cerrando el viaje (GPS, avisos y envío): un segundo toque no abre otro aviso ni lo cierra dos veces.
+    const isClosing = useRef(false);
     const listenerRef = useRef();
     const activitySheetRef = useRef();
     const isAdhoc = order.getAttribute('adhoc') === true;
@@ -313,6 +315,7 @@ const OrderDetails = ({ route }) => {
     );
 
     const updateOrderActivity = useCallback(async () => {
+        if (isClosing.current) return;
         activitySheetRef.current?.openBottomSheet();
 
         try {
@@ -359,6 +362,15 @@ const OrderDetails = ({ route }) => {
 
     const sendOrderActivityUpdate = useCallback(
         async (activity, proof, options: { cashConfirmed?: boolean; farConfirmed?: boolean } = {}) => {
+            if (activity.complete) {
+                // Con la prueba o ya confirmado es el mismo cierre, que sigue.
+                if (isClosing.current && !proof && !options.farConfirmed && !options.cashConfirmed) return;
+                isClosing.current = true;
+            }
+            const stopClosing = () => {
+                isClosing.current = false;
+            };
+
             // Smayta: si está lejos del destino, preguntar antes de cerrar (casi siempre es un toque sin querer).
             if (activity.complete && !options.farConfirmed && !proof) {
                 setActivityLoading(activity.code);
@@ -367,7 +379,14 @@ const OrderDetails = ({ route }) => {
                 if (meters !== null) {
                     const release = startBusy('far');
                     return Alert.alert(translate('Smayta.farTitle'), translate('Smayta.farText', { distance: formatMeters(meters) }), [
-                        { text: translate('Smayta.farNotYet'), style: 'cancel', onPress: release },
+                        {
+                            text: translate('Smayta.farNotYet'),
+                            style: 'cancel',
+                            onPress: () => {
+                                release();
+                                stopClosing();
+                            },
+                        },
                         {
                             text: translate('Smayta.farFinish'),
                             onPress: () => {
@@ -384,7 +403,14 @@ const OrderDetails = ({ route }) => {
             if (activity.complete && cash && !options.cashConfirmed && !proof) {
                 const release = startBusy('cash');
                 return Alert.alert(translate('Smayta.cashConfirmTitle'), translate('Smayta.cashConfirmText', { amount: formatMoney(cash.amount, cash.currency) }), [
-                    { text: translate('Smayta.cashNotYet'), style: 'cancel', onPress: release },
+                    {
+                        text: translate('Smayta.cashNotYet'),
+                        style: 'cancel',
+                        onPress: () => {
+                            release();
+                            stopClosing();
+                        },
+                    },
                     {
                         text: translate('Smayta.cashCollected'),
                         onPress: () => {
@@ -406,6 +432,7 @@ const OrderDetails = ({ route }) => {
             if (activity.require_pod && !proof) {
                 activitySheetRef.current?.closeBottomSheet();
                 setActivityLoading(null);
+                stopClosing();
                 return navigation.navigate('ProofOfDelivery', { activity, order: order.serialize(), waypoint: destination.serialize() });
             }
 
@@ -424,7 +451,7 @@ const OrderDetails = ({ route }) => {
                 if (scanProof) consumeScan(order.id, destination?.id);
 
                 if (updatedOrder.getAttribute('status') === 'completed') {
-                    navigation.navigate('SmaytaTripEnd', { orderId: order.id });
+                    navigation.navigate('SmaytaTripEnd', { orderId: order.id, ...tripStops(order) });
                     return;
                 }
 
@@ -438,6 +465,7 @@ const OrderDetails = ({ route }) => {
             } catch (err) {
                 console.warn('Error updating order activity:', err);
             } finally {
+                stopClosing();
                 isUpdatingActivity.current = false;
                 setActivityLoading(null);
                 setLoadingOverlayMessage(null);
@@ -790,9 +818,16 @@ const OrderDetails = ({ route }) => {
                 <YStack px='$2' py='$4'>
                     <OrderCommentThread order={order} />
                 </YStack>
-                {canCancel && (
+                {canCancel && !headingToDropoff(order) && (
                     <YStack px='$4' pt='$4'>
-                        <Button height={48} bg='transparent' borderWidth={1} borderColor='$errorBorder' onPress={() => navigation.navigate('SmaytaTripCancel', { orderId: order.id })} testID='trip-cancel'>
+                        <Button
+                            height={48}
+                            bg='transparent'
+                            borderWidth={1}
+                            borderColor='$errorBorder'
+                            onPress={() => navigation.navigate('SmaytaTripCancel', { orderId: order.id })}
+                            testID='trip-cancel'
+                        >
                             <Button.Text color='$errorText' fontSize='$5'>
                                 {translate('Smayta.cancel.open')}
                             </Button.Text>

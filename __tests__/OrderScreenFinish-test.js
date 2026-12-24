@@ -129,15 +129,19 @@ const params = {
         status: 'started',
         driver_assigned: { id: 'driver_1' },
         created_at: '2026-12-24T09:00:00.000Z',
-        payload: { pickup: { id: 'place_a', location: point(36.7, 3.05) }, dropoff: { id: 'place_b', location: point(36.76, 3.06) }, current_waypoint: 'place_b' },
+        payload: {
+            pickup: { id: 'place_a', street1: 'Rue A', city: 'Oran', location: point(36.7, 3.05) },
+            dropoff: { id: 'place_b', street1: 'Rue B', city: 'Oran', location: point(36.76, 3.06) },
+            current_waypoint: 'place_b',
+        },
     },
 };
 const gps = (latitude, longitude) => ({ coords: { latitude, longitude, accuracy: 10 }, timestamp: new Date().toISOString() });
 const finish = { code: 'completed', complete: true, status: 'Entregado' };
-const render = async () => {
+const render = async (current_waypoint = 'place_b') => {
     let r;
     await ReactTestRenderer.act(async () => {
-        r = ReactTestRenderer.create(<OrderScreen route={{ params }} />);
+        r = ReactTestRenderer.create(<OrderScreen route={{ params: { order: { ...params.order, payload: { ...params.order.payload, current_waypoint } } } }} />);
     });
     return r;
 };
@@ -171,7 +175,23 @@ describe('terminar un viaje', () => {
         await answer(Alert.alert.mock.calls[1], 1);
         expect(Alert.alert).toHaveBeenCalledTimes(2);
         expect(global.mockUpdateActivity).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith('SmaytaTripEnd', { orderId: 'order_1' });
+        expect(mockNavigate).toHaveBeenCalledWith('SmaytaTripEnd', { orderId: 'order_1', pickup: 'Rue A, Oran', dropoff: 'Rue B, Oran' });
+    });
+
+    it('un doble toque abre un solo aviso y, tras «aún no», se puede volver a cerrar', async () => {
+        mockState.fresh = gps(36.74, 3.06);
+        await render();
+        await ReactTestRenderer.act(async () => {
+            mockSheet.choose(finish);
+            mockSheet.choose(finish);
+        });
+        expect(Alert.alert).toHaveBeenCalledTimes(1);
+        await answer(Alert.alert.mock.calls[0], 0);
+        await choose(finish);
+        expect(Alert.alert).toHaveBeenCalledTimes(2);
+        await answer(Alert.alert.mock.calls[1], 1);
+        await answer(Alert.alert.mock.calls[2], 1);
+        expect(global.mockUpdateActivity).toHaveBeenCalledTimes(1);
     });
 
     it('en el destino, o sin GPS, no pregunta por la distancia', async () => {
@@ -188,7 +208,9 @@ describe('terminar un viaje', () => {
         const buttons = (r) => r.root.findAll((n) => n.props.testID === 'trip-cancel' && typeof n.props.onPress === 'function');
         expect(buttons(await render())).toHaveLength(0);
         mockScreen.miViaje.mockResolvedValue({ can_cancel: true });
-        const r = await render();
+        // Con la carga recogida no, aunque el servidor aún no lo sepa.
+        expect(buttons(await render('place_b'))).toHaveLength(0);
+        const r = await render('place_a');
         await ReactTestRenderer.act(async () => buttons(r)[0].props.onPress());
         expect(mockNavigate).toHaveBeenCalledWith('SmaytaTripCancel', { orderId: 'order_1' });
     });

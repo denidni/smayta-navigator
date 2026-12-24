@@ -856,6 +856,10 @@
         "farFinish": "Terminer",
         "tripEnd": {
             "earned": "Vous avez gagné",
+            "fare": "Tarif de la course",
+            "taxes": "Taxes",
+            "paidOnline": "Payé via Smayta : vous n’encaissez rien auprès du client.",
+            "paidStore": "Commande d’une boutique : Smayta vous paie la course.",
             "price": "Prix de la course, hors taxes",
             "commission": "Commission de Smayta",
             "cashPrepaid": "Vous avez encaissé {{collected}} en espèces et ils sont à vous : {{smayta}} de commission et de taxes ont déjà été pris sur votre solde à l’acceptation.",

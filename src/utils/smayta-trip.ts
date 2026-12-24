@@ -68,6 +68,27 @@ export function endOfTrip(order: any, destination: any): any {
     return waypoints.length ? destination : (order?.getAttribute?.('payload.dropoff') ?? destination);
 }
 
+/** La carga ya está recogida: su parada actual es la entrega. */
+export function headingToDropoff(order: any): boolean {
+    const current = order?.getAttribute?.('payload.current_waypoint');
+    const id = typeof current === 'string' ? current : attr(current, 'id');
+    return !!id && id === attr(order?.getAttribute?.('payload.dropoff'), 'id');
+}
+
+const addressOf = (place: any): string | null => {
+    const parts = ['street1', 'city'].map((key) => attr(place, key)).filter(Boolean);
+    return parts.join(', ') || attr(place, 'address') || attr(place, 'name') || null;
+};
+
+/** Recogida y destino en texto, para el resumen del viaje. Con varias paradas, la primera y la última. */
+export function tripStops(order: any): { pickup: string | null; dropoff: string | null } {
+    const waypoints = order?.getAttribute?.('payload.waypoints') ?? [];
+    return {
+        pickup: addressOf(order?.getAttribute?.('payload.pickup') ?? waypoints[0]),
+        dropoff: addressOf(order?.getAttribute?.('payload.dropoff') ?? waypoints[waypoints.length - 1]),
+    };
+}
+
 /**
  * Metros hasta el destino si está claramente lejos; null si está cerca o si no
  * se sabe (sin GPS, posición vieja o destino sin punto en el mapa): sin datos no

@@ -11,6 +11,18 @@ import { BigButton } from '../components/SmaytaUi';
 /** Smayta hace la cuenta cuando Fleetbase le avisa de la entrega: puede tardar unos segundos (ms entre intentos). */
 export const RETRY_MS = [0, 1500, 3000, 5000, 8000, 12000];
 
+/** Una parada: el nombre encima y la dirección debajo, que puede ser larga. */
+const Stop = ({ label, address }: { label: string; address: string }) => (
+    <YStack>
+        <Text color='$textSecondary' fontSize='$4'>
+            {label}
+        </Text>
+        <Text color='$textPrimary' fontSize='$5'>
+            {address}
+        </Text>
+    </YStack>
+);
+
 const Row = ({ label, value }: { label: string; value: string }) => (
     <XStack justifyContent='space-between' space='$3'>
         <Text color='$textSecondary' fontSize='$5' flex={1}>
@@ -24,7 +36,7 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 
 /** SmaytaGo: al terminar un viaje, lo que gana limpio y de dónde sale. */
 const SmaytaTripEndScreen = ({ route }) => {
-    const orderId: string = route.params?.orderId;
+    const { orderId, pickup, dropoff }: { orderId: string; pickup?: string | null; dropoff?: string | null } = route.params ?? {};
     const navigation = useNavigation<any>();
     const [trip, setTrip] = useState<MyTrip | null>(null);
     const [waiting, setWaiting] = useState(true);
@@ -72,9 +84,20 @@ const SmaytaTripEndScreen = ({ route }) => {
                             </Text>
                         </YStack>
                         <YStack space='$2'>
+                            {!!trip?.fare && trip.fare.taxes > 0 && (
+                                <>
+                                    <Row label={translate('Smayta.tripEnd.fare')} value={money(trip.fare.total)} />
+                                    <Row label={translate('Smayta.tripEnd.taxes')} value={money(-trip.fare.taxes)} />
+                                </>
+                            )}
                             <Row label={translate('Smayta.tripEnd.price')} value={money(earnings.price)} />
                             <Row label={translate('Smayta.tripEnd.commission')} value={money(-earnings.commission)} />
                         </YStack>
+                        {(trip?.payment === 'online' || trip?.payment === 'store') && (
+                            <Text color='$textPrimary' fontSize='$4'>
+                                {translate(trip.payment === 'store' ? 'Smayta.tripEnd.paidStore' : 'Smayta.tripEnd.paidOnline')}
+                            </Text>
+                        )}
                         {trip?.cash && (
                             <Text color='$textPrimary' fontSize='$4'>
                                 {translate(trip.cash.prepaid ? 'Smayta.tripEnd.cashPrepaid' : 'Smayta.tripEnd.cashOwed', {
@@ -95,6 +118,12 @@ const SmaytaTripEndScreen = ({ route }) => {
                     <Text color='$textPrimary' fontSize='$5'>
                         {translate(trip?.company ? 'Smayta.tripEnd.company' : getSmaytaToken() ? 'Smayta.tripEnd.later' : 'Smayta.tripEnd.noAccount')}
                     </Text>
+                )}
+                {(!!pickup || !!dropoff) && (
+                    <YStack space='$3'>
+                        {!!pickup && <Stop label={translate('Smayta.offer.pickup')} address={pickup} />}
+                        {!!dropoff && <Stop label={translate('Smayta.offer.dropoff')} address={dropoff} />}
+                    </YStack>
                 )}
                 <YStack flex={1} />
                 <BigButton title={translate('Smayta.tripEnd.done')} onPress={() => navigation.popToTop()} />
