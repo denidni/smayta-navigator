@@ -970,7 +970,7 @@
             "share": "Partager le trajet",
             "shareAgain": "Partager encore",
             "stopSharing": "Ne plus partager",
-            "shareHint": "La personne qui reçoit le lien voit où vous êtes, votre prénom et votre immatriculation. Elle ne voit ni le client ni son adresse. Il expire à la livraison ou après 24 heures.",
+            "shareHint": "La personne qui reçoit le lien voit où vous êtes, les villes du trajet, votre prénom et votre immatriculation. Elle ne voit ni le client ni son adresse. Il expire à la livraison ou après 24 heures.",
             "sharedUntil": "Vous le partagez. Le lien ne marche plus après la livraison ou le {{date}}.",
             "shareStopped": "Vous ne partagez plus le trajet.",
             "shareMessage": "Suivez mon trajet avec SmaytaGo : {{url}}",

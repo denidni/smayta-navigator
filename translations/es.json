@@ -970,7 +970,7 @@
             "share": "Compartir viaje",
             "shareAgain": "Compartir otra vez",
             "stopSharing": "Dejar de compartir",
-            "shareHint": "Quien reciba el enlace ve por dónde vas, tu nombre de pila y tu matrícula. No ve al cliente ni su dirección. Caduca al entregar o a las 24 horas.",
+            "shareHint": "Quien reciba el enlace ve por dónde vas, las ciudades del viaje, tu nombre de pila y tu matrícula. No ve al cliente ni su dirección. Caduca al entregar o a las 24 horas.",
             "sharedUntil": "Lo estás compartiendo. El enlace deja de valer al entregar o el {{date}}.",
             "shareStopped": "Ya no compartes el viaje.",
             "shareMessage": "Sigue mi viaje con SmaytaGo: {{url}}",

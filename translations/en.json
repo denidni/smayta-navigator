@@ -970,7 +970,7 @@
             "share": "Share trip",
             "shareAgain": "Share again",
             "stopSharing": "Stop sharing",
-            "shareHint": "Whoever gets the link sees where you are, your first name and your number plate. They do not see the customer or the address. It expires on delivery or after 24 hours.",
+            "shareHint": "Whoever gets the link sees where you are, the cities of the trip, your first name and your number plate. They do not see the customer or the address. It expires on delivery or after 24 hours.",
             "sharedUntil": "You are sharing it. The link stops working on delivery or on {{date}}.",
             "shareStopped": "You are no longer sharing the trip.",
             "shareMessage": "Follow my trip with SmaytaGo: {{url}}",
