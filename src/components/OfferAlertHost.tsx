@@ -10,7 +10,8 @@ import useFleetbase from '../hooks/use-fleetbase';
 import { translate } from '../utils/localize';
 import { getDistance } from '../utils/location';
 import { toast } from '../utils/toast';
-import { smayta } from '../utils/smayta-api';
+import { smayta, type OfferEarnings } from '../utils/smayta-api';
+import type { MapPoint, OfferRoute } from '../utils/offer-route';
 import { cashToCollect } from '../utils/smayta-order';
 import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, type IncomingOffer } from '../utils/smayta-offer';
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
@@ -21,6 +22,12 @@ import OfferAlert, { type OfferDetails } from './OfferAlert';
 export const OFFER_POLL_MS = 15000;
 
 const placeOf = (order: any, key: string) => order?.getAttribute?.(`payload.${key}`) ?? null;
+
+function positionOf(location: any): MapPoint | null {
+    const latitude = Number(location?.coords?.latitude ?? NaN);
+    const longitude = Number(location?.coords?.longitude ?? NaN);
+    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+}
 
 function detailsOf(order: any, location: any): OfferDetails {
     const pickup = placeOf(order, 'pickup');
@@ -52,6 +59,11 @@ const OfferAlertHost = () => {
     const [exclusive, setExclusive] = useState<IncomingOffer | null>(null);
     const [offer, setOffer] = useState<IncomingOffer | null>(null);
     const [order, setOrder] = useState<any>(null);
+    const [earnings, setEarnings] = useState<OfferEarnings | null>(null);
+    /** undefined: calculándose. */
+    const [route, setRoute] = useState<OfferRoute | null | undefined>(undefined);
+    /** Dónde estaba al llegar la oferta: la ruta sale de ahí y no se vuelve a pedir al moverse. */
+    const [origin, setOrigin] = useState<MapPoint | null>(null);
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
@@ -130,6 +142,30 @@ const OfferAlertHost = () => {
             ?.findRecord(offer.orderId)
             .then((found: any) => alive && setOrder(typeof found?.getAttribute === 'function' ? found : new Order(found, adapter)))
             .catch((error: unknown) => console.warn('[Oferta] No se pudo cargar el viaje:', error));
+        return () => {
+            alive = false;
+        };
+    }, [offer?.key]);
+
+    // Lo que gana y la ruta, una vez por oferta. Si algo falla, la oferta sale igual, sin ello.
+    useEffect(() => {
+        setEarnings(null);
+        setRoute(undefined);
+        if (!offer) return;
+        const position = positionOf(location);
+        setOrigin(position);
+        let alive = true;
+        smayta
+            .gananciaOferta(offer.orderId)
+            .then((e) => alive && setEarnings(e))
+            .catch((error: unknown) => console.warn('[Oferta] Sin ganancia:', error));
+        smayta
+            .rutaOferta(offer.orderId, position)
+            .then((r) => alive && setRoute(r))
+            .catch((error: unknown) => {
+                console.warn('[Oferta] Sin ruta:', error);
+                if (alive) setRoute(null);
+            });
         return () => {
             alive = false;
         };
@@ -225,8 +261,14 @@ const OfferAlertHost = () => {
     if (!offer) return null;
     return (
         <OfferAlert
+            // Otra oferta empieza de cero, con el mapa pequeño.
+            key={offer.key}
             offer={offer}
             details={order ? detailsOf(order, location) : null}
+            earnings={earnings}
+            route={route ?? null}
+            routeLoading={route === undefined}
+            driver={origin}
             seconds={seconds}
             fraction={remainingFraction(offer, now)}
             accepting={accepting}

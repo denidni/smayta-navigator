@@ -1,16 +1,18 @@
-import React from 'react';
-import { Modal, I18nManager } from 'react-native';
+import React, { useState } from 'react';
+import { Modal, I18nManager, ScrollView } from 'react-native';
 import { Button, Spinner, Text, XStack, YStack, useTheme } from 'tamagui';
 import Svg, { Circle } from 'react-native-svg';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faBoxOpen, faHouseFlag, faMoneyBillWave, faRoute } from '@fortawesome/free-solid-svg-icons';
+import { faBoxOpen, faHouseFlag, faMoneyBillWave } from '@fortawesome/free-solid-svg-icons';
 import { translate } from '../utils/localize';
-import { formatMeters } from '../utils/format';
 import { formatMoney, type CashToCollect } from '../utils/smayta-order';
 import { HURRY_SECONDS, formatCountdown, type IncomingOffer } from '../utils/smayta-offer';
+import { formatDistance, formatNumber, formatTripTime, pointOf, type MapPoint, type OfferRoute, type RouteLeg } from '../utils/offer-route';
+import type { OfferEarnings } from '../utils/smayta-api';
+import OfferMap from './OfferMap';
 
-const RING = 132;
-const STROKE = 10;
+const RING = 76;
+const STROKE = 7;
 const RADIUS = (RING - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
@@ -20,9 +22,9 @@ const addressOf = (place: any) => attr(place, 'address') || [attr(place, 'street
 export type OfferDetails = {
     pickup: any | null;
     dropoff: any | null;
-    /** Metros del conductor a la recogida. */
+    /** Metros del conductor a la recogida, en línea recta (mientras no hay ruta). */
     toPickup: number | null;
-    /** Metros del viaje (recogida → entrega). */
+    /** Metros del viaje según Fleetbase (mientras no hay ruta). */
     tripDistance: number | null;
     cash: CashToCollect | null;
 };
@@ -30,6 +32,12 @@ export type OfferDetails = {
 type Props = {
     offer: IncomingOffer;
     details: OfferDetails | null;
+    /** Lo que gana; null: aún no se sabe o no se puede saber (no se enseña). */
+    earnings: OfferEarnings | null;
+    route: OfferRoute | null;
+    routeLoading: boolean;
+    /** Dónde estaba el conductor al llegar la oferta. */
+    driver: MapPoint | null;
     seconds: number;
     fraction: number;
     accepting: boolean;
@@ -42,9 +50,17 @@ type Props = {
 export const CountdownRing = ({ seconds, fraction }: { seconds: number; fraction: number }) => {
     const theme = useTheme();
     const hurry = seconds <= HURRY_SECONDS;
-    const color = hurry ? theme['$red-500']?.val ?? '#ef4444' : theme['$smayta-500']?.val ?? '#C0571A';
+    const color = hurry ? (theme['$red-500']?.val ?? '#ef4444') : (theme['$smayta-500']?.val ?? '#C0571A');
     return (
-        <YStack width={RING} height={RING} alignItems='center' justifyContent='center' testID='offer-countdown' accessibilityRole='timer' accessibilityLabel={translate('Smayta.offer.secondsLeft', { seconds })}>
+        <YStack
+            width={RING}
+            height={RING}
+            alignItems='center'
+            justifyContent='center'
+            testID='offer-countdown'
+            accessibilityRole='timer'
+            accessibilityLabel={translate('Smayta.offer.secondsLeft', { seconds })}
+        >
             <Svg width={RING} height={RING} style={{ position: 'absolute', transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }, { rotate: '-90deg' }] }}>
                 <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} stroke={theme.borderColor?.val ?? '#e5e7eb'} strokeWidth={STROKE} fill='none' />
                 <Circle
@@ -59,25 +75,34 @@ export const CountdownRing = ({ seconds, fraction }: { seconds: number; fraction
                     strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
                 />
             </Svg>
-            <Text color={hurry ? color : theme.textPrimary?.val} fontSize={34} fontWeight='bold' style={{ fontVariant: ['tabular-nums'] }}>
+            <Text color={hurry ? color : theme.textPrimary?.val} fontSize={20} fontWeight='bold' style={{ fontVariant: ['tabular-nums'] }}>
                 {formatCountdown(seconds)}
             </Text>
         </YStack>
     );
 };
 
-const Stop = ({ icon, label, place }: { icon: any; label: string; place: any }) => {
+/** Una parada con lo que se tarda en llegar a ella: por la ruta si se sabe y, si no, solo la distancia aproximada. */
+const Stop = ({ icon, title, place, leg, fallback, testID }: { icon: any; title: string; place: any; leg: RouteLeg | null; fallback: string | null; testID: string }) => {
     const theme = useTheme();
+    const reach = leg ? `${formatTripTime(leg.duration_s)} · ${formatDistance(leg.distance_m)}` : fallback;
     return (
         <XStack alignItems='flex-start' space='$3'>
-            <YStack pt={2}>
-                <FontAwesomeIcon icon={icon} color={theme.textSecondary.val} size={18} />
+            <YStack pt={3} width={20}>
+                <FontAwesomeIcon icon={icon} color={theme.textSecondary?.val} size={18} />
             </YStack>
             <YStack flex={1}>
-                <Text color={theme.textSecondary?.val} fontSize={14}>
-                    {label}
-                </Text>
-                <Text color={theme.textPrimary?.val} fontSize={17} fontWeight='bold' numberOfLines={2}>
+                <XStack alignItems='baseline' flexWrap='wrap' columnGap='$2'>
+                    {reach && (
+                        <Text color={theme.textPrimary?.val} fontSize={17} fontWeight='bold' testID={testID}>
+                            {reach}
+                        </Text>
+                    )}
+                    <Text color={theme.textSecondary?.val} fontSize={14}>
+                        {title}
+                    </Text>
+                </XStack>
+                <Text color={theme.textPrimary?.val} fontSize={16} numberOfLines={2}>
                     {addressOf(place) || '—'}
                 </Text>
             </YStack>
@@ -85,92 +110,170 @@ const Stop = ({ icon, label, place }: { icon: any; label: string; place: any }) 
     );
 };
 
-/**
- * SmaytaGo: oferta de viaje a pantalla completa, con cuenta atrás, como en las
- * apps de reparto grandes. Suena y vibra mientras está abierta (lo hace quien la
- * enseña, `OfferAlertHost`).
- */
-const OfferAlert = ({ offer, details, seconds, fraction, accepting, declining, onAccept, onDecline }: Props) => {
+/** Lo que se lleva del viaje, en grande, y de dónde sale. */
+const Earnings = ({ earnings, compact }: { earnings: OfferEarnings; compact?: boolean }) => {
     const theme = useTheme();
+    const currency = earnings.currency_code.toUpperCase();
+    return (
+        <YStack testID='offer-earnings'>
+            <Text color={theme.textSecondary?.val} fontSize={14}>
+                {translate('Smayta.offer.earn')}
+            </Text>
+            <Text color={theme.textPrimary?.val} fontSize={compact ? 24 : 34} fontWeight='bold' numberOfLines={1} adjustsFontSizeToFit>
+                {formatMoney(earnings.net, currency)}
+            </Text>
+            {!compact && (
+                <Text color={theme.textSecondary?.val} fontSize={14}>
+                    {translate('Smayta.offer.fare', {
+                        price: formatMoney(earnings.price, currency),
+                        commission: formatMoney(earnings.commission, currency),
+                        rate: formatNumber(earnings.commission_rate, 2),
+                    })}
+                </Text>
+            )}
+        </YStack>
+    );
+};
+
+/**
+ * SmaytaGo: oferta de viaje a pantalla completa, con lo que gana el conductor,
+ * la ruta en el mapa y la cuenta atrás. Suena y vibra mientras está abierta (lo
+ * hace quien la enseña, `OfferAlertHost`). Con el mapa en grande siguen a la
+ * vista la cuenta atrás y los botones.
+ */
+const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, seconds, fraction, accepting, declining, onAccept, onDecline }: Props) => {
+    const theme = useTheme();
+    const [expanded, setExpanded] = useState(false);
     const busy = accepting || declining;
     const exclusive = offer.kind === 'exclusive';
+    const pickup = pointOf(details?.pickup);
+    const dropoff = pointOf(details?.dropoff);
+    const hasMap = !!(pickup || dropoff);
+    const big = expanded && hasMap;
+    const times = [route?.to_pickup, route?.trip].map((leg) => (leg ? `${formatTripTime(leg.duration_s)} · ${formatDistance(leg.distance_m)}` : null));
 
     return (
-        <Modal visible animationType='slide' presentationStyle='fullScreen' onRequestClose={onDecline} statusBarTranslucent>
-            <YStack flex={1} bg={theme.background?.val} px='$4' pt='$8' pb='$6' testID='offer-alert'>
-                <YStack alignItems='center' space='$3' mb='$5'>
-                    <Text color={theme.textPrimary?.val} fontSize={22} fontWeight='bold' textAlign='center'>
-                        {translate(exclusive ? 'Smayta.offer.titleExclusive' : 'Smayta.offer.titleOpen')}
-                    </Text>
-                    <Text color={theme.textSecondary?.val} fontSize={14} textAlign='center'>
-                        {translate(exclusive ? 'Smayta.offer.hintExclusive' : 'Smayta.offer.hintOpen')}
-                    </Text>
-                    <CountdownRing seconds={seconds} fraction={fraction} />
-                </YStack>
-
-                <YStack borderWidth={1} borderColor={theme.borderColor?.val} borderRadius='$4' bg={theme.surface?.val} p='$4' space='$4'>
-                    {!details ? (
-                        <XStack alignItems='center' justifyContent='center' space='$2' py='$4'>
-                            <Spinner color={theme.textSecondary?.val} />
-                            <Text color={theme.textSecondary?.val} fontSize={14}>
-                                {translate('Smayta.offer.loading')}
-                            </Text>
-                        </XStack>
-                    ) : (
-                        <>
-                            <XStack space='$4' flexWrap='wrap'>
-                                {details.toPickup !== null && (
-                                    <Text color={theme.textPrimary?.val} fontSize={17} fontWeight='bold' testID='offer-to-pickup'>
-                                        {translate('Smayta.offer.toPickup', { distance: formatMeters(details.toPickup) })}
+        <Modal visible animationType='slide' presentationStyle='fullScreen' onRequestClose={big ? () => setExpanded(false) : onDecline} statusBarTranslucent>
+            <YStack flex={1} bg={theme.background?.val} pt='$8' pb='$5' testID='offer-alert'>
+                <XStack alignItems='center' px='$4' pb='$3' space='$3'>
+                    <YStack flex={1}>
+                        {big && earnings ? (
+                            <Earnings earnings={earnings} compact />
+                        ) : (
+                            <>
+                                <Text color={theme.textPrimary?.val} fontSize={22} fontWeight='bold'>
+                                    {translate(exclusive ? 'Smayta.offer.titleExclusive' : 'Smayta.offer.titleOpen')}
+                                </Text>
+                                {!big && (
+                                    <Text color={theme.textSecondary?.val} fontSize={14}>
+                                        {translate(exclusive ? 'Smayta.offer.hintExclusive' : 'Smayta.offer.hintOpen')}
                                     </Text>
                                 )}
-                                {details.tripDistance ? (
-                                    <XStack alignItems='center' space='$2'>
-                                        <FontAwesomeIcon icon={faRoute} color={theme.textSecondary.val} size={14} />
-                                        <Text color={theme.textSecondary?.val} fontSize={14}>
-                                            {translate('Smayta.offer.trip', { distance: formatMeters(details.tripDistance) })}
+                            </>
+                        )}
+                    </YStack>
+                    <CountdownRing seconds={seconds} fraction={fraction} />
+                </XStack>
+
+                {hasMap && (
+                    <YStack flex={1} minHeight={150}>
+                        <OfferMap driver={driver} pickup={pickup} dropoff={dropoff} route={route} expanded={big} onToggle={() => setExpanded((v) => !v)} />
+                    </YStack>
+                )}
+
+                {big ? (
+                    (times[0] || times[1]) && (
+                        <XStack px='$4' pt='$3' space='$4'>
+                            {times.map(
+                                (time, n) =>
+                                    time && (
+                                        <YStack key={n} flex={1}>
+                                            <Text color={theme.textPrimary?.val} fontSize={16} fontWeight='bold'>
+                                                {time}
+                                            </Text>
+                                            <Text color={theme.textSecondary?.val} fontSize={13}>
+                                                {translate(n === 0 ? 'Smayta.offer.legPickup' : 'Smayta.offer.legTrip')}
+                                            </Text>
+                                        </YStack>
+                                    )
+                            )}
+                        </XStack>
+                    )
+                ) : (
+                    <ScrollView style={{ flexGrow: hasMap ? 0 : 1, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 14, gap: 14 }}>
+                        {earnings && <Earnings earnings={earnings} />}
+                        {!details ? (
+                            <XStack alignItems='center' justifyContent='center' space='$2' py='$4'>
+                                <Spinner color={theme.textSecondary?.val} />
+                                <Text color={theme.textSecondary?.val} fontSize={14}>
+                                    {translate('Smayta.offer.loading')}
+                                </Text>
+                            </XStack>
+                        ) : (
+                            <>
+                                {details.pickup && (
+                                    <Stop
+                                        icon={faBoxOpen}
+                                        title={translate('Smayta.offer.pickup')}
+                                        place={details.pickup}
+                                        leg={route?.to_pickup ?? null}
+                                        fallback={details.toPickup !== null ? translate('Smayta.offer.toPickup', { distance: formatDistance(details.toPickup) }) : null}
+                                        testID='offer-to-pickup'
+                                    />
+                                )}
+                                {details.dropoff && (
+                                    <Stop
+                                        icon={faHouseFlag}
+                                        title={translate('Smayta.offer.dropoff')}
+                                        place={details.dropoff}
+                                        leg={route?.trip ?? null}
+                                        fallback={details.tripDistance ? translate('Smayta.offer.trip', { distance: formatDistance(details.tripDistance) }) : null}
+                                        testID='offer-trip'
+                                    />
+                                )}
+                                {routeLoading && (
+                                    <Text color={theme.textSecondary?.val} fontSize={14}>
+                                        {translate('Smayta.offer.routeLoading')}
+                                    </Text>
+                                )}
+                                {details.cash && (
+                                    <XStack alignItems='center' space='$3' bg={theme.warning?.val} borderWidth={1} borderColor={theme.warningBorder?.val} borderRadius='$4' p='$3'>
+                                        <FontAwesomeIcon icon={faMoneyBillWave} color={theme.warningText?.val} size={20} />
+                                        <Text color={theme.warningText?.val} fontSize={14} fontWeight='bold' flex={1}>
+                                            {translate('Smayta.offer.cash', { amount: formatMoney(details.cash.amount, details.cash.currency) })}
                                         </Text>
                                     </XStack>
-                                ) : null}
-                            </XStack>
-                            {details.pickup && <Stop icon={faBoxOpen} label={translate('Smayta.offer.pickup')} place={details.pickup} />}
-                            {details.dropoff && <Stop icon={faHouseFlag} label={translate('Smayta.offer.dropoff')} place={details.dropoff} />}
-                            {details.cash && (
-                                <XStack alignItems='center' space='$3' bg={theme.warning?.val} borderWidth={1} borderColor={theme.warningBorder?.val} borderRadius='$4' p='$3'>
-                                    <FontAwesomeIcon icon={faMoneyBillWave} color={theme.warningText.val} size={20} />
-                                    <Text color={theme.warningText?.val} fontSize={14} fontWeight='bold' flex={1}>
-                                        {translate('Smayta.offer.cash', { amount: formatMoney(details.cash.amount, details.cash.currency) })}
-                                    </Text>
-                                </XStack>
-                            )}
-                        </>
-                    )}
-                </YStack>
+                                )}
+                            </>
+                        )}
+                    </ScrollView>
+                )}
 
-                <YStack flex={1} />
-                <YStack space='$3'>
-                    <Button height={64} bg={theme.success?.val} borderWidth={1} borderColor={theme.successBorder?.val} onPress={onAccept} disabled={busy} testID='offer-accept'>
-                        {accepting && (
-                            <Button.Icon>
-                                <Spinner color={theme.successText.val} />
-                            </Button.Icon>
-                        )}
-                        <Button.Text color={theme.successText?.val} fontSize={22} fontWeight='bold'>
-                            {translate('Smayta.offer.accept')}
-                        </Button.Text>
-                    </Button>
-                    <Button height={48} bg='transparent' borderWidth={1} borderColor={theme.borderColor?.val} onPress={onDecline} disabled={busy} testID='offer-decline'>
-                        {declining && (
-                            <Button.Icon>
-                                <Spinner color={theme.textSecondary.val} />
-                            </Button.Icon>
-                        )}
-                        <Button.Text color={theme.textSecondary?.val} fontSize={17}>
-                            {translate('Smayta.offer.decline')}
-                        </Button.Text>
-                    </Button>
-                    {exclusive && (
-                        <Text color={theme.textSecondary?.val} fontSize={14} textAlign='center'>
+                <YStack px='$4' pt='$3' space='$2'>
+                    <XStack space='$3'>
+                        <Button flex={1} height={60} px='$2' bg='transparent' borderWidth={1} borderColor={theme.borderColor?.val} onPress={onDecline} disabled={busy} testID='offer-decline'>
+                            {declining && (
+                                <Button.Icon>
+                                    <Spinner color={theme.textSecondary?.val} />
+                                </Button.Icon>
+                            )}
+                            <Button.Text color={theme.textSecondary?.val} fontSize={17}>
+                                {translate('Smayta.offer.decline')}
+                            </Button.Text>
+                        </Button>
+                        <Button flex={2} height={60} bg={theme.success?.val} borderWidth={1} borderColor={theme.successBorder?.val} onPress={onAccept} disabled={busy} testID='offer-accept'>
+                            {accepting && (
+                                <Button.Icon>
+                                    <Spinner color={theme.successText?.val} />
+                                </Button.Icon>
+                            )}
+                            <Button.Text color={theme.successText?.val} fontSize={22} fontWeight='bold'>
+                                {translate('Smayta.offer.accept')}
+                            </Button.Text>
+                        </Button>
+                    </XStack>
+                    {exclusive && !big && (
+                        <Text color={theme.textSecondary?.val} fontSize={13} textAlign='center'>
                             {translate('Smayta.offer.declineCounts')}
                         </Text>
                     )}

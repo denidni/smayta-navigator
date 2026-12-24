@@ -4,7 +4,8 @@ import { Text as NativeText, Vibration } from 'react-native';
 
 const mockNavigate = jest.fn();
 const mockState = { online: true, nearby: [], dismissed: [] };
-const mockApi = { miOferta: jest.fn(), rechazarOferta: jest.fn() };
+const mockApi = { miOferta: jest.fn(), rechazarOferta: jest.fn(), gananciaOferta: jest.fn(), rutaOferta: jest.fn() };
+const mockFit = jest.fn();
 const mockFindRecord = jest.fn();
 const mockReload = { nearby: jest.fn(), current: jest.fn(), active: jest.fn() };
 const mockToast = { info: jest.fn(), error: jest.fn() };
@@ -46,7 +47,22 @@ jest.mock('../src/utils/location', () => ({
         return 2 * 6371000 * Math.asin(Math.sqrt(a));
     },
 }));
-jest.mock('../src/utils/format', () => ({ formatMeters: (m) => `${(m / 1000).toFixed(1)} km` }));
+jest.mock('../src/hooks/use-app-theme', () => () => ({ isDarkMode: false }));
+jest.mock('react-native-maps', () => {
+    const { forwardRef, useEffect, useImperativeHandle } = require('react');
+    const { View } = require('react-native');
+    const Map = forwardRef(({ children, onMapReady, ...props }, ref) => {
+        useImperativeHandle(ref, () => ({ fitToCoordinates: mockFit }));
+        useEffect(() => onMapReady?.(), []);
+        return (
+            <View {...props} testID='native-map'>
+                {children}
+            </View>
+        );
+    });
+    const Polyline = () => null;
+    return { __esModule: true, default: Map, Marker: View, Polyline };
+});
 jest.mock('../src/utils/smayta-order', () => ({
     cashToCollect: (o) => (o?.getAttribute?.('meta')?.smayta_payment === 'cash' ? { amount: 1500, currency: 'DZD' } : null),
     formatMoney: (a, c) => `${a} ${c}`,
@@ -108,6 +124,8 @@ describe('oferta de viaje a pantalla completa', () => {
         Object.assign(mockState, { online: true, nearby: [], dismissed: [] });
         mockApi.miOferta.mockResolvedValue(null);
         mockApi.rechazarOferta.mockResolvedValue(undefined);
+        mockApi.gananciaOferta.mockResolvedValue(null);
+        mockApi.rutaOferta.mockResolvedValue(null);
     });
     afterEach(() => jest.useRealTimers());
 
@@ -135,7 +153,7 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(shown).toContain('1:35');
         expect(shown).toContain('C/ Mayor 1, Castelló');
         expect(shown).toContain('Av. del Mar 20, Castelló');
-        expect(shown).toContain('1.0 km to pickup');
+        expect(shown).toContain('1 km to pickup');
         expect(shown).toContain('5.2 km trip');
         expect(shown).toContain('Collect 1500 DZD in cash on delivery');
         expect(shown).toContain('counts in your acceptance rate');
@@ -211,6 +229,113 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
         expect(mockToast.info).toHaveBeenCalledWith("Time's up: the trip has gone to another driver.");
         expect(Vibration.cancel).toHaveBeenCalled();
+    });
+
+    const ROUTE = {
+        traffic: true,
+        to_pickup: {
+            distance_m: 2300,
+            duration_s: 470,
+            segments: [
+                {
+                    speed: 'normal',
+                    points: [
+                        [39.986, -0.051],
+                        [39.99, -0.05],
+                    ],
+                },
+                {
+                    speed: 'slow',
+                    points: [
+                        [39.99, -0.05],
+                        [39.995, -0.051],
+                    ],
+                },
+            ],
+        },
+        trip: {
+            distance_m: 8400,
+            duration_s: 4000,
+            segments: [
+                {
+                    speed: 'jam',
+                    points: [
+                        [39.995, -0.051],
+                        [39.97, -0.02],
+                    ],
+                },
+            ],
+        },
+    };
+    const has = (r, id) => r.root.findAll((n) => n.props.testID === id).length > 0;
+
+    it('enseña lo que gana y la ruta en dos tramos, con el tráfico, pedidos una sola vez', async () => {
+        mockState.nearby = [mockOrder('order_a')];
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', price: 1400, commission_rate: 7.5, commission: 105, net: 1295 });
+        mockApi.rutaOferta.mockResolvedValue(ROUTE);
+        const r = await mount();
+        const shown = text(r.root);
+        expect(shown).toContain('You earn 1295 DZD');
+        expect(shown).toContain('Fare 1400 DZD before tax, minus 105 DZD commission (7.5%)');
+        expect(shown).toContain('8 min · 2.3 km');
+        expect(shown).toContain('1 h 7 min · 8.4 km');
+        const { Polyline } = require('react-native-maps');
+        expect(r.root.findAllByType(Polyline).map((l) => l.props.strokeColor)).toEqual(['#2563eb', '#f97316', '#dc2626']);
+        expect(shown).toContain('Jam');
+
+        // El reloj repinta, pero ni se vuelve a pedir ni se mueve el mapa que el conductor ha ampliado.
+        const fits = mockFit.mock.calls.length;
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(5000);
+        });
+        expect(text(r.root)).toContain('0:25');
+        expect(mockFit).toHaveBeenCalledTimes(fits);
+        expect(mockApi.gananciaOferta.mock.calls).toEqual([['order_a']]);
+        expect(mockApi.rutaOferta.mock.calls).toEqual([['order_a', { latitude: 39.986, longitude: -0.051 }]]);
+    });
+
+    it('con el mapa en grande siguen la cuenta atrás, la ganancia y los botones', async () => {
+        mockState.nearby = [mockOrder('order_a')];
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+        mockApi.rutaOferta.mockResolvedValue(ROUTE);
+        const r = await mount();
+        await ReactTestRenderer.act(async () => {
+            byTestID(r.root, 'offer-map-toggle').props.onPress();
+        });
+        const shown = text(r.root);
+        expect(shown).toContain('1260 DZD');
+        expect(shown).toContain('8 min · 2.3 km');
+        expect(shown).not.toContain('C/ Mayor 1');
+        expect(has(r, 'offer-countdown')).toBe(true);
+        expect(has(r, 'offer-accept') && has(r, 'offer-decline') && has(r, 'offer-map-fit')).toBe(true);
+        await ReactTestRenderer.act(async () => {
+            byTestID(r.root, 'offer-map-toggle').props.onPress();
+        });
+        expect(text(r.root)).toContain('C/ Mayor 1');
+    });
+
+    it('si fallan la ganancia y la ruta, la oferta sale y suena igual, sin importes', async () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        mockState.nearby = [mockOrder('order_a')];
+        mockApi.gananciaOferta.mockRejectedValue(new Error('red'));
+        mockApi.rutaOferta.mockRejectedValue(new Error('red'));
+        const r = await mount();
+        const shown = text(r.root);
+        expect(has(r, 'offer-earnings')).toBe(false);
+        expect(shown).toContain('1 km to pickup');
+        expect(shown).toContain('5.2 km trip');
+        expect(shown).not.toContain('Working out the route');
+        expect(has(r, 'offer-map')).toBe(true);
+        expect(has(r, 'offer-map-legend')).toBe(false);
+        expect(Vibration.vibrate).toHaveBeenCalled();
+        expect(byTestID(r.root, 'offer-accept')).toBeTruthy();
+    });
+
+    it('sin coordenadas no hay mapa (ni uno inventado)', async () => {
+        mockState.nearby = [mockOrder('order_a', { 'payload.pickup': null, 'payload.dropoff': { address: 'Calle sin punto' } })];
+        const r = await mount();
+        expect(text(r.root)).toContain('Calle sin punto');
+        expect(has(r, 'offer-map')).toBe(false);
     });
 
     it('desconectado no sale nada', async () => {

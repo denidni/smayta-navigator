@@ -20,6 +20,7 @@ import { config } from './index';
 import { apiForCountry } from './smayta-country';
 import { getString, setString, remove } from './storage';
 import { getLocale } from './localize';
+import type { OfferRoute } from './offer-route';
 
 const TOKEN_KEY = '_smayta_token';
 
@@ -260,6 +261,9 @@ export type PhotoFile = { uri: string; name: string; type: string };
 /** Oferta en exclusiva (packages/api/src/workflows/transporte/prioridad.ts, `myPendingOffer`). */
 export type MyOffer = { id: string; order_id: string; expires_at: string; seconds_left: number; seconds_total: number; round: number };
 
+/** Lo que gana con un viaje que se le ofrece (`estimateTrip` del repo de Smayta): tarifa sin impuestos, comisión y neto. */
+export type OfferEarnings = { currency_code: string; price: number; commission_rate: number; commission: number; net: number };
+
 export const smayta = {
     async login(email: string, password: string): Promise<void> {
         const { token } = await request<{ token: string }>('/auth/customer/emailpass', { method: 'POST', body: { email: email.trim(), password }, token: null });
@@ -323,6 +327,23 @@ export const smayta = {
     /** Rechaza la oferta en exclusiva: pasa enseguida al siguiente conductor (cuenta como no aceptada). */
     async rechazarOferta(id: string): Promise<void> {
         await request(`/store/transporte/transportista/oferta/${encodeURIComponent(id)}/rechazar`, { method: 'POST' });
+    },
+
+    /** Lo que ganaría con el viaje, o null si no se sabe (servidor antiguo, conductor de una empresa, sin cuenta de Smayta). */
+    async gananciaOferta(orderId: string): Promise<OfferEarnings | null> {
+        if (!getSmaytaToken()) return null;
+        const { ganancia } = await request<{ ganancia: OfferEarnings | null }>(`/store/transporte/transportista/oferta/viaje/${encodeURIComponent(orderId)}/ganancia`);
+        return ganancia ?? null;
+    },
+
+    /** La ruta en dos tramos con el tráfico. La calcula el servidor: la clave de Google de pago no va en la app. */
+    async rutaOferta(orderId: string, position: { latitude: number; longitude: number } | null): Promise<OfferRoute | null> {
+        if (!getSmaytaToken()) return null;
+        const { ruta } = await request<{ ruta: OfferRoute | null }>(`/store/transporte/transportista/oferta/viaje/${encodeURIComponent(orderId)}/ruta`, {
+            method: 'POST',
+            body: position ?? {},
+        });
+        return ruta ?? null;
     },
 
     logout() {
