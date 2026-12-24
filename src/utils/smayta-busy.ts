@@ -40,6 +40,9 @@ export function useBusyScreen(reason: string) {
     useFocusEffect(useCallback(() => startBusy(reason), [reason]));
 }
 
+/** Lo mismo que `useBusy`, para mirarlo en un momento dado. */
+export const isBusy = (): boolean => snapshot() || (Keyboard.isVisible?.() ?? false);
+
 /** Ocupado: una pantalla que no se tapa o el teclado abierto. */
 export function useBusy(): boolean {
     const [typing, setTyping] = useState(() => Keyboard.isVisible?.() ?? false);

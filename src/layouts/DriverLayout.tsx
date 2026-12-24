@@ -6,6 +6,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useChat } from '../contexts/ChatContext';
 import { useOrderManager } from '../contexts/OrderManagerContext';
 import useFleetbase from '../hooks/use-fleetbase';
+import { isBusy } from '../utils/smayta-busy';
 import OfferAlertHost from '../components/OfferAlertHost';
 
 const getCurrentScreen = (tabNavigation) => {
@@ -71,6 +72,10 @@ const DriverLayout = ({ children, state, descriptors, navigation: tabNavigation 
             if (typeof id === 'string' && id.startsWith('order_')) {
                 // Reload active orders
                 reloadActiveOrders();
+
+                // SmaytaGo: firmando, escribiendo o cerrando otro viaje, un aviso que llega no le saca de ahí.
+                // Si lo toca, se abre; si es una oferta, sale como aviso pequeño (OfferAlertHost).
+                if (action !== 'opened' && isBusy()) return;
 
                 try {
                     const order = await fleetbase.orders.findRecord(id);
