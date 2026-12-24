@@ -297,7 +297,8 @@ const VehicleData = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiT
     const [busy, setBusy] = useState(false);
     const [adding, setAdding] = useState(false);
     const photos = me.vehicle_photos ?? [];
-    const changed = vehicle !== me.vehicle_kind || plate.trim() !== (me.vehicle_plate ?? '') || (hasDetails && (model.trim() !== (me.vehicle_model ?? '') || color !== (me.vehicle_color ?? null)));
+    const changed =
+        vehicle !== me.vehicle_kind || plate.trim() !== (me.vehicle_plate ?? '') || (hasDetails && (model.trim() !== (me.vehicle_model ?? '') || color !== (me.vehicle_color ?? null)));
     const needsPlate = vehicle && vehicle !== 'bicycle' && vehicle !== 'scooter';
 
     const save = async () => {
