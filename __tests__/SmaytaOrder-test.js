@@ -18,6 +18,7 @@ describe('de la recogida a la entrega', () => {
     });
     it('en la entrega se termina', () => {
         expect(dropoffBeforeComplete(order({ pickup, dropoff }), dropoff, terminar)).toBeNull();
+        expect(dropoffBeforeComplete(order({ pickup, dropoff: { id: 'place_a' } }), pickup, terminar)).toBeNull();
     });
     it('si el flujo tiene más pasos o el viaje varias paradas, no se toca', () => {
         expect(dropoffBeforeComplete(order({ pickup, dropoff }), pickup, [{ code: 'enroute' }])).toBeNull();

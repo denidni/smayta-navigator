@@ -223,6 +223,23 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(Vibration.vibrate).not.toHaveBeenCalled();
     });
 
+    it('si se queda sin saldo y llega otra lista, la oferta que sonaba se quita y la nueva no sale', async () => {
+        mockState.nearby = [mockOrder('order_y')];
+        const r = await mount();
+        expect(byTestID(r.root, 'offer-accept')).toBeDefined();
+        mockApi.efectivo.mockResolvedValue(noBalance);
+        mockState.nearby = [mockOrder('order_y'), mockOrder('order_z')];
+        await ReactTestRenderer.act(async () => {
+            r.update(<OfferAlertHost />);
+        });
+        for (let i = 0; i < 3; i++) {
+            await ReactTestRenderer.act(async () => {
+                jest.advanceTimersByTime(300);
+            });
+        }
+        expect(byTestID(r.root, 'offer-accept')).toBeUndefined();
+    });
+
     it('si no se puede preguntar a Smayta, el conductor puede aceptar', async () => {
         const order = mockOrder('order_y');
         mockState.nearby = [order];

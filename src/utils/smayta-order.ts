@@ -67,7 +67,8 @@ export function dropoffBeforeComplete(order: any, destination: any, activities: 
     if (stopKind(order, destination) !== 'pickup') return null;
     if ((order?.getAttribute?.('payload.waypoints', []) ?? []).length) return null;
     const dropoff = order?.getAttribute?.('payload.dropoff');
-    return dropoff?.id ? dropoff : null;
+    // Recogida y entrega en el mismo sitio: ya está en la entrega.
+    return dropoff?.id && dropoff.id !== attr(destination, 'id') ? dropoff : null;
 }
 
 /** Teléfono para llamar en el destino actual: el del lugar o, en la entrega, el del cliente. */
