@@ -28,6 +28,8 @@ describe('textos de la lista de viajes', () => {
     ])('el calendario sale en %s', (language, month, day) => {
         mockLocale = language;
         const { name, config } = calendarLocale();
+        // Si no está ya dado de alta, updateLocale lo busca en un fichero y la app se cierra.
+        expect(moment.locales()).toContain(name);
         moment.updateLocale(name, config);
         const date = moment('2026-12-24').locale(name);
         expect(date.format('MMMM YYYY')).toBe(month);

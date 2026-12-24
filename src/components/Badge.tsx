@@ -62,7 +62,12 @@ const Badge = ({ status, color, inverted = false, icon, iconPlacement = 'left', 
             {iconPlacement === 'left' && iconElement}
             {status && (
                 <Text color={text} fontWeight='bold' fontSize={fontSize} numberOfLines={numberOfLines}>
-                    {translate(`Smayta.status.${String(status).toLowerCase().replace(/[\s-]+/g, '_')}`, { defaultValue: titleize(status) })}
+                    {translate(
+                        `Smayta.status.${String(status)
+                            .toLowerCase()
+                            .replace(/[\s-]+/g, '_')}`,
+                        { defaultValue: titleize(status) }
+                    )}
                 </Text>
             )}
             {children}

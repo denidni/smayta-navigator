@@ -131,7 +131,11 @@ export const OrderCard = ({ order, onPress }) => {
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
                                             <LoadingText
-                                                text={order.getAttribute('pod_required') ? translate(`Smayta.tripCard.${order.getAttribute('pod_method')}`, { defaultValue: titleize(order.getAttribute('pod_method')) }) : translate('OrderCard.nA')}
+                                                text={
+                                                    order.getAttribute('pod_required')
+                                                        ? translate(`Smayta.tripCard.${order.getAttribute('pod_method')}`, { defaultValue: titleize(order.getAttribute('pod_method')) })
+                                                        : translate('OrderCard.nA')
+                                                }
                                                 numberOfLines={1}
                                                 color='$textSecondary'
                                                 fontSize={12}
