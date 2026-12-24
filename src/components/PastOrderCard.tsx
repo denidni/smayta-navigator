@@ -3,9 +3,8 @@ import { Pressable } from 'react-native';
 import { YStack, XStack, Text, styled, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBox, faLocationDot } from '@fortawesome/free-solid-svg-icons';
-import { formatDuration, titleize, formatWhatsAppTimestamp } from '../utils/format';
 import { Place } from '@fleetbase/sdk';
-import { format as formatDate } from 'date-fns';
+import { formatDateTime } from '../utils/smayta-date';
 import useFleetbase from '../hooks/use-fleetbase';
 import useOrderResource from '../hooks/use-order-resource';
 import useAppTheme from '../hooks/use-app-theme';
@@ -65,7 +64,7 @@ export const PastOrderCard = ({ order, onPress }) => {
                                     {order.getAttribute('tracking_number.tracking_number')}
                                 </Text>
                                 <Text color='$textPrimary' fontSize={13}>
-                                    {formatWhatsAppTimestamp(new Date(order.getAttribute('created_at')))}
+                                    {formatDateTime(new Date(order.getAttribute('created_at')))}
                                 </Text>
                             </YStack>
                         </XStack>

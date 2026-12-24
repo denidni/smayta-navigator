@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { FlatList, RefreshControl, Platform } from 'react-native';
 import { Text, YStack, XStack, Separator, useTheme } from 'tamagui';
@@ -6,8 +6,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faInfoCircle } from '@fortawesome/free-solid-svg-icons';
 import { endOfYear, format, startOfYear, subDays } from 'date-fns';
 import { formatDuration, formatMeters } from '../utils/format';
-import { translate } from '../utils/localize';
-import { formatDay } from '../utils/smayta-date';
+import { getLocale, translate } from '../utils/localize';
+import { calendarLocale, formatDay } from '../utils/smayta-date';
 import { useOrderManager } from '../contexts/OrderManagerContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -68,6 +68,7 @@ const DriverOrderManagementScreen = () => {
     const { listen } = useSocketClusterClient();
     const { addNotificationListener, removeNotificationListener } = useNotification();
     const startingDate = subDays(new Date(currentDate), 2);
+    const locale = useMemo(calendarLocale, [getLocale()]);
     const datesWhitelist = [new Date(), { start: startOfYear(new Date()), end: endOfYear(new Date()) }];
     const dayText = formatDay(new Date(currentDate), { day: 'numeric', month: 'long' });
     const activeCurrentOrders = currentOrders.filter((order) => !['completed', 'created', 'canceled'].includes(order.getAttribute('status')));
@@ -239,6 +240,8 @@ const DriverOrderManagementScreen = () => {
                 borderColor={isDarkMode ? 'transparent' : '$borderColorWithShadow'}
             >
                 <CalendarStrip
+                    key={locale.name}
+                    locale={locale}
                     scrollable
                     ref={calendar}
                     datesWhitelist={datesWhitelist}

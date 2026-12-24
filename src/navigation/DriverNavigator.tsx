@@ -82,8 +82,10 @@ function createTabScreens() {
     const screens = {
         DriverDashboardTab: {
             screen: DriverDashboardTab,
-            options: {
-                tabBarLabel: config('DRIVER_DASHBOARD_TAB_LABEL') || translate('DriverNavigator.dashboardTab'),
+            options: () => {
+                return {
+                    tabBarLabel: config('DRIVER_DASHBOARD_TAB_LABEL') || translate('DriverNavigator.dashboardTab'),
+                };
             },
         },
         DriverTaskTab: {

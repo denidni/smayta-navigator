@@ -4,7 +4,7 @@ import { YStack, XStack, Text, styled, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBox } from '@fortawesome/free-solid-svg-icons';
 import { formatDuration, titleize } from '../utils/format';
-import { format as formatDate } from 'date-fns';
+import { formatDateTime } from '../utils/smayta-date';
 import useFleetbase from '../hooks/use-fleetbase';
 import useOrderResource from '../hooks/use-order-resource';
 import useAppTheme from '../hooks/use-app-theme';
@@ -44,7 +44,7 @@ export const OrderCard = ({ order, onPress }) => {
                                 {order.getAttribute('tracking_number.tracking_number')}
                             </Text>
                             <Text color='$textPrimary' fontSize={12}>
-                                {formatDate(new Date(order.getAttribute('created_at')), 'PP HH:mm')}
+                                {formatDateTime(new Date(order.getAttribute('created_at')))}
                             </Text>
                         </YStack>
                     </XStack>
@@ -82,7 +82,7 @@ export const OrderCard = ({ order, onPress }) => {
                                 <YStack flex={1} gap='$2'>
                                     <YStack flex={1} gap='$1'>
                                         <Text color='$textPrimary' fontSize={12}>
-                                            {waypointCustomers.length > 0 ? 'Customers:' : 'Customer:'}
+                                            {translate(waypointCustomers.length > 0 ? 'Smayta.tripCard.customers' : 'Smayta.tripCard.customer')}
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
                                             {waypointCustomers.length > 0 ? (
@@ -112,11 +112,11 @@ export const OrderCard = ({ order, onPress }) => {
                                     </YStack>
                                     <YStack flex={1} gap='$1'>
                                         <Text color='$textPrimary' fontSize={12}>
-                                            Date Scheduled:
+                                            {translate('Smayta.tripCard.scheduled')}
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
                                             <LoadingText
-                                                text={order.getAttribute('scheduled_at') ? formatDate(new Date(order.getAttribute('scheduled_at')), 'PP HH:mm') : 'N/A'}
+                                                text={order.getAttribute('scheduled_at') ? formatDateTime(new Date(order.getAttribute('scheduled_at'))) : translate('OrderCard.nA')}
                                                 numberOfLines={1}
                                                 color='$textSecondary'
                                                 fontSize={12}
@@ -127,11 +127,11 @@ export const OrderCard = ({ order, onPress }) => {
                                 <YStack flex={1} gap='$2'>
                                     <YStack flex={1} gap='$1'>
                                         <Text color='$textPrimary' fontSize={12}>
-                                            POD Required:
+                                            {translate('Smayta.tripCard.proof')}
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
                                             <LoadingText
-                                                text={order.getAttribute('pod_required') ? titleize(order.getAttribute('pod_method')) : 'N/A'}
+                                                text={order.getAttribute('pod_required') ? translate(`Smayta.tripCard.${order.getAttribute('pod_method')}`, { defaultValue: titleize(order.getAttribute('pod_method')) }) : translate('OrderCard.nA')}
                                                 numberOfLines={1}
                                                 color='$textSecondary'
                                                 fontSize={12}
@@ -140,11 +140,11 @@ export const OrderCard = ({ order, onPress }) => {
                                     </YStack>
                                     <YStack flex={1} gap='$1'>
                                         <Text color='$textPrimary' fontSize={12}>
-                                            Dispatched At:
+                                            {translate('Smayta.tripCard.published')}
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
                                             <LoadingText
-                                                text={order.getAttribute('dispatched_at') ? formatDate(new Date(order.getAttribute('dispatched_at')), 'PP HH:mm') : 'N/A'}
+                                                text={order.getAttribute('dispatched_at') ? formatDateTime(new Date(order.getAttribute('dispatched_at'))) : translate('OrderCard.nA')}
                                                 numberOfLines={1}
                                                 color='$textSecondary'
                                                 fontSize={12}
@@ -155,11 +155,11 @@ export const OrderCard = ({ order, onPress }) => {
                                 <YStack flex={1} gap='$2'>
                                     <YStack flex={1} gap='$1'>
                                         <Text color='$textPrimary' fontSize={12}>
-                                            ETA:
+                                            {translate('Smayta.tripCard.eta')}
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
                                             <LoadingText
-                                                text={trackerData.current_destination_eta === -1 ? 'N/A' : formatDuration(trackerData.current_destination_eta)}
+                                                text={trackerData.current_destination_eta === -1 ? translate('OrderCard.nA') : formatDuration(trackerData.current_destination_eta)}
                                                 numberOfLines={1}
                                                 color='$textSecondary'
                                                 fontSize={12}
@@ -168,7 +168,7 @@ export const OrderCard = ({ order, onPress }) => {
                                     </YStack>
                                     <YStack flex={1} gap='$1'>
                                         <Text color='$textPrimary' fontSize={12}>
-                                            ECT:
+                                            {translate('Smayta.tripCard.end')}
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
                                             <LoadingText text={trackerData.estimated_completion_time_formatted} numberOfLines={1} color='$textSecondary' fontSize={12} />
