@@ -16,6 +16,7 @@ describe('Compilaciones nacionales de pruebas', () => {
         expect(dz.SOCKETCLUSTER_HOST).toBe('socket-transporte-test-dz.178-104-19-215.sslip.io');
         expect(JSON.stringify([es, dz])).not.toMatch(/smayta\.(dz|es|com)/);
         expect(es.PRIVACY_URL).toContain('/es/info/privacidad'); expect(dz.PRIVACY_URL).toContain('/dz/info/donnees-personnelles');
+        expect(es.TERMS_URL).toContain('/es/info/condiciones'); expect(dz.TERMS_URL).toContain('/dz/info/mentions-legales');
         for (const p of [es,dz]) {
             expect(p.FLEETBASE_KEY).toBe('');
             expect(Object.keys(p).some(k => /UPLOAD|PASSWORD|SECRET/.test(k))).toBe(false);

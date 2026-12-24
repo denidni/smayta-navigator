@@ -1,0 +1,31 @@
+import React from 'react';
+import { act, create } from 'react-test-renderer';
+import useFleetbase from '../src/hooks/use-fleetbase';
+
+let mockKey;
+const mockResolve = (name) => (name === 'FLEETBASE_KEY' ? mockKey : 'https://fleetbase.invalid');
+jest.mock('../src/contexts/ConfigContext', () => ({ useConfig: () => ({ resolveConnectionConfig: mockResolve }) }));
+jest.mock('../src/hooks/use-storage', () => ({ __esModule: true, default: () => [undefined, jest.fn()] }));
+
+const montar = () => {
+    let api;
+    const Sonda = () => { api = useFleetbase(); return null; };
+    act(() => { create(<Sonda />); });
+    return api;
+};
+
+describe('Cliente de Fleetbase', () => {
+    it.each(['', undefined])('sin clave (%p) no se cierra y avisa de que falta la configuración', (clave) => {
+        mockKey = clave;
+        const api = montar();
+        expect(api.fleetbase).toBeNull();
+        expect(api.adapter).toBeNull();
+        expect(api.hasFleetbaseConfig()).toBe(false);
+    });
+    it('con clave crea el cliente', () => {
+        mockKey = 'flb_test_inventada';
+        const api = montar();
+        expect(api.adapter).toBeTruthy();
+        expect(api.hasFleetbaseConfig()).toBe(true);
+    });
+});
