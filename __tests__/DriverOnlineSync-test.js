@@ -6,11 +6,13 @@ import { AuthProvider, useAuth } from '../src/contexts/AuthContext';
 let mockServer;
 const mockFind = jest.fn();
 const mockAdapter = { post: jest.fn() };
-const mockFleetbase = { drivers: { findRecord: mockFind } };
+const mockVerify = jest.fn();
+const mockFleetbase = { drivers: { findRecord: mockFind, verifyCode: mockVerify } };
 
 jest.mock('@fleetbase/sdk', () => ({
     Driver: class Driver {
-        constructor(attributes) {
+        constructor(attributes, adapter) {
+            this.adapter = adapter;
             this.attributes = { ...(attributes.attributes ?? attributes) };
         }
         get id() {
@@ -43,7 +45,7 @@ jest.mock('../src/hooks/use-storage', () => {
     const initial = { driver: { id: 'driver_1', token: 't', online: true } };
     return { __esModule: true, default: (key, fallback) => useState(initial[key] ?? fallback), storage: { getString: () => 't', removeItem: jest.fn() } };
 });
-jest.mock('../src/hooks/use-fleetbase', () => () => ({ fleetbase: mockFleetbase, adapter: mockAdapter }));
+jest.mock('../src/hooks/use-fleetbase', () => () => ({ fleetbase: mockFleetbase, adapter: mockAdapter, adapterFor: (token) => ({ session: token }) }));
 jest.mock('../src/contexts/LanguageContext', () => ({ useLanguage: () => ({ setLocale: jest.fn() }) }));
 jest.mock('../src/contexts/NotificationContext', () => ({ useNotification: () => ({ deviceToken: null }) }));
 
@@ -119,4 +121,16 @@ it('una respuesta antigua no pisa el interruptor ni resucita una sesión cerrada
     await act(() => auth.logout());
     await act(() => answer(new Driver({ id: 'driver_1', online: true })));
     expect(auth.driver).toBeNull();
+});
+
+it('al entrar, el conductor pide sus datos con su sesión y no con la clave de la app', async () => {
+    await open();
+    await act(() => auth.logout());
+    const organizations = jest.spyOn(Driver.prototype, 'listOrganizations');
+    mockVerify.mockResolvedValue(new Driver({ id: 'driver_1', token: 'nueva', online: true }, { session: 'clave_de_la_app' }));
+    await act(() => auth.verifyCode('000000'));
+    expect(auth.driver.token).toBe('nueva');
+    expect(auth.authToken).toBe('nueva');
+    expect(organizations).toHaveBeenCalled();
+    expect(organizations.mock.contexts[0].adapter).toEqual({ session: 'nueva' });
 });

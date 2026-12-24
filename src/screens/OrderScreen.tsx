@@ -62,7 +62,7 @@ const getOrderDestination = (order, adapter) => {
 };
 
 const isOldAndroid = Platform.OS === 'android' && Platform.Version <= 31;
-const OrderScreen = ({ route }) => {
+const OrderDetails = ({ route }) => {
     const params = route.params || {};
     const theme = useTheme();
     const navigation = useNavigation();
@@ -95,6 +95,7 @@ const OrderScreen = ({ route }) => {
     const isNotStarted = order.isNotStarted && !order.isCanceled && !isOrderPing && order.getAttribute('status') !== 'completed';
     const isNavigatable = (order.isDispatched || order.isInProgress) && !['completed', 'canceled'].includes(order.getAttribute('status')) && !isIncomingAdhoc;
     const isMultipleWaypointOrder = (order.getAttribute('payload.waypoints', []) ?? []).length > 0;
+    const isClosed = ['completed', 'canceled'].includes(order.getAttribute('status'));
     const customFieldKeys = order.getAttribute('custom_fields', []) ?? [];
     const showLoadingOverlay = isLoading('activityUpdate');
     // Alert destination changed state
@@ -603,7 +604,7 @@ const OrderScreen = ({ route }) => {
                             onScan={scanCurrentStop}
                         />
                     )}
-                    {!isIncomingAdhoc && (
+                    {!isIncomingAdhoc && !isClosed && (
                         <YStack>
                             <CurrentDestinationSelect
                                 destination={destination}
@@ -760,5 +761,9 @@ const OrderScreen = ({ route }) => {
         </YStack>
     );
 };
+
+// Un viaje, una pantalla: al aceptar otro con uno abierto, la navegación solo cambia los parámetros de esta y, sin la
+// clave, seguiría enseñando y cambiando el anterior.
+const OrderScreen = (props) => <OrderDetails key={props.route.params?.order?.id} {...props} />;
 
 export default OrderScreen;

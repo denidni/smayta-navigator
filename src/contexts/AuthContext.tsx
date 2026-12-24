@@ -32,7 +32,7 @@ const authReducer = (state, action) => {
 };
 
 export const AuthProvider = ({ children }) => {
-    const { fleetbase, adapter } = useFleetbase();
+    const { fleetbase, adapter, adapterFor } = useFleetbase();
     const { setLocale } = useLanguage();
     const { deviceToken } = useNotification();
     const [storedDriver, setStoredDriver] = useStorage('driver');
@@ -249,8 +249,7 @@ export const AuthProvider = ({ children }) => {
             dispatch({ type: 'VERIFY', isVerifyingCode: true });
             try {
                 const driver = await fleetbase.drivers.create(phone, code, attributes);
-                createDriverSession(driver);
-                dispatch({ type: 'VERIFY', driver });
+                dispatch({ type: 'VERIFY', driver: createDriverSession(driver) });
             } catch (error) {
                 console.warn('[AuthContext] Account creation verification failed:', error);
                 throw error;
@@ -290,8 +289,7 @@ export const AuthProvider = ({ children }) => {
             dispatch({ type: 'VERIFY', isVerifyingCode: true });
             try {
                 const driver = await fleetbase.drivers.verifyCode(state.phone, code);
-                createDriverSession(driver);
-                dispatch({ type: 'VERIFY', driver, isVerifyingCode: false });
+                dispatch({ type: 'VERIFY', driver: createDriverSession(driver), isVerifyingCode: false });
             } catch (error) {
                 console.warn('[AuthContext] Code verification failed:', error);
                 dispatch({ type: 'VERIFY', isVerifyingCode: false });
@@ -302,14 +300,19 @@ export const AuthProvider = ({ children }) => {
     );
 
     // Create a session from driver data/JSON
-    const createDriverSession = async (driver, callback = null) => {
+    const createDriverSession = (driver, callback = null) => {
+        const token = driver.token;
+        // Con la sesión recién creada, no con la clave con la que se pidió entrar.
+        const instance = new Driver(typeof driver.serialize === 'function' ? driver.serialize() : driver, adapterFor(token) ?? adapter);
+
         clearSessionData();
-        // setDriverDefaultLocation(driver);
-        setDriver(driver);
-        setAuthToken(driver.token);
+        // La sesión va antes que el conductor: en cuanto hay conductor, las pantallas empiezan a pedir datos.
+        setAuthToken(token);
+        organizationsLoadedRef.current = false;
+        loadOrganizationsPromiseRef.current = null;
+        setDriver(instance);
 
         // run a callback with the driver instance
-        const instance = new Driver(driver, adapter);
         if (typeof callback === 'function') {
             callback(instance);
         }
@@ -318,9 +321,6 @@ export const AuthProvider = ({ children }) => {
         if (deviceToken) {
             syncDevice(instance, deviceToken);
         }
-
-        organizationsLoadedRef.current = false;
-        loadOrganizationsPromiseRef.current = null;
 
         return instance;
     };

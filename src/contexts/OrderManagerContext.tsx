@@ -188,25 +188,25 @@ export const OrderManagerProvider: React.FC = ({ children }) => {
         [fleetbase, driver, currentDate, queryOrders, setCurrentOrders]
     );
 
-    // Allows an update of a sigle order in the storage
+    // Cambia un viaje en las listas guardadas. Parte de lo que hay guardado en ese momento y no de la copia de la
+    // pantalla que llama, que puede ser anterior a otro viaje recién aceptado y lo borraría de la lista.
     const updateStorageOrder = (order, storageKey = 'current') => {
-        const storageMap = {
-            current: { storage: currentOrders, update: setCurrentOrders },
-            recent: { storage: allRecentOrders, update: setAllRecentOrders },
-            active: { storage: allActiveOrders, update: setAllActiveOrders },
-        };
+        const updates = { current: setCurrentOrders, recent: setAllRecentOrders, active: setAllActiveOrders };
 
         if (isArray(storageKey)) {
             storageKey.forEach((key) => updateStorageOrder(order, key));
             return;
         }
 
-        const { storage, update } = storageMap[storageKey] || storageMap.current;
-        const updatedStorage = storage.map((storedOrder) => (storedOrder.id === order.id ? { ...order, tracker_data: order.tracker_data ?? storedOrder.tracker_data } : storedOrder));
-
+        const update = updates[storageKey] || updates.current;
         // Un viaje cerrado deja de contar como activo sin esperar a la siguiente consulta.
         const isClosed = storageKey === 'active' && ['completed', 'canceled'].includes(order.status);
-        update(isClosed ? updatedStorage.filter((storedOrder) => storedOrder.id !== order.id) : updatedStorage);
+
+        update((stored = []) =>
+            isClosed
+                ? stored.filter((storedOrder) => storedOrder.id !== order.id)
+                : stored.map((storedOrder) => (storedOrder.id === order.id ? { ...order, tracker_data: order.tracker_data ?? storedOrder.tracker_data } : storedOrder))
+        );
     };
 
     // Trigger active and recent order fetches when driver and fleetbase are available.

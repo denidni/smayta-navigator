@@ -72,6 +72,8 @@ const DriverOrderManagementScreen = () => {
     const datesWhitelist = [new Date(), { start: startOfYear(new Date()), end: endOfYear(new Date()) }];
     const dayText = formatDay(new Date(currentDate), { day: 'numeric', month: 'long' });
     const activeCurrentOrders = currentOrders.filter((order) => !['completed', 'created', 'canceled'].includes(order.getAttribute('status')));
+    // Primero lo que está en marcha: entre viajes ya cerrados, el conductor abría uno viejo.
+    const sortedCurrentOrders = [...activeCurrentOrders, ...currentOrders.filter((order) => !activeCurrentOrders.includes(order))];
     const stops = countStops(activeCurrentOrders);
     const distance = sumDistance(activeCurrentOrders);
     const duration = sumDuration(activeCurrentOrders);
@@ -294,7 +296,7 @@ const DriverOrderManagementScreen = () => {
                 </XStack>
             </YStack>
             <FlatList
-                data={[...nearbyOrders, ...currentOrders]}
+                data={[...nearbyOrders, ...sortedCurrentOrders]}
                 keyExtractor={(order, index) => order.id.toString() + '_' + index}
                 renderItem={renderOrder}
                 ListHeaderComponent={

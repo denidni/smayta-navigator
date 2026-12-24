@@ -39,6 +39,25 @@ describe('Cliente de Fleetbase', () => {
         expect(api.adapter).toBeTruthy();
         expect(api.hasFleetbaseConfig()).toBe(true);
     });
+    it('al entrar, el cliente pasa a la sesión en el mismo render', () => {
+        mockKey = 'flb_platform_inventado';
+        const vistos = [];
+        const Sonda = () => {
+            const { adapter } = useFleetbase();
+            vistos.push([mockToken, JSON.stringify(adapter.headers ?? adapter.options ?? adapter)]);
+            return null;
+        };
+        let arbol;
+        act(() => { arbol = create(<Sonda />); });
+        mockToken = 'sesion_inventada';
+        act(() => { arbol.update(<Sonda />); });
+        const conSesion = vistos.filter(([token]) => token);
+        expect(conSesion.length).toBeGreaterThan(0);
+        conSesion.forEach(([, cabeceras]) => {
+            expect(cabeceras).toContain('sesion_inventada');
+            expect(cabeceras).not.toContain('flb_platform_inventado');
+        });
+    });
     it.each(['flb_live_inventada', 'flb_test_inventada', 'otra'])('en pruebas no usa %s, que no es un token de plataforma', (clave) => {
         mockEntorno = 'pruebas';
         mockKey = clave;
