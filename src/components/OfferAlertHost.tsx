@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import { Order } from '@fleetbase/sdk';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
@@ -39,10 +38,11 @@ function detailsOf(order: any, location: any): OfferDetails {
 /**
  * SmaytaGo: enseña la oferta de viaje a pantalla completa, con cuenta atrás,
  * sonido y vibración, esté donde esté el conductor dentro de la app (va en
- * `DriverLayout`). Solo con el conductor conectado.
+ * `DriverLayout`). Solo con el conductor conectado. `navigation` es la de las
+ * pestañas: la de `useNavigation()` aquí es la de fuera y no llega a ellas, así
+ * que al aceptar no se abría el viaje.
  */
-const OfferAlertHost = () => {
-    const navigation = useNavigation<any>();
+const OfferAlertHost = ({ navigation }: { navigation: any }) => {
     const { driver, isOnline } = useAuth();
     const { location } = useLocation();
     const { fleetbase, adapter } = useFleetbase();
@@ -210,7 +210,8 @@ const OfferAlertHost = () => {
             reloadNearbyOrders?.();
             reloadCurrentOrders?.();
             reloadActiveOrders?.();
-            navigation.navigate('DriverTaskTab', { screen: 'Order', params: { order: (started ?? target).serialize() } });
+            // `initial: false`: con la lista debajo, para poder volver a ella.
+            navigation.navigate('DriverTaskTab', { screen: 'Order', initial: false, params: { order: (started ?? target).serialize() } });
         } catch (error: any) {
             console.warn('[Oferta] No se pudo aceptar:', error);
             close(current);

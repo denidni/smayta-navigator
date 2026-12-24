@@ -9,7 +9,6 @@ const mockFindRecord = jest.fn();
 const mockReload = { nearby: jest.fn(), current: jest.fn(), active: jest.fn() };
 const mockToast = { info: jest.fn(), error: jest.fn() };
 
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
 jest.mock('@fleetbase/sdk', () => ({ Order: class {} }));
 jest.mock('../src/contexts/AuthContext', () => ({ useAuth: () => ({ driver: { id: 'driver_1' }, isOnline: mockState.online }) }));
 jest.mock('../src/contexts/LocationContext', () => ({ useLocation: () => ({ location: { coords: { latitude: 39.986, longitude: -0.051 } } }) }));
@@ -117,7 +116,7 @@ describe('oferta de viaje a pantalla completa', () => {
     const mount = async () => {
         let r;
         await ReactTestRenderer.act(async () => {
-            r = ReactTestRenderer.create(<OfferAlertHost />);
+            r = ReactTestRenderer.create(<OfferAlertHost navigation={{ navigate: mockNavigate }} />);
         });
         for (let i = 0; i < 3; i++) {
             await ReactTestRenderer.act(async () => {
@@ -168,7 +167,7 @@ describe('oferta de viaje a pantalla completa', () => {
             await byTestID(r.root, 'offer-accept').props.onPress();
         });
         expect(order.start).toHaveBeenCalledWith();
-        expect(mockNavigate).toHaveBeenCalledWith('DriverTaskTab', { screen: 'Order', params: { order: { id: 'order_x' } } });
+        expect(mockNavigate).toHaveBeenCalledWith('DriverTaskTab', { screen: 'Order', initial: false, params: { order: { id: 'order_x' } } });
         expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
     });
 
@@ -194,7 +193,7 @@ describe('oferta de viaje a pantalla completa', () => {
         const b = mockOrder('order_b');
         mockState.nearby = [a, b];
         await ReactTestRenderer.act(async () => {
-            r.update(<OfferAlertHost />);
+            r.update(<OfferAlertHost navigation={{ navigate: mockNavigate }} />);
         });
         expect(text(r.root)).toContain('Trip nearby');
         await ReactTestRenderer.act(async () => {
@@ -230,7 +229,7 @@ describe('oferta de viaje a pantalla completa', () => {
         mockApi.efectivo.mockResolvedValue(noBalance);
         mockState.nearby = [mockOrder('order_y'), mockOrder('order_z')];
         await ReactTestRenderer.act(async () => {
-            r.update(<OfferAlertHost />);
+            r.update(<OfferAlertHost navigation={{ navigate: mockNavigate }} />);
         });
         for (let i = 0; i < 3; i++) {
             await ReactTestRenderer.act(async () => {

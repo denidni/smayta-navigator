@@ -111,7 +111,7 @@ const DriverLayout = ({ children, state, descriptors, navigation: tabNavigation 
         <View style={{ width: '100%', height: '100%', flex: 1 }}>
             {children}
             {/* SmaytaGo: ofertas de viaje con cuenta atrás, sonido y vibración. */}
-            <OfferAlertHost />
+            <OfferAlertHost navigation={tabNavigation} />
         </View>
     );
 };
