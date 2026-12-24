@@ -91,6 +91,8 @@ const mockOrder = (id, extra = {}) => {
     return { id, getAttribute: (k) => attrs[k], start: jest.fn(async () => ({ serialize: () => ({ id }) })), serialize: () => ({ id }) };
 };
 
+const noBalance = { blocked: false, deposits: [], prepaid: { blocked: true, balance: 76, min_balance: 100, currency_code: 'dzd' } };
+
 const text = (root) =>
     root
         .findAllByType(NativeText)
@@ -201,16 +203,24 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(b.start).toHaveBeenCalledWith({ assign: 'driver_1' });
     });
 
-    it('sin saldo no puede aceptar un viaje abierto que ya tenía: se le dice cuánto le falta', async () => {
+    it('si se queda sin saldo con la oferta delante, no puede aceptarla y se le dice cuánto le falta', async () => {
         const order = mockOrder('order_y');
         mockState.nearby = [order];
-        mockApi.efectivo.mockResolvedValue({ blocked: false, deposits: [], prepaid: { blocked: true, balance: 76, min_balance: 100, currency_code: 'dzd' } });
         const r = await mount();
+        mockApi.efectivo.mockResolvedValue(noBalance);
         await ReactTestRenderer.act(async () => {
             await byTestID(r.root, 'offer-accept').props.onPress();
         });
         expect(order.start).not.toHaveBeenCalled();
         expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining('24 DZD'));
+    });
+
+    it('sin saldo, la oferta que ya tenía no sale ni suena', async () => {
+        mockState.nearby = [mockOrder('order_y')];
+        mockApi.efectivo.mockResolvedValue(noBalance);
+        const r = await mount();
+        expect(byTestID(r.root, 'offer-accept')).toBeUndefined();
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
     });
 
     it('si no se puede preguntar a Smayta, el conductor puede aceptar', async () => {

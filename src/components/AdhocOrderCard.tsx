@@ -3,7 +3,8 @@ import { Pressable, Alert } from 'react-native';
 import { YStack, XStack, Text, Button, Spinner, styled, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBox, faLocationDot, faBan, faCheck } from '@fortawesome/free-solid-svg-icons';
-import { formatDuration, formatMeters, titleize, formatWhatsAppTimestamp } from '../utils/format';
+import { formatDuration, formatMeters, titleize } from '../utils/format';
+import { formatDay } from '../utils/smayta-date';
 import { getDistance } from '../utils/location';
 import { toast } from '../utils/toast';
 import { tripBlockReason } from '../utils/smayta-accept';
@@ -47,7 +48,7 @@ export const AdhocOrderCard = ({ order, onPress, onAccept, onDismiss }) => {
     }, [location, destination]);
 
     const handleAccept = useCallback(async () => {
-        Alert.alert(translate('AdhocOrderCard.acceptAdHocOrder'), 'By accepting this ad-hoc order it will become assigned to you and the order will start immediatley.', [
+        Alert.alert(translate('AdhocOrderCard.acceptAdHocOrder'), translate('Smayta.acceptAdhocText'), [
             {
                 text: translate('AdhocOrderCard.cancel'),
                 style: 'cancel',
@@ -75,7 +76,7 @@ export const AdhocOrderCard = ({ order, onPress, onAccept, onDismiss }) => {
     }, [order, setIsAccepting]);
 
     const handleDismiss = useCallback(() => {
-        Alert.alert(translate('AdhocOrderCard.dismissAdHocOrder'), 'By dimissing this ad-hoc order it will no longer display as an available order.', [
+        Alert.alert(translate('AdhocOrderCard.dismissAdHocOrder'), translate('Smayta.tripList.dismissText'), [
             {
                 text: translate('AdhocOrderCard.cancel'),
                 style: 'cancel',
@@ -94,7 +95,7 @@ export const AdhocOrderCard = ({ order, onPress, onAccept, onDismiss }) => {
     return (
         <Pressable onPress={onPress}>
             <LoadingOverlay isVisible={isAccepting} text={translate('AdhocOrderCard.acceptingAndAssigningOrder')} />
-            <YStack bg='$info' borderRadius='$4' borderWidth={1} borderColor='$infoBorder'>
+            <YStack bg='$background' borderRadius='$4' borderWidth={1} borderColor='$infoBorder'>
                 <YStack height={150} borderBottomWidth={1} borderColor='$infoBorder'>
                     <LiveOrderRoute
                         order={order}
@@ -115,12 +116,12 @@ export const AdhocOrderCard = ({ order, onPress, onAccept, onDismiss }) => {
                 <YStack flex={1} borderRadius='$4'>
                     <XStack bg='$blue-800' alignItems='center' px='$3' py='$3' mb='$3' borderBottomWidth={1} borderColor='$infoBorder'>
                         <Text color='$infoText' fontSize='$6' fontWeight='bold'>
-                            Order Available Nearby: {formatMeters(distance)}
+                            {translate('Smayta.tripList.nearby', { distance: formatMeters(distance) })}
                         </Text>
                     </XStack>
                     <XStack alignItems='start' justifyContent='space-between' px='$3' mb='$3'>
                         <XStack flex={1} gap='$2'>
-                            <XStack borderRadius='$4' width={34} height={34} bg='$background' alignItems='center' justifyContent='center'>
+                            <XStack borderRadius='$4' width={34} height={34} bg='$surface' alignItems='center' justifyContent='center'>
                                 <FontAwesomeIcon icon={faBox} color={theme.textPrimary.val} size={14} />
                             </XStack>
                             <YStack flex={1}>
@@ -128,10 +129,10 @@ export const AdhocOrderCard = ({ order, onPress, onAccept, onDismiss }) => {
                                     {order.getAttribute('tracking_number.tracking_number')}
                                 </Text>
                                 <Text color='$textPrimary' fontSize={13}>
-                                    {formatWhatsAppTimestamp(new Date(order.getAttribute('created_at')))}
+                                    {formatDay(new Date(order.getAttribute('created_at')), { dateStyle: 'medium', timeStyle: 'short' })}
                                 </Text>
                                 <Text color='$textPrimary' fontSize={13}>
-                                    {formatMeters(distance)} away
+                                    {translate('Smayta.tripList.away', { distance: formatMeters(distance) })}
                                 </Text>
                             </YStack>
                         </XStack>

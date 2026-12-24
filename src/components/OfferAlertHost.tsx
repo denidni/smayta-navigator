@@ -55,10 +55,21 @@ const OfferAlertHost = () => {
     const [order, setOrder] = useState<any>(null);
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
+    const [canTakeOpen, setCanTakeOpen] = useState(false);
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
     const handled = useRef<Set<string>>(new Set());
 
     const openOrders = useMemo(() => (Array.isArray(nearbyOrders) ? nearbyOrders : []), [nearbyOrders]);
+
+    // Bloqueado (sin saldo o con efectivo pendiente), una oferta abierta que ya tenía no suena. Hasta saberlo, tampoco.
+    useEffect(() => {
+        if (!isOnline || !openOrders.length) return;
+        let alive = true;
+        tripBlockReason().then((reason) => alive && setCanTakeOpen(!reason));
+        return () => {
+            alive = false;
+        };
+    }, [isOnline, openOrders]);
 
     const checkExclusive = useCallback(async () => {
         try {
@@ -106,9 +117,9 @@ const OfferAlertHost = () => {
     // Qué oferta se enseña.
     useEffect(() => {
         const t = Date.now();
-        const open = isOnline ? nextOpenOffer(openOrders, handled.current, dismissedOrders ?? [], t) : null;
+        const open = isOnline && canTakeOpen ? nextOpenOffer(openOrders, handled.current, dismissedOrders ?? [], t) : null;
         setOffer((current) => (isOnline ? pickOffer(current, exclusive, open, t) : null));
-    }, [exclusive, openOrders, dismissedOrders, isOnline, now]);
+    }, [exclusive, openOrders, dismissedOrders, isOnline, canTakeOpen, now]);
 
     // Reloj de la cuenta atrás (solo con una oferta abierta).
     useEffect(() => {

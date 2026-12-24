@@ -433,6 +433,16 @@
         "destinationChanged": "انتهى التوقف في {{previous}}. وجهتك الآن {{current}}. يمكنك تغييرها في أي وقت بزر «الوجهة الحالية».",
         "notDispatchedContinue": "لم يُسند هذا المشوار بعد. هل تريد المتابعة؟",
         "acceptAdhocText": "بقبوله يصبح المشوار لك ويبدأ فوراً.",
+        "tripList": {
+            "dayTitle": "مشاوير {{day}}",
+            "trips": "المشاوير: {{count}}",
+            "stops": "المحطات المتبقية: {{count}}",
+            "active": "المشاوير الجارية: {{count}}",
+            "none": "لا توجد مشاوير يوم {{day}}",
+            "nearby": "مشوار قريب: {{distance}}",
+            "away": "على بعد {{distance}} منك",
+            "dismissText": "لن يظهر بعد الآن في قائمة مشاويرك."
+        },
         "dismissAdhocText": "إذا رفضته فلن يظهر لك هذا المشوار بعد الآن.",
         "cashConfirmTitle": "هل حصّلت المبلغ؟",
         "cashConfirmText": "يجب أن يدفع لك العميل {{amount}} نقداً. أكّد أنك حصّلته قبل إنهاء التسليم.",

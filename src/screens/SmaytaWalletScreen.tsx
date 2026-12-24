@@ -2,15 +2,15 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Linking, RefreshControl, ScrollView } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Separator, Spinner, Text, XStack, YStack } from 'tamagui';
-import { translate, getLocale } from '../utils/localize';
+import { translate } from '../utils/localize';
+import { formatDay } from '../utils/smayta-date';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash, type WalletMovement } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
 import { prepaidStatus } from '../utils/smayta-prepaid';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
-const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
-const day = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[getLocale()] ?? 'es-ES', { dateStyle: 'medium' }).format(new Date(iso));
+const day = (iso: string) => formatDay(new Date(iso), { dateStyle: 'medium' });
 const money = (amount: number, currency: string) => formatMoney(amount, currency.toUpperCase());
 
 /** Texto de un movimiento del saldo: la comisión que vuelve (viaje anulado) no se llama igual que la cobrada. */
@@ -190,7 +190,7 @@ const SmaytaWalletScreen = () => {
                             {translate('Smayta.wallet.spendHint')}
                         </Text>
                         {(wallet.movements ?? []).slice(0, 5).map((m) => (
-                            <XStack key={m.id} justifyContent='space-between'>
+                            <XStack key={m.id} justifyContent='space-between' space='$3'>
                                 <Text color='$textSecondary' fontSize='$3' flex={1} numberOfLines={1}>
                                     {day(m.created_at)} · {translate(`Smayta.wallet.source.${movementLabel(m)}`)}
                                 </Text>

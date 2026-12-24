@@ -433,6 +433,16 @@
         "destinationChanged": "Stop completed at {{previous}}. Your destination is now {{current}}. You can change it at any time with the «Current destination» button.",
         "notDispatchedContinue": "This trip has not been dispatched yet. Are you sure you want to continue?",
         "acceptAdhocText": "Once you accept it, the trip is yours and starts right away.",
+        "tripList": {
+            "dayTitle": "Trips on {{day}}",
+            "trips": "Trips: {{count}}",
+            "stops": "Stops left: {{count}}",
+            "active": "Trips under way: {{count}}",
+            "none": "You have no trips on {{day}}",
+            "nearby": "Trip nearby: {{distance}}",
+            "away": "{{distance}} away",
+            "dismissText": "It will no longer show in your trip list."
+        },
         "dismissAdhocText": "If you dismiss it, this trip will no longer be shown to you.",
         "cashConfirmTitle": "Have you collected the payment?",
         "cashConfirmText": "The customer has to pay you {{amount}} in cash. Confirm you have collected it before completing the delivery.",

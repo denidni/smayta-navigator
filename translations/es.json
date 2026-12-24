@@ -433,6 +433,16 @@
         "destinationChanged": "Parada terminada en {{previous}}. Tu destino ahora es {{current}}. Puedes cambiarlo cuando quieras con el botón «Destino actual».",
         "notDispatchedContinue": "Este viaje aún no está asignado. ¿Seguro que quieres continuar?",
         "acceptAdhocText": "Al aceptarlo, el viaje pasa a ser tuyo y empieza ahora mismo.",
+        "tripList": {
+            "dayTitle": "Viajes del {{day}}",
+            "trips": "Viajes: {{count}}",
+            "stops": "Paradas pendientes: {{count}}",
+            "active": "Viajes en marcha: {{count}}",
+            "none": "No tienes viajes el {{day}}",
+            "nearby": "Viaje cerca: {{distance}}",
+            "away": "A {{distance}} de ti",
+            "dismissText": "No volverá a salir en tu lista de viajes."
+        },
         "dismissAdhocText": "Si lo rechazas, este viaje dejará de aparecerte.",
         "cashConfirmTitle": "¿Has cobrado?",
         "cashConfirmText": "El cliente tiene que pagarte {{amount}} en efectivo. Confirma que lo has cobrado antes de terminar la entrega.",

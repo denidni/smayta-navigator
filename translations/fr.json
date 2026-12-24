@@ -433,6 +433,16 @@
         "destinationChanged": "Arrêt terminé à {{previous}}. Votre destination est maintenant {{current}}. Vous pouvez la changer à tout moment avec le bouton « Destination actuelle ».",
         "notDispatchedContinue": "Ce trajet n’est pas encore attribué. Voulez-vous vraiment continuer ?",
         "acceptAdhocText": "En l’acceptant, le trajet vous est attribué et commence tout de suite.",
+        "tripList": {
+            "dayTitle": "Trajets du {{day}}",
+            "trips": "Trajets : {{count}}",
+            "stops": "Arrêts restants : {{count}}",
+            "active": "Trajets en cours : {{count}}",
+            "none": "Aucun trajet le {{day}}",
+            "nearby": "Trajet à proximité : {{distance}}",
+            "away": "À {{distance}} de vous",
+            "dismissText": "Il n’apparaîtra plus dans votre liste de trajets."
+        },
         "dismissAdhocText": "Si vous le refusez, ce trajet ne vous sera plus proposé.",
         "cashConfirmTitle": "Avez-vous encaissé ?",
         "cashConfirmText": "Le client doit vous payer {{amount}} en espèces. Confirmez que vous l’avez encaissé avant de terminer la livraison.",
