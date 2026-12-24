@@ -677,7 +677,24 @@
             "mainPhoto": "La que ve el cliente",
             "removeTitle": "¿Quitar esta foto?",
             "remove": "Quitar",
-            "kindChangeHint": "Si cambias de vehículo, Smayta vuelve a revisar tu alta y puede pedirte otros documentos."
+            "kindChangeHint": "Si cambias de vehículo, Smayta vuelve a revisar tu alta y puede pedirte otros documentos.",
+            "model": "Marca y modelo",
+            "modelHint": "En Argelia, el cliente ve estos datos en el recibo de su viaje.",
+            "color": "Color",
+            "colors": {
+                "white": "Blanco",
+                "black": "Negro",
+                "grey": "Gris",
+                "silver": "Plata",
+                "red": "Rojo",
+                "blue": "Azul",
+                "green": "Verde",
+                "yellow": "Amarillo",
+                "orange": "Naranja",
+                "brown": "Marrón",
+                "beige": "Beis",
+                "other": "Otro"
+            }
         },
         "score": {
             "title": "Mis puntos",

@@ -677,7 +677,24 @@
             "mainPhoto": "Celle que voit le client",
             "removeTitle": "Supprimer cette photo ?",
             "remove": "Supprimer",
-            "kindChangeHint": "Si vous changez de véhicule, Smayta revérifie votre inscription et peut demander d’autres documents."
+            "kindChangeHint": "Si vous changez de véhicule, Smayta revérifie votre inscription et peut demander d’autres documents.",
+            "model": "Marque et modèle",
+            "modelHint": "En Algérie, le client voit ces informations sur le reçu de sa course.",
+            "color": "Couleur",
+            "colors": {
+                "white": "Blanc",
+                "black": "Noir",
+                "grey": "Gris",
+                "silver": "Argent",
+                "red": "Rouge",
+                "blue": "Bleu",
+                "green": "Vert",
+                "yellow": "Jaune",
+                "orange": "Orange",
+                "brown": "Marron",
+                "beige": "Beige",
+                "other": "Autre"
+            }
         },
         "score": {
             "title": "Mes points",
