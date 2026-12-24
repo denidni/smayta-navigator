@@ -138,11 +138,13 @@ const params = {
 };
 const gps = (latitude, longitude) => ({ coords: { latitude, longitude, accuracy: 10 }, timestamp: new Date().toISOString() });
 const finish = { code: 'completed', complete: true, status: 'Entregado' };
+const mounted = [];
 const render = async (current_waypoint = 'place_b') => {
     let r;
     await ReactTestRenderer.act(async () => {
         r = ReactTestRenderer.create(<OrderScreen route={{ params: { order: { ...params.order, payload: { ...params.order.payload, current_waypoint } } } }} />);
     });
+    mounted.push(r);
     return r;
 };
 const choose = (activity) => ReactTestRenderer.act(async () => mockSheet.choose(activity));
@@ -150,10 +152,17 @@ const answer = (alert, button) => ReactTestRenderer.act(async () => alert[2][but
 
 describe('terminar un viaje', () => {
     beforeEach(() => {
+        jest.useFakeTimers();
         jest.clearAllMocks();
         global.mockUpdateActivity = jest.fn();
         mockScreen.miViaje.mockResolvedValue({ can_cancel: false });
         jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    });
+
+    afterEach(async () => {
+        await ReactTestRenderer.act(async () => mounted.splice(0).forEach((screen) => screen.unmount()));
+        jest.runOnlyPendingTimers();
+        jest.useRealTimers();
     });
 
     it('lejos del destino pregunta, y si dice «aún no» no se cierra', async () => {
@@ -192,6 +201,28 @@ describe('terminar un viaje', () => {
         await answer(Alert.alert.mock.calls[1], 1);
         await answer(Alert.alert.mock.calls[2], 1);
         expect(global.mockUpdateActivity).toHaveBeenCalledTimes(1);
+    });
+
+    it('está ocupado desde que lo cierra hasta que se abre el resumen, también mientras espera al GPS', async () => {
+        const { isBusy } = require('../src/utils/smayta-busy');
+        mockState.fresh = gps(36.7601, 3.06);
+        await render();
+        let waiting;
+        await ReactTestRenderer.act(async () => {
+            mockSheet.choose(finish);
+            waiting = isBusy();
+        });
+        expect(waiting).toBe(true);
+        await answer(Alert.alert.mock.calls[0], 0);
+        expect(isBusy()).toBe(false);
+        await choose(finish);
+        let sending;
+        global.mockUpdateActivity = jest.fn(() => (sending = isBusy()));
+        await answer(Alert.alert.mock.calls[1], 1);
+        expect(sending).toBe(true);
+        expect(isBusy()).toBe(true);
+        jest.advanceTimersByTime(1000);
+        expect(isBusy()).toBe(false);
     });
 
     it('en el destino, o sin GPS, no pregunta por la distancia', async () => {
