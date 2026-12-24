@@ -79,7 +79,12 @@ describe('saldo para la comisión por adelantado', () => {
         expect(text).toContain('Recarga al menos 82 DZD');
         await ReactTestRenderer.act(async () => tree.root.findByProps({ accessibilityLabel: 'Recargar mi saldo' }).props.onPress());
         expect(open).toHaveBeenLastCalledWith('https://smayta.test/dz/app/entrar?t=pase&a=cartera');
-        await ReactTestRenderer.act(async () => tree.root.findAllByType(NativeText).find((node) => node.props.children === 'Dónde recargar en efectivo').props.onPress());
+        await ReactTestRenderer.act(async () =>
+            tree.root
+                .findAllByType(NativeText)
+                .find((node) => node.props.children === 'Dónde recargar en efectivo')
+                .props.onPress()
+        );
         expect(open).toHaveBeenLastCalledWith('https://smayta.test/dz/puntos-recarga');
         expect(tree.root.findAllByType(NativeText).filter((node) => /^Recargar/.test(node.props.children))).toHaveLength(1);
     });

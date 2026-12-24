@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, useMemo, useEffect, useCallback, useRef } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { EventRegister } from 'react-native-event-listeners';
 import { Driver } from '@fleetbase/sdk';
 import { later, isArray, navigatorConfig } from '../utils';
@@ -49,6 +49,10 @@ export const AuthProvider = ({ children }) => {
     });
     const organizationsLoadedRef = useRef(false);
     const loadOrganizationsPromiseRef = useRef();
+    const driverRef = useRef(state.driver);
+    driverRef.current = state.driver;
+    /** Sube con cada cambio del interruptor: lo leído antes del cambio ya no vale. */
+    const onlineChangesRef = useRef(0);
 
     // Restore session on app load
     useEffect(() => {
@@ -165,6 +169,7 @@ export const AuthProvider = ({ children }) => {
             if (!adapter) return;
 
             online = online === null ? !state.driver.isOnline : online;
+            onlineChangesRef.current++;
 
             try {
                 const driver = await adapter.post(`drivers/${state.driver.id}/toggle-online`, { online });
@@ -173,10 +178,35 @@ export const AuthProvider = ({ children }) => {
                 return driver;
             } catch (err) {
                 throw err;
+            } finally {
+                onlineChangesRef.current++;
             }
         },
         [state.driver, adapter]
     );
+
+    // El conductor guardado puede decir «conectado» cuando el servidor ya lo tiene desconectado, y entonces no le
+    // llegan viajes sin que lo sepa. Al abrir la app y al volver a ella manda lo que diga el servidor.
+    const driverId = state.driver?.id;
+    useEffect(() => {
+        if (!fleetbase || !driverId) return;
+
+        const syncOnline = async () => {
+            const changes = onlineChangesRef.current;
+            try {
+                const online = (await fleetbase.drivers.findRecord(driverId))?.getAttribute('online');
+                const current = driverRef.current;
+                if (typeof online !== 'boolean' || changes !== onlineChangesRef.current || current?.id !== driverId || online === current.isOnline) return;
+                setDriver({ ...current.serialize(), online });
+            } catch (err) {
+                console.warn('[AuthContext] No se pudo comprobar si el conductor está conectado:', err);
+            }
+        };
+
+        syncOnline();
+        const subscription = AppState.addEventListener('change', (nextState) => nextState === 'active' && syncOnline());
+        return () => subscription.remove();
+    }, [fleetbase, driverId, setDriver]);
 
     // Register driver's device and platform
     const syncDevice = async (driver, token) => {
