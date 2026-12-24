@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { SafeAreaView, FlatList, Pressable, ScrollView, Platform, Linking } from 'react-native';
 import { Spinner, Avatar, Text, YStack, XStack, Separator, Button, useTheme } from 'tamagui';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
@@ -26,18 +26,29 @@ const DriverAccountScreen = () => {
     // Mensajes de Smayta sin leer (docs/chat-smayta.md en el repo de Smayta), si tiene la cuenta de Smayta en la app.
     const [smaytaUnread, setSmaytaUnread] = useState(0);
     const [professional, setProfessional] = useState(false);
-    useEffect(() => {
-        if (!getSmaytaToken()) return;
-        smayta
-            .smaytaChatsUnread()
-            .then(setSmaytaUnread)
-            .catch(() => undefined);
-        // «Mis facturas» solo con el sello «Profesional verificado» (Argelia).
-        smayta
-            .transportista()
-            .then((me) => setProfessional(me?.professional?.verified === true))
-            .catch(() => undefined);
-    }, []);
+    // Al volver a esta pantalla puede haber entrado, salido o cambiado de cuenta de Smayta, o tener ya el sello.
+    useFocusEffect(
+        useCallback(() => {
+            let current = true;
+            if (!getSmaytaToken()) {
+                setSmaytaUnread(0);
+                setProfessional(false);
+                return;
+            }
+            smayta
+                .smaytaChatsUnread()
+                .then((n) => current && setSmaytaUnread(n))
+                .catch(() => undefined);
+            // «Mis facturas» solo con el sello «Profesional verificado» (Argelia).
+            smayta
+                .transportista()
+                .then((me) => current && setProfessional(me?.professional?.verified === true))
+                .catch(() => current && setProfessional(false));
+            return () => {
+                current = false;
+            };
+        }, [])
+    );
 
     const handleClearCache = () => {
         storage.clearStore();

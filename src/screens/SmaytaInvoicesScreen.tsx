@@ -10,6 +10,24 @@ import { formatMoney } from '../utils/smayta-order';
 import { smayta, getSmaytaToken, type DriverInvoices } from '../utils/smayta-api';
 import { BigButton, Card, smaytaErrorMessage } from '../components/SmaytaUi';
 
+const PDF_DIR = `${RNFS.CachesDirectoryPath}/smayta-facturas`;
+const PDF_KEEP_MS = 60 * 60 * 1000;
+
+/**
+ * Borra los PDF compartidos hace más de una hora. En Android `Share.open` termina
+ * al elegir la app, no cuando esa app ha leído el fichero, así que no se puede
+ * borrar justo después de compartirlo.
+ */
+const cleanOldPdfs = async () => {
+    try {
+        if (!(await RNFS.exists(PDF_DIR))) return;
+        const old = (await RNFS.readDir(PDF_DIR)).filter((f) => !f.mtime || Date.now() - f.mtime.getTime() > PDF_KEEP_MS);
+        await Promise.all(old.map((f) => RNFS.unlink(f.path)));
+    } catch {
+        // Solo es limpieza: se vuelve a intentar la próxima vez que se abra la pantalla.
+    }
+};
+
 /**
  * «Mis facturas»: las que el conductor con el sello «Profesional verificado»
  * hace al cliente en Argelia. Smayta las crea al entregar el viaje; aquí se
@@ -39,6 +57,7 @@ const SmaytaInvoicesScreen = () => {
 
     useFocusEffect(
         useCallback(() => {
+            cleanOldPdfs();
             load();
         }, [load])
     );
@@ -60,16 +79,15 @@ const SmaytaInvoicesScreen = () => {
 
     const open = async (id: string) => {
         setOpening(id);
-        let path: string | null = null;
         try {
             const pdf = await smayta.facturaPdf(id);
-            path = `${RNFS.CachesDirectoryPath}/${pdf.filename.replace(/[^\w.-]+/g, '-')}`;
+            await RNFS.mkdir(PDF_DIR);
+            const path = `${PDF_DIR}/${pdf.filename.replace(/[^\w.-]+/g, '-')}`;
             await RNFS.writeFile(path, pdf.data, 'base64');
             await Share.open({ url: `file://${path}`, type: 'application/pdf', failOnCancel: false });
         } catch (err) {
             toast.error(smaytaErrorMessage(err));
         } finally {
-            if (path) await RNFS.unlink(path).catch(() => undefined);
             setOpening(null);
         }
     };
