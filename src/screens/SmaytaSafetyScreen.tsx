@@ -74,7 +74,9 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
     const [picked, setPicked] = useState<string | null>(route?.params?.order ?? null);
     const orderId: string | null = picked ?? active[0]?.id ?? null;
 
-    const [safety, setSafety] = useState<MySafety | null>(null);
+    const [loaded, setLoaded] = useState<{ order: string | null; safety: MySafety } | null>(null);
+    /** Solo lo del viaje elegido: lo que llega de otro no se enseña. */
+    const safety = loaded && loaded.order === orderId ? loaded.safety : null;
     const [error, setError] = useState<unknown>(null);
     const [signedIn, setSignedIn] = useState(!!getSmaytaToken());
     const [loading, setLoading] = useState(false);
@@ -85,12 +87,12 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
         const turn = ++asked.current;
         const token = !!getSmaytaToken();
         setSignedIn(token);
-        if (!token) return setSafety(null);
+        if (!token) return setLoaded(null);
         setLoading(true);
         try {
             const next = await smayta.seguridad(orderId);
             if (turn !== asked.current) return;
-            setSafety(next);
+            setLoaded({ order: orderId, safety: next });
             setError(null);
         } catch (err) {
             if (turn !== asked.current) return;
@@ -100,6 +102,9 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
             if (turn === asked.current) setLoading(false);
         }
     }, [orderId]);
+    // Compartir tarda: al acabar se recarga el viaje elegido entonces, no el de cuando se pulsó.
+    const reload = useRef(load);
+    reload.current = load;
 
     useFocusEffect(
         useCallback(() => {
@@ -112,7 +117,7 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
     useRefreshOnReturn(load);
 
     const pick = (id: string) => {
-        setSafety(null);
+        setLoaded(null);
         setError(null);
         setPicked(id);
     };
@@ -127,7 +132,7 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
             toast.error(smaytaErrorMessage(err));
         } finally {
             setSharing(false);
-            load();
+            reload.current();
         }
     };
 
@@ -141,7 +146,7 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
             toast.error(smaytaErrorMessage(err));
         } finally {
             setSharing(false);
-            load();
+            reload.current();
         }
     };
 

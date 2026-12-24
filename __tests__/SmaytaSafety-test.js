@@ -262,6 +262,23 @@ describe('este viaje', () => {
         expect(mockNavigation.navigate).toHaveBeenCalledWith('SmaytaAccount', { goal: 'safety' });
     });
 
+    it('si cambia de viaje mientras se comparte el otro, se queda el elegido', async () => {
+        jest.spyOn(Share, 'share').mockResolvedValue({});
+        mockOrders = [order('order_1'), order('order_2')];
+        smayta.seguridad.mockImplementation(async (id) => safety({ reference: id === 'order_2' ? 'SGO-DOS' : 'SGO-UNO' }));
+        let finish;
+        smayta.compartirViaje.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+        const tree = await render(<SmaytaSafetyScreen />);
+        // Sin esperar: la petición sigue en marcha.
+        await ReactTestRenderer.act(async () => void byId(tree, 'Compartir viaje').props.onPress());
+        await press(tree, 'trip-order_2');
+        expect(textOf(tree)).toContain('SGO-DOS');
+        await ReactTestRenderer.act(async () => finish({ url: 'https://smayta.es/viaje/abc' }));
+        expect(smayta.seguridad).toHaveBeenLastCalledWith('order_2');
+        expect(textOf(tree)).toContain('SGO-DOS');
+        expect(textOf(tree)).not.toContain('SGO-UNO');
+    });
+
     it('conduciendo no se escribe, pero se puede llamar y compartir', async () => {
         saveContacts('driver_1', [{ name: 'Eva', phone: '+34600112233' }]);
         mockLocation = at(12);
