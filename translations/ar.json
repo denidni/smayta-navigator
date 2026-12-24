@@ -53,6 +53,10 @@
         "signOut": "تسجيل الخروج",
         "signedOut": "تم تسجيل الخروج.",
         "cacheCleared": "تم مسح ذاكرة التخزين المؤقت.",
+        "schemes": {
+            "light": "فاتح",
+            "dark": "داكن"
+        },
         "schemeChanged": "الوضع الحالي: {{selectedScheme}}.",
         "languageChanged": "اللغة الحالية: {{selectedLanguage}}.",
         "photoChanged": "تم تغيير صورة الملف الشخصي.",

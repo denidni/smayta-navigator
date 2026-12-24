@@ -53,6 +53,10 @@
         "signOut": "Cerrar sesión",
         "signedOut": "Sesión cerrada.",
         "cacheCleared": "Caché borrada.",
+        "schemes": {
+            "light": "Claro",
+            "dark": "Oscuro"
+        },
         "schemeChanged": "Ahora en modo {{selectedScheme}}.",
         "languageChanged": "Ahora en {{selectedLanguage}}.",
         "photoChanged": "Foto de perfil cambiada.",

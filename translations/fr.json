@@ -53,6 +53,10 @@
         "signOut": "Se déconnecter",
         "signedOut": "Déconnecté.",
         "cacheCleared": "Cache vidé.",
+        "schemes": {
+            "light": "Clair",
+            "dark": "Sombre"
+        },
         "schemeChanged": "Mode {{selectedScheme}} activé.",
         "languageChanged": "Langue : {{selectedLanguage}}.",
         "photoChanged": "Photo de profil modifiée.",

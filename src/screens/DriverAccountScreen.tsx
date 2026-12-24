@@ -7,7 +7,6 @@ import { toast, ToastPosition } from '@backpackapp-io/react-native-toast';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { showActionSheet, abbreviateName, config } from '../utils';
-import { titleize } from '../utils/format';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import useAppTheme from '../hooks/use-app-theme';
@@ -159,7 +158,7 @@ const DriverAccountScreen = () => {
     };
 
     const handleSelectScheme = () => {
-        const options = [...schemes.map((scheme) => titleize(scheme)), t('common.cancel')];
+        const options = [...schemes.map((scheme) => t(`AccountScreen.schemes.${scheme}`)), t('common.cancel')];
         showActionSheet({
             options,
             cancelButtonIndex: options.length - 1,
@@ -167,7 +166,7 @@ const DriverAccountScreen = () => {
                 if (buttonIndex !== options.length - 1) {
                     const selectedScheme = schemes[buttonIndex];
                     changeScheme(selectedScheme);
-                    toast.success(t('AccountScreen.schemeChanged', { selectedScheme }), {
+                    toast.success(t('AccountScreen.schemeChanged', { selectedScheme: t(`AccountScreen.schemes.${selectedScheme}`) }), {
                         position: ToastPosition.BOTTOM,
                     });
                 }
@@ -296,7 +295,7 @@ const DriverAccountScreen = () => {
             title: t('AccountScreen.theme'),
             rightComponent: (
                 <Text color='$textSecondary' opacity={0.5}>
-                    {titleize(userColorScheme)}
+                    {t(`AccountScreen.schemes.${userColorScheme}`)}
                 </Text>
             ),
             onPress: handleSelectScheme,

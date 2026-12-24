@@ -53,6 +53,10 @@
         "signOut": "Sign Out",
         "signedOut": "Signed Out.",
         "cacheCleared": "Cache Cleared.",
+        "schemes": {
+            "light": "Light",
+            "dark": "Dark"
+        },
         "schemeChanged": "Now using {{selectedScheme}} mode.",
         "languageChanged": "Now using {{selectedLanguage}}.",
         "photoChanged": "Profile photo changed.",
@@ -232,7 +236,7 @@
         "navigator": "SmaytaGo",
         "createANewFuelReport": "Create a new Fuel Report",
         "createANewIssue": "Create a new Issue",
-        "dashboardTab": "Dash",
+        "dashboardTab": "Home",
         "ordersTab": "Orders",
         "reportsTab": "Reports",
         "chatTab": "Chat",
