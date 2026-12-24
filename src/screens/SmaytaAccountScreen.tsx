@@ -6,6 +6,7 @@ import { translate } from '../utils/localize';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, smaytaWebUrl, smaytaWebCountry, type MiTransportista, type Cartera, type DriverScore } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
+import { MASK, useHiddenAmounts } from '../utils/smayta-privacy';
 import { BigButton, Card, Field, smaytaErrorMessage } from '../components/SmaytaUi';
 import SmaytaSocialLogin from '../components/SmaytaSocialLogin';
 
@@ -16,7 +17,7 @@ import SmaytaSocialLogin from '../components/SmaytaSocialLogin';
  */
 const SmaytaAccountScreen = ({ route }) => {
     const navigation = useNavigation();
-    const goal = route?.params?.goal as 'signup' | 'wallet' | undefined;
+    const goal = route?.params?.goal as 'signup' | 'wallet' | 'income' | undefined;
     const [token, setToken] = useState(getSmaytaToken());
     const [loading, setLoading] = useState(false);
     const [me, setMe] = useState<any>(null);
@@ -24,6 +25,7 @@ const SmaytaAccountScreen = ({ route }) => {
     const [cartera, setCartera] = useState<Cartera | null>(null);
     // Argelia: versión de la política que falta aceptar (entró con Google o la política cambió).
     const [privacidad, setPrivacidad] = useState<string | null>(null);
+    const hidden = useHiddenAmounts();
     const [pendingGoal, setPendingGoal] = useState<string | null>(null);
 
     const checkPrivacy = useCallback(async () => {
@@ -67,6 +69,7 @@ const SmaytaAccountScreen = ({ route }) => {
 
     const goTo = (g: string | null | undefined) => {
         if (g === 'wallet') navigation.navigate('SmaytaWallet');
+        if (g === 'income') navigation.navigate('SmaytaIncome');
         if (g === 'signup') navigation.navigate('SmaytaDriver');
         if (g === 'messages') navigation.navigate('SmaytaMessages');
     };
@@ -154,14 +157,14 @@ const SmaytaAccountScreen = ({ route }) => {
                     </Text>
                     {wallet?.enabled && (
                         <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
-                            {formatMoney(wallet.balance, wallet.currency_code.toUpperCase())}
+                            {hidden ? MASK : formatMoney(wallet.balance, wallet.currency_code.toUpperCase())}
                         </Text>
                     )}
                     {balances.map((b) => (
                         <XStack key={b.currency_code} justifyContent='space-between'>
                             <Text color='$textSecondary'>{translate('Smayta.wallet.earnedAvailable')}</Text>
                             <Text color='$textPrimary' fontWeight='bold'>
-                                {formatMoney(b.available, b.currency_code.toUpperCase())}
+                                {hidden ? MASK : formatMoney(b.available, b.currency_code.toUpperCase())}
                             </Text>
                         </XStack>
                     ))}

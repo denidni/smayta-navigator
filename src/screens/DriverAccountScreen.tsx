@@ -264,6 +264,11 @@ const DriverAccountScreen = () => {
             onPress: () => navigation.navigate('EditAccountProperty', { property: { name: t('AccountScreen.name'), key: 'name', component: 'input' } }),
         },
         {
+            title: t('Smayta.titles.income'),
+            rightComponent: null,
+            onPress: () => navigation.navigate('SmaytaIncome'),
+        },
+        {
             title: t('Smayta.titles.wallet'),
             rightComponent: null,
             onPress: () => navigation.navigate('SmaytaWallet'),
