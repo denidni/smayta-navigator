@@ -360,10 +360,17 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(has(cash, 'offer-taxes')).toBe(false);
         await ReactTestRenderer.act(async () => cash.unmount());
 
-        mockState.nearby = [mockOrder('order_b', { meta: { smayta_payment: 'paid' } })];
-        const paid = await mount();
-        expect(has(paid, 'offer-payment')).toBe(true);
-        expect(text(paid.root)).toContain('Paid through Smayta');
+        // Solo se dice que está pagado si lo dice el pedido.
+        const { tripPayment } = require('../src/utils/smayta-offer');
+        const of = (meta) => tripPayment(mockOrder('x', { meta }));
+        expect([of({ smayta_payment: 'cash' }), of({ smayta_payment: 'paid' }), of({ smayta_order_id: 'o' }), of({}), of(null)]).toEqual(['cash', 'paid', 'store', 'unknown', 'unknown']);
+        const said = { paid: 'Paid through Smayta', store: 'Store order: Smayta pays you', none: 'Payment method not confirmed' };
+        for (const [key, meta] of Object.entries({ paid: { smayta_payment: 'paid' }, store: { smayta_order_id: 'o' }, none: {} })) {
+            mockState.nearby = [mockOrder(`order_${key}`, { meta })];
+            const shown = await mount();
+            expect(text(shown.root)).toContain(said[key]);
+            await ReactTestRenderer.act(async () => shown.unmount());
+        }
     });
 
     it('si fallan la ganancia y la ruta, la oferta sale y suena igual, sin importes', async () => {

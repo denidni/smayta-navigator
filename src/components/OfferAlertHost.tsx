@@ -13,7 +13,7 @@ import { toast } from '../utils/toast';
 import { smayta, type OfferEarnings } from '../utils/smayta-api';
 import type { MapPoint, OfferRoute } from '../utils/offer-route';
 import { cashToCollect } from '../utils/smayta-order';
-import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, type IncomingOffer } from '../utils/smayta-offer';
+import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, tripPayment, type IncomingOffer } from '../utils/smayta-offer';
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
 import { smaytaErrorMessage } from './SmaytaUi';
 import OfferAlert, { type OfferDetails } from './OfferAlert';
@@ -39,7 +39,14 @@ function detailsOf(order: any, location: any): OfferDetails {
         toPickup = null;
     }
     const trip = Number(order?.getAttribute?.('distance'));
-    return { pickup, dropoff, toPickup: Number.isFinite(toPickup) ? toPickup : null, tripDistance: Number.isFinite(trip) && trip > 0 ? trip : null, cash: cashToCollect(order) };
+    return {
+        pickup,
+        dropoff,
+        toPickup: Number.isFinite(toPickup) ? toPickup : null,
+        tripDistance: Number.isFinite(trip) && trip > 0 ? trip : null,
+        cash: cashToCollect(order),
+        payment: tripPayment(order),
+    };
 }
 
 /**

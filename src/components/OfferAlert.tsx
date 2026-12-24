@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBoxOpen, faHouseFlag, faMoneyBillWave } from '@fortawesome/free-solid-svg-icons';
 import { translate } from '../utils/localize';
 import { formatMoney, type CashToCollect } from '../utils/smayta-order';
-import { HURRY_SECONDS, formatCountdown, type IncomingOffer } from '../utils/smayta-offer';
+import { HURRY_SECONDS, formatCountdown, type IncomingOffer, type TripPayment } from '../utils/smayta-offer';
 import { formatDistance, formatNumber, formatTripTime, pointOf, type MapPoint, type OfferRoute, type RouteLeg } from '../utils/offer-route';
 import type { OfferEarnings } from '../utils/smayta-api';
 import OfferMap from './OfferMap';
@@ -27,6 +27,15 @@ export type OfferDetails = {
     /** Metros del viaje según Fleetbase (mientras no hay ruta). */
     tripDistance: number | null;
     cash: CashToCollect | null;
+    payment: TripPayment;
+};
+
+/** La forma de pago cuando no hay un importe en efectivo que cobrar. */
+const PAYMENT_TEXT: Record<TripPayment, string> = {
+    cash: 'Smayta.offer.cashNoAmount',
+    paid: 'Smayta.offer.paidOnline',
+    store: 'Smayta.offer.paidStore',
+    unknown: 'Smayta.offer.paymentUnknown',
 };
 
 type Props = {
@@ -286,7 +295,7 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
                                     </XStack>
                                 ) : (
                                     <Text color={theme.textSecondary?.val} fontSize={14} testID='offer-payment'>
-                                        {translate('Smayta.offer.paidOnline')}
+                                        {translate(PAYMENT_TEXT[details.payment])}
                                     </Text>
                                 )}
                             </>
