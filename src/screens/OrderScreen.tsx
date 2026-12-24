@@ -16,6 +16,7 @@ import { toast } from '../utils/toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { activityLabel } from '../utils/smayta-status';
 import { useOrderManager } from '../contexts/OrderManagerContext';
 import { useTempStore } from '../contexts/TempStoreContext';
 import useSocketClusterClient from '../hooks/use-socket-cluster-client';
@@ -348,14 +349,14 @@ const OrderScreen = ({ route }) => {
             const previousDestination = getOrderDestination(order, adapter);
 
             isUpdatingActivity.current = true;
-            setLoadingOverlayMessage(translate('Smayta.updatingStatus', { status: activity._resolved_status ?? activity.status }));
+            setLoadingOverlayMessage(translate('Smayta.updatingStatus', { status: activityLabel(activity).title }));
 
             try {
                 const updatedOrder = await runWithLoading(order.updateActivity({ activity, proof: proof?.id }), 'activityUpdate');
                 updateOrder(updatedOrder);
                 setNextActivity([]);
                 setLoadingOverlayMessage(null);
-                toast.success(translate('Smayta.statusUpdated', { status: activity._resolved_status ?? activity.status }));
+                toast.success(translate('Smayta.statusUpdated', { status: activityLabel(activity).title }));
                 if (scanProof) consumeScan(order.id, destination?.id);
 
                 const currentDestination = getOrderDestination(updatedOrder, adapter);

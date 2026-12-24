@@ -204,7 +204,9 @@ export const OrderManagerProvider: React.FC = ({ children }) => {
         const { storage, update } = storageMap[storageKey] || storageMap.current;
         const updatedStorage = storage.map((storedOrder) => (storedOrder.id === order.id ? { ...order, tracker_data: order.tracker_data ?? storedOrder.tracker_data } : storedOrder));
 
-        update(updatedStorage);
+        // Un viaje cerrado deja de contar como activo sin esperar a la siguiente consulta.
+        const isClosed = storageKey === 'active' && ['completed', 'canceled'].includes(order.status);
+        update(isClosed ? updatedStorage.filter((storedOrder) => storedOrder.id !== order.id) : updatedStorage);
     };
 
     // Trigger active and recent order fetches when driver and fleetbase are available.

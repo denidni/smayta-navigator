@@ -507,7 +507,11 @@
         "check": "تحقق",
         "chooseProof": "إثبات التسليم",
         "chooseProofHint": "اختر طريقة إثبات التسليم. الطريقة باللون الأخضر هي التي يطلبها هذا المشوار.",
+        "updatingActivityFor": "تحديث المرحلة لـ",
         "pod": {
+            "signHere": "وقّع أعلاه",
+            "clear": "مسح",
+            "confirm": "تأكيد",
             "signature": "توقيع",
             "photo": "صورة",
             "scan": "رمز QR",

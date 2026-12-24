@@ -201,6 +201,9 @@ const ProofOfDeliveryScreen = ({ route }) => {
                 <SignatureCanvas
                     ref={signatureScreenRef}
                     onOK={handleSignatureCompleted}
+                    descriptionText={translate('Smayta.pod.signHere')}
+                    clearText={translate('Smayta.pod.clear')}
+                    confirmText={translate('Smayta.pod.confirm')}
                     backgroundColor={'white'}
                     style={{ backgroundColor: 'white', flex: 1, width: '100%', height: '100%' }}
                     webStyle={signatureWebStyle}

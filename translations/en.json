@@ -507,7 +507,11 @@
         "check": "Check",
         "chooseProof": "Proof of delivery",
         "chooseProofHint": "Choose how you want to prove the delivery. The one in green is what this trip asks for.",
+        "updatingActivityFor": "Updating the step for",
         "pod": {
+            "signHere": "Sign above",
+            "clear": "Clear",
+            "confirm": "Confirm",
             "signature": "Signature",
             "photo": "Photo",
             "scan": "QR code",

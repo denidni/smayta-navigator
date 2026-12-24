@@ -269,7 +269,12 @@ const DriverAccountScreen = () => {
         },
         {
             title: t('Smayta.titles.messages'),
-            rightComponent: smaytaUnread > 0 ? <Text color='$infoText' fontWeight='bold'>{smaytaUnread}</Text> : null,
+            rightComponent:
+                smaytaUnread > 0 ? (
+                    <Text color='$infoText' fontWeight='bold'>
+                        {smaytaUnread}
+                    </Text>
+                ) : null,
             onPress: () => navigation.navigate('SmaytaMessages'),
         },
         {

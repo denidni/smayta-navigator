@@ -507,7 +507,11 @@
         "check": "Comprobar",
         "chooseProof": "Prueba de entrega",
         "chooseProofHint": "Elige cómo quieres demostrar la entrega. La marcada en verde es la que pide este viaje.",
+        "updatingActivityFor": "Actualizando el paso de",
         "pod": {
+            "signHere": "Firma aquí arriba",
+            "clear": "Borrar",
+            "confirm": "Confirmar",
             "signature": "Firma",
             "photo": "Foto",
             "scan": "Código QR",

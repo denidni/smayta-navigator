@@ -507,7 +507,11 @@
         "check": "Vérifier",
         "chooseProof": "Preuve de livraison",
         "chooseProofHint": "Choisissez comment prouver la livraison. Celle en vert est celle que demande ce trajet.",
+        "updatingActivityFor": "Mise à jour de l’étape pour",
         "pod": {
+            "signHere": "Signez ci-dessus",
+            "clear": "Effacer",
+            "confirm": "Confirmer",
             "signature": "Signature",
             "photo": "Photo",
             "scan": "Code QR",

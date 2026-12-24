@@ -1,7 +1,7 @@
 import React from 'react';
 import { XStack, YStack, Text } from 'tamagui';
-import { titleize, getColorFromStatus } from '../utils/format';
-import { translate } from '../utils/localize';
+import { getColorFromStatus } from '../utils/format';
+import { statusLabel } from '../utils/smayta-status';
 
 /**
  * Given a base color and whether it's inverted or not,
@@ -62,12 +62,7 @@ const Badge = ({ status, color, inverted = false, icon, iconPlacement = 'left', 
             {iconPlacement === 'left' && iconElement}
             {status && (
                 <Text color={text} fontWeight='bold' fontSize={fontSize} numberOfLines={numberOfLines}>
-                    {translate(
-                        `Smayta.status.${String(status)
-                            .toLowerCase()
-                            .replace(/[\s-]+/g, '_')}`,
-                        { defaultValue: titleize(status) }
-                    )}
+                    {statusLabel(status)}
                 </Text>
             )}
             {children}
