@@ -95,11 +95,14 @@ describe('saldo para la comisión por adelantado', () => {
     });
 
     it('con saldo pero con un viaje en efectivo en marcha o un justificante por revisar, no dice que puede recibir viajes', async () => {
-        for (const deposits of [[], [{ ...deposit, status: 'review', settle: null }]]) {
+        for (const [deposits, reason] of [
+            [[], 'Llevas un viaje en efectivo: al terminarlo vuelves a recibir viajes'],
+            [[{ ...deposit, status: 'review', settle: null }], 'No recibes viajes nuevos hasta que ingreses'],
+        ]) {
             const { text } = await render(wallet(), cash({ currency_code: 'dzd', balance: 250, min_balance: 100, blocked: false }, deposits, true));
             expect(text).toContain('Tu saldo es suficiente. El mínimo es 100 DZD.');
             expect(text).not.toContain('Puedes recibir viajes');
-            expect(text).toContain('No recibes viajes nuevos hasta que ingreses');
+            expect(text).toContain(reason);
         }
     });
 

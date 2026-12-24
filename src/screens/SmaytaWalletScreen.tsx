@@ -7,7 +7,7 @@ import { formatDay } from '../utils/smayta-date';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash, type WalletMovement } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
-import { prepaidStatus } from '../utils/smayta-prepaid';
+import { cashBlockKey, prepaidStatus } from '../utils/smayta-prepaid';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 const day = (iso: string) => formatDay(new Date(iso), { dateStyle: 'medium' });
@@ -170,7 +170,7 @@ const SmaytaWalletScreen = () => {
                 {cash?.blocked && (!(prepaid && owed > 0) || others) && (
                     <Card tone='error'>
                         <Text color='$errorText' fontWeight='bold'>
-                            {translate(prepaid && owed > 0 ? 'Smayta.cash.blockedAlso' : 'Smayta.cash.blocked')}
+                            {translate(prepaid && owed > 0 ? 'Smayta.cash.blockedAlso' : cashBlockKey(cash))}
                         </Text>
                     </Card>
                 )}

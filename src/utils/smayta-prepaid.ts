@@ -14,3 +14,6 @@ export function prepaidStatus(cash: MyCash | null | undefined) {
     const missing = prepaid ? Math.max(0, owed + prepaid.min_balance - prepaid.balance) : 0;
     return { prepaid, owed, noTrips, missing };
 }
+
+/** Sin efectivo por ingresar, lo que le frena es el viaje en efectivo que lleva ahora. */
+export const cashBlockKey = (cash: MyCash) => ((cash.deposits ?? []).some((d) => d.status === 'pending' || d.status === 'review') ? 'Smayta.cash.blocked' : 'Smayta.cash.onTrip');

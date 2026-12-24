@@ -721,6 +721,7 @@
             "blocked": "Vous ne recevez plus de trajets tant que les espèces encaissées ne sont pas versées.",
             "deposit": "{{trips}} trajets · référence {{reference}} (à mettre dans le libellé)",
             "uploadReceipt": "Envoyer le justificatif de versement",
+            "onTrip": "Vous avez un trajet en espèces en cours : vous recevrez de nouveaux trajets une fois celui-ci terminé.",
             "blockedAlso": "Vous avez aussi d'autres espèces à verser ou en cours de vérification : d'ici là, vous ne recevez pas de nouvelles courses.",
             "titleEither": "Autre option : verser toutes les espèces",
             "either": "Une seule des deux suffit : recharger votre solde pour payer la commission et garder les espèces, ou verser ici toutes les espèces.",

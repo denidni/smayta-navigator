@@ -1,7 +1,7 @@
 import { translate } from './localize';
 import { getSmaytaToken, smayta } from './smayta-api';
 import { formatMoney } from './smayta-order';
-import { prepaidStatus } from './smayta-prepaid';
+import { cashBlockKey, prepaidStatus } from './smayta-prepaid';
 
 /**
  * Por qué no puede aceptar ahora un viaje abierto (sin saldo o con efectivo
@@ -18,7 +18,7 @@ export async function tripBlockReason(): Promise<string | null> {
             const money = (amount: number) => formatMoney(amount, (prepaid?.currency_code ?? 'eur').toUpperCase());
             return translate(owed > 0 ? 'Smayta.prepaid.owed' : 'Smayta.prepaid.blocked', { owed: money(owed), missing: money(missing) });
         }
-        return cash?.blocked ? translate('Smayta.cash.blocked') : null;
+        return cash?.blocked ? translate(cashBlockKey(cash)) : null;
     } catch {
         return null;
     }
