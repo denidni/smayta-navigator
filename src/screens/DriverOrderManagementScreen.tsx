@@ -17,6 +17,7 @@ import OrderCard from '../components/OrderCard';
 import PastOrderCard from '../components/PastOrderCard';
 import AdhocOrderCard from '../components/AdhocOrderCard';
 import Spacer from '../components/Spacer';
+import SmaytaNoTripsNotice from '../components/SmaytaNoTripsNotice';
 import useStorage from '../hooks/use-storage';
 
 const isAndroid = Platform.OS === 'android';
@@ -291,6 +292,11 @@ const DriverOrderManagementScreen = () => {
                 data={[...nearbyOrders, ...currentOrders]}
                 keyExtractor={(order, index) => order.id.toString() + '_' + index}
                 renderItem={renderOrder}
+                ListHeaderComponent={
+                    <YStack px='$3' pt='$3'>
+                        <SmaytaNoTripsNotice />
+                    </YStack>
+                }
                 refreshControl={<RefreshControl refreshing={isFetchingCurrentOrders} onRefresh={reloadCurrentOrders} tintColor={theme['$blue-500'].val} />}
                 showsVerticalScrollIndicator={false}
                 showsHorizontalScrollIndicator={false}

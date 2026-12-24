@@ -56,6 +56,20 @@ export function stopKind(order: any, destination: any): StopKind {
     return 'stop';
 }
 
+/**
+ * La entrega a la que hay que pasar en vez de terminar el viaje: en la recogida,
+ * el flujo de Fleetbase puede ofrecer ya solo «terminar», y el conductor se
+ * quedaría sin ir al destino. null: seguir con el paso de Fleetbase.
+ */
+export function dropoffBeforeComplete(order: any, destination: any, activities: any): any | null {
+    const steps = (Array.isArray(activities) ? activities : [activities]).filter(Boolean);
+    if (!steps.length || !steps.every((step) => step.complete)) return null;
+    if (stopKind(order, destination) !== 'pickup') return null;
+    if ((order?.getAttribute?.('payload.waypoints', []) ?? []).length) return null;
+    const dropoff = order?.getAttribute?.('payload.dropoff');
+    return dropoff?.id ? dropoff : null;
+}
+
 /** Teléfono para llamar en el destino actual: el del lugar o, en la entrega, el del cliente. */
 export function stopPhone(order: any, destination: any, kind: StopKind): string | null {
     const phone = attr(destination, 'phone');

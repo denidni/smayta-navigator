@@ -440,6 +440,8 @@
         "cashCollected": "Sí, lo he cobrado",
         "updatingStatus": "Actualizando: {{status}}",
         "statusUpdated": "Estado del viaje: {{status}}",
+        "pickupDone": "Recogida hecha. Ahora ve a la entrega.",
+        "toDropoffFailed": "No se ha podido pasar a la entrega. Vuelve a intentarlo.",
         "nextStepPickup": "Recogida: siguiente paso",
         "nextStepDropoff": "Entrega: siguiente paso",
         "nextStep": "Siguiente paso",
@@ -829,7 +831,10 @@
             "owed": "Debes {{owed}} de comisión. Recarga al menos {{missing}} para volver a recibir viajes: se descuenta sola.",
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
             "topup": "Recargar mi saldo",
-            "places": "Dónde recargar en efectivo"
+            "places": "Dónde recargar en efectivo",
+            "open": "Ver mi saldo",
+            "signIn": "Abre tu cuenta de Smayta para ver tu saldo y saber si puedes recibir viajes.",
+            "signInOpen": "Abrir mi cuenta"
         }
     }
 }

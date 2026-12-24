@@ -45,7 +45,7 @@ import BackButton from '../components/BackButton';
 import SafeSpinner from '../components/SafeSpinner';
 import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/Content';
 import SmaytaStopCard from '../components/SmaytaStopCard';
-import { cashToCollect, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
+import { cashToCollect, dropoffBeforeComplete, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
 import { translate } from '../utils/localize';
 const getOrderDestination = (order, adapter) => {
@@ -233,6 +233,7 @@ const OrderScreen = ({ route }) => {
             try {
                 const updatedOrder = await runWithLoading(order.setDestination(waypoint.id), 'setOrderDestination');
                 updateOrder(updatedOrder);
+                return updatedOrder;
             } catch (err) {
                 console.warn('Error changing order destination:', err);
             }
@@ -298,6 +299,18 @@ const OrderScreen = ({ route }) => {
                         },
                     },
                 ]);
+            }
+
+            // Smayta: en la recogida no se termina el viaje, se pasa a la entrega.
+            const dropoff = dropoffBeforeComplete(order, destination, activity);
+            if (dropoff) {
+                const updatedOrder = await setOrderDestination(dropoff);
+                if (updatedOrder && getOrderDestination(updatedOrder, adapter)?.id === dropoff.id) {
+                    activitySheetRef.current?.closeBottomSheet();
+                    return toast.success(translate('Smayta.pickupDone'));
+                }
+                // Si Fleetbase no lo cambia, se enseña su paso: el conductor no se queda bloqueado.
+                toast.error(translate('Smayta.toDropoffFailed'));
             }
 
             setNextActivity(activity);

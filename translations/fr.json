@@ -440,6 +440,8 @@
         "cashCollected": "Oui, encaissé",
         "updatingStatus": "Mise à jour : {{status}}",
         "statusUpdated": "Statut du trajet : {{status}}",
+        "pickupDone": "Enlèvement terminé. Allez maintenant à la livraison.",
+        "toDropoffFailed": "Impossible de passer à la livraison. Réessayez.",
         "nextStepPickup": "Enlèvement : étape suivante",
         "nextStepDropoff": "Livraison : étape suivante",
         "nextStep": "Étape suivante",
@@ -829,7 +831,10 @@
             "owed": "Vous devez {{owed}} de commission. Rechargez au moins {{missing}} pour recevoir de nouveau des courses : elle est prélevée automatiquement.",
             "hint": "Quand vous acceptez une course en espèces, seules la commission de Smayta et les taxes sont prélevées ici. Vous gardez les espèces.",
             "topup": "Recharger mon solde",
-            "places": "Où recharger en espèces"
+            "places": "Où recharger en espèces",
+            "open": "Voir mon solde",
+            "signIn": "Ouvrez votre compte Smayta pour voir votre solde et savoir si vous pouvez recevoir des trajets.",
+            "signInOpen": "Ouvrir mon compte"
         }
     }
 }

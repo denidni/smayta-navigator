@@ -6,6 +6,7 @@ import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
+import { prepaidStatus } from '../utils/smayta-prepaid';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
@@ -122,11 +123,7 @@ const SmaytaWalletScreen = () => {
     const earnings = data.driver;
     // Lo que falta en el saldo para volver a recibir viajes: la comisión de los viajes ya
     // entregados que no cubrió (se cobra sola al recargar) y el mínimo.
-    const prepaid = cash?.prepaid ?? null;
-    const owed = prepaid
-        ? (cash?.deposits ?? []).filter((d) => d.status === 'pending' && d.currency_code === prepaid.currency_code).reduce((sum, d) => sum + (d.settle?.commission ?? 0), 0)
-        : 0;
-    const noTrips = !!prepaid && (prepaid.blocked || owed > 0);
+    const { prepaid, owed, noTrips, missing } = prepaidStatus(cash);
     // Recargar para la comisión o ingresar todo el efectivo: basta con una de las dos.
     const either = (d: { status: string; settle?: unknown }) => !!prepaid && d.status === 'pending' && !!d.settle;
     const openDeposits = (cash?.deposits ?? []).filter((d) => d.status === 'pending' || d.status === 'review');
@@ -148,7 +145,7 @@ const SmaytaWalletScreen = () => {
                             {noTrips
                                 ? translate(owed > 0 ? 'Smayta.prepaid.owed' : 'Smayta.prepaid.blocked', {
                                       owed: money(owed, prepaid.currency_code),
-                                      missing: money(Math.max(0, owed + prepaid.min_balance - prepaid.balance), prepaid.currency_code),
+                                      missing: money(missing, prepaid.currency_code),
                                   })
                                 : translate(cash?.blocked ? 'Smayta.prepaid.enough' : 'Smayta.prepaid.ok', { min: money(prepaid.min_balance, prepaid.currency_code) })}
                         </Text>
