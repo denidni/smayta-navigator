@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Text, YStack, XStack } from 'tamagui';
@@ -7,7 +7,8 @@ import { useLocation } from '../contexts/LocationContext';
 import { useOrderManager } from '../contexts/OrderManagerContext';
 import { translate } from '../utils/localize';
 import { getSmaytaToken, smayta, SmaytaApiError, type MyIncome } from '../utils/smayta-api';
-import { incomeMoney, kmText, minutesText } from '../utils/smayta-income';
+import { incomeMoney, kmText, minutesText, todayIn } from '../utils/smayta-income';
+import { useRefreshOnReturn } from '../hooks/use-refresh-on-return';
 import { BigButton } from '../components/SmaytaUi';
 import Amount from '../components/Amount';
 import AmountsToggle from '../components/AmountsToggle';
@@ -41,36 +42,43 @@ const DriverDashboardScreen = () => {
     const [today, setToday] = useState<MyIncome | null>(null);
     const [failed, setFailed] = useState(false);
 
+    const asked = useRef(0);
+
+    const load = useCallback(() => {
+        const turn = ++asked.current;
+        const token = !!getSmaytaToken();
+        setSignedIn(token);
+        if (!token) {
+            setToday(null);
+            setFailed(false);
+            return;
+        }
+        smayta
+            .ingresos('day')
+            .then((income) => {
+                if (turn !== asked.current) return;
+                setToday(income);
+                setFailed(false);
+            })
+            .catch((err) => {
+                if (turn !== asked.current) return;
+                setSignedIn(!!getSmaytaToken());
+                // Las cifras de antes pueden ser de ayer: mejor decir que no se han podido cargar.
+                setToday(null);
+                // Un servidor que aún no tiene los ingresos no es un fallo del conductor.
+                setFailed(!(err instanceof SmaytaApiError && [401, 404].includes(err.status)));
+            });
+    }, []);
+
     useFocusEffect(
         useCallback(() => {
-            let active = true;
-            const token = !!getSmaytaToken();
-            setSignedIn(token);
-            if (!token) {
-                setToday(null);
-                setFailed(false);
-                return;
-            }
-            smayta
-                .ingresos('day')
-                .then((income) => {
-                    if (!active) return;
-                    setToday(income);
-                    setFailed(false);
-                })
-                .catch((err) => {
-                    if (!active) return;
-                    setSignedIn(!!getSmaytaToken());
-                    // Las cifras de antes pueden ser de ayer: mejor decir que no se han podido cargar.
-                    setToday(null);
-                    // Un servidor que aún no tiene los ingresos no es un fallo del conductor.
-                    setFailed(!(err instanceof SmaytaApiError && [401, 404].includes(err.status)));
-                });
+            load();
             return () => {
-                active = false;
+                asked.current++;
             };
-        }, [])
+        }, [load])
     );
+    useRefreshOnReturn(load, () => !!today && today.to !== todayIn(today.country));
 
     const settled = today ? today.trips_count - today.pending_count : 0;
     const final = settled > 0 && today?.estimated_count === 0 && today?.pending_count === 0;

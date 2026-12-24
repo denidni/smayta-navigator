@@ -10,6 +10,9 @@ import type { IncomePeriod, IncomeTrip, MyIncome } from './smayta-api';
 const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
 /** La hora del país del conductor, aunque el teléfono tenga otra. */
 const ZONE = { ES: 'Europe/Madrid', DZ: 'Africa/Algiers' };
+/** Qué día es en el país del conductor (AAAA-MM-DD). */
+export const todayIn = (country: string, now = new Date()) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: ZONE[country] ?? ZONE.ES, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 const intl = () => INTL_LOCALE[getLocale()] ?? 'es-ES';
 
 export const incomeMoney = (amount: number, currency: string) => formatMoney(amount, currency.toUpperCase());

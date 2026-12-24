@@ -7,6 +7,7 @@ import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons
 import { translate } from '../utils/localize';
 import { getSmaytaToken, smayta, SmaytaApiError, type IncomePeriod, type IncomeTrip, type MyIncome } from '../utils/smayta-api';
 import { dateTimeAt, emptyKey, incomeMoney, kmText, minutesText, periodTitle, routeText, shortDay, taxesLabel, timeAt } from '../utils/smayta-income';
+import { useRefreshOnReturn } from '../hooks/use-refresh-on-return';
 import { BigButton, smaytaErrorMessage } from '../components/SmaytaUi';
 import Amount from '../components/Amount';
 import AmountsToggle from '../components/AmountsToggle';
@@ -100,6 +101,8 @@ const SmaytaIncomeScreen = () => {
             };
         }, [load])
     );
+
+    useRefreshOnReturn(load);
 
     // Lo de antes no se deja debajo de otro periodo: serían cifras de otra fecha.
     const go = (period: IncomePeriod, date: string | null) => {
@@ -233,6 +236,11 @@ const SmaytaIncomeScreen = () => {
                                 </XStack>
                             </Pressable>
                         ))}
+                        {data.trips_more && (
+                            <Text color='$textPrimary' fontSize='$4' py='$3' testID='trips-more'>
+                                {t('tripsMore', { shown: data.trips.length, total: data.trips_count })}
+                            </Text>
+                        )}
                     </YStack>
                 ) : (
                     <YStack>

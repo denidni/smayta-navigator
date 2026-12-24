@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Share, Text as NativeText } from 'react-native';
+import { AppState, Share, Text as NativeText } from 'react-native';
 import SmaytaIncomeScreen from '../src/screens/SmaytaIncomeScreen';
 import SmaytaReceiptScreen from '../src/screens/SmaytaReceiptScreen';
 import DriverDashboardScreen from '../src/screens/DriverDashboardScreen';
@@ -13,6 +13,7 @@ let mockDriver = { isOnline: true, isTracking: true };
 const mockStore = {};
 jest.mock('@react-navigation/native', () => ({
     useNavigation: () => mockNavigation,
+    useIsFocused: () => true,
     useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
 }));
 jest.mock('@fortawesome/react-native-fontawesome', () => ({ FontAwesomeIcon: () => null }));
@@ -99,11 +100,13 @@ const textOf = (tree) =>
         .findAllByType(NativeText)
         .map((node) => [node.props.children].flat().join(''))
         .join('\n');
+const trees = [];
 async function render(element) {
     let tree;
     await ReactTestRenderer.act(async () => {
         tree = ReactTestRenderer.create(element);
     });
+    trees.push(tree);
     return tree;
 }
 const press = (tree, props) => ReactTestRenderer.act(async () => tree.root.findAll((n) => n.props.onPress && Object.entries(props).every(([k, v]) => n.props[k] === v))[0].props.onPress());
@@ -116,6 +119,8 @@ beforeEach(() => {
     getSmaytaToken.mockReturnValue('token');
     smayta.ingresos.mockResolvedValue(income());
 });
+
+afterEach(() => ReactTestRenderer.act(async () => trees.splice(0).forEach((tree) => tree.unmount())));
 
 describe('ingresos del conductor', () => {
     it('separa tarifa, comisión, impuestos y ganancia, y dice que es una estimación', async () => {
@@ -191,6 +196,12 @@ describe('ingresos del conductor', () => {
         expect(smayta.ingresos).toHaveBeenLastCalledWith('day', '2026-12-24');
     });
 
+    it('dice que la lista del día no está completa', async () => {
+        expect(textOf(await render(<SmaytaIncomeScreen />))).not.toContain('últimos viajes');
+        smayta.ingresos.mockResolvedValue(income({ trips_more: true, trips_count: 201 }));
+        expect(textOf(await render(<SmaytaIncomeScreen />))).toContain('Aquí salen los 1 últimos viajes de 201');
+    });
+
     it('sin viajes, sin conexión, servidor antiguo, sin cuenta, sin alta y de empresa', async () => {
         smayta.ingresos.mockResolvedValue(income(none));
         expect(textOf(await render(<SmaytaIncomeScreen />))).toContain('No entregaste ningún viaje este día.');
@@ -244,6 +255,25 @@ describe('inicio del conductor', () => {
         expect(textOf(await render(<DriverDashboardScreen />))).toContain('Tu ubicación no se está enviando');
         mockDriver = { isOnline: false, isTracking: false };
         expect(textOf(await render(<DriverDashboardScreen />))).toContain('No te llegan viajes nuevos');
+    });
+
+    it('vuelve a cargar al volver a la app y al cambiar el día', async () => {
+        jest.useFakeTimers({ now: new Date('2026-12-24T22:58:30Z') });
+        try {
+            const tree = await render(<DriverDashboardScreen />);
+            await ReactTestRenderer.act(async () => jest.advanceTimersByTime(60_000));
+            expect(smayta.ingresos).toHaveBeenCalledTimes(1);
+            smayta.ingresos.mockResolvedValue(income({ ...none, from: '2026-12-25', to: '2026-12-25' }));
+            // Las 00:00 en España.
+            await ReactTestRenderer.act(async () => jest.advanceTimersByTime(60_000));
+            expect(smayta.ingresos).toHaveBeenCalledTimes(2);
+            expect(textOf(tree)).not.toContain('18 EUR');
+            await ReactTestRenderer.act(async () => AppState.addEventListener.mock.calls.forEach(([, onChange]) => onChange('active')));
+            expect(smayta.ingresos).toHaveBeenCalledTimes(3);
+            await ReactTestRenderer.act(async () => trees.splice(0).forEach((open) => open.unmount()));
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     it('un fallo no deja cifras viejas y sin cuenta invita a entrar', async () => {

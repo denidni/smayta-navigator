@@ -698,6 +698,7 @@
             "taxesES": "VAT paid by the customer",
             "taxesDZ": "VAT and stamp duty paid by the customer",
             "taxesHint": "Smayta declares it. It is not part of your fare or your earnings.",
+            "tripsMore": "Showing the last {{shown}} of {{total}} trips. The totals above include all of them. If you need the receipt for another one, ask Smayta.",
             "trips": "Trips",
             "km": "Kilometres",
             "time": "Time on trips",

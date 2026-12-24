@@ -698,6 +698,7 @@
             "taxesES": "IVA que pagó el cliente",
             "taxesDZ": "TVA y timbre que pagó el cliente",
             "taxesHint": "Lo declara Smayta. No está en tu tarifa ni en tu ganancia.",
+            "tripsMore": "Aquí salen los {{shown}} últimos viajes de {{total}}. Los totales de arriba los cuentan todos. Si necesitas el recibo de otro, pídelo a Smayta.",
             "trips": "Viajes",
             "km": "Kilómetros",
             "time": "Tiempo en viaje",

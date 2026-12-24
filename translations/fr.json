@@ -698,6 +698,7 @@
             "taxesES": "TVA payée par le client",
             "taxesDZ": "TVA et timbre payés par le client",
             "taxesHint": "Smayta la déclare. Elle n’est ni dans votre tarif ni dans votre gain.",
+            "tripsMore": "Voici les {{shown}} derniers trajets sur {{total}}. Les totaux ci-dessus les comptent tous. Pour le reçu d'un autre trajet, demandez-le à Smayta.",
             "trips": "Courses",
             "km": "Kilomètres",
             "time": "Temps en course",
