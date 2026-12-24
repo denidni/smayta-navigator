@@ -494,7 +494,7 @@
             "driverTitle": "Chauffeur SmaytaGo",
             "driverNone": "Vous n’êtes pas encore inscrit comme chauffeur.",
             "driverPending": "Smayta examine votre inscription. Documents manquants : {{count}}.",
-            "driverActive": "Vous êtes actif : vous recevez des trajets dans cette application.",
+            "driverActive": "Votre inscription est validée. Les trajets arrivent dans cette application quand vous êtes disponible ; « Solde et portefeuille » indique si quelque chose les bloque.",
             "driverActiveNoApp": "Vous êtes actif. Dans quelques minutes, vous pourrez vous connecter comme chauffeur avec votre téléphone.",
             "driverSuspended": "Votre compte chauffeur est suspendu. Vérifiez vos documents ou les espèces en attente.",
             "openDriver": "Voir mon inscription et mes documents",
@@ -502,7 +502,7 @@
             "signOut": "Se déconnecter du compte Smayta",
             "loginTitle": "Connectez-vous avec votre compte Smayta",
             "registerTitle": "Créez votre compte Smayta",
-            "sameAccount": "C’est le même compte que sur smayta.es : il sert à vous inscrire, voir votre solde et acheter sur Smayta.",
+            "sameAccount": "C’est le même compte que sur le site de Smayta : il sert à vous inscrire, voir votre solde et acheter sur Smayta.",
             "firstName": "Prénom",
             "lastName": "Nom",
             "phone": "Téléphone",
@@ -592,7 +592,7 @@
             "upload": "Envoyer une photo",
             "uploadAgain": "En envoyer un autre",
             "askExpiry": "Quand expire : {{document}} ?",
-            "pdfHint": "Si votre document est un PDF (comme le certificat censal), envoyez-le depuis smayta.es → Mon compte → Chauffeur."
+            "pdfHint": "Si votre document est un PDF (comme le certificat censal), envoyez-le depuis le site de Smayta → Mon compte → Chauffeur."
         },
         "identity": {
             "title": "Vérifiez votre identité",
@@ -657,7 +657,8 @@
                 "purchase": "Achat sur Smayta",
                 "other": "Recharge ou carte cadeau",
                 "driver_commission": "Commission SmaytaGo",
-                "driver_gift": "Cadeau de bienvenue"
+                "driver_gift": "Cadeau de bienvenue",
+                "adjust": "Ajustement de Smayta"
             }
         },
         "cash": {

@@ -494,7 +494,7 @@
             "driverTitle": "SmaytaGo driver",
             "driverNone": "You have not signed up as a driver yet.",
             "driverPending": "Smayta is reviewing your sign-up. Documents missing: {{count}}.",
-            "driverActive": "You are active: you now receive trips in this app.",
+            "driverActive": "Your sign-up is approved. Trips arrive in this app while you are available; “Balance and wallet” shows if anything is holding them back.",
             "driverActiveNoApp": "You are active. In a few minutes you can sign in as a driver with your phone.",
             "driverSuspended": "Your driver account is suspended. Check your documents or pending cash.",
             "openDriver": "See my sign-up and documents",
@@ -502,7 +502,7 @@
             "signOut": "Sign out of Smayta account",
             "loginTitle": "Sign in with your Smayta account",
             "registerTitle": "Create your Smayta account",
-            "sameAccount": "It is the same account as on smayta.es: use it to sign up, see your balance and shop on Smayta.",
+            "sameAccount": "It is the same account as on the Smayta website: use it to sign up, see your balance and shop on Smayta.",
             "firstName": "First name",
             "lastName": "Last name",
             "phone": "Phone",
@@ -592,7 +592,7 @@
             "upload": "Upload photo",
             "uploadAgain": "Upload another",
             "askExpiry": "When does it expire: {{document}}?",
-            "pdfHint": "If your document is a PDF (like the census certificate), upload it at smayta.es → My account → Driver."
+            "pdfHint": "If your document is a PDF (like the census certificate), upload it on the Smayta website → My account → Driver."
         },
         "identity": {
             "title": "Verify your identity",
@@ -657,7 +657,8 @@
                 "purchase": "Smayta purchase",
                 "other": "Top-up or gift card",
                 "driver_commission": "SmaytaGo commission",
-                "driver_gift": "Welcome gift"
+                "driver_gift": "Welcome gift",
+                "adjust": "Smayta adjustment"
             }
         },
         "cash": {

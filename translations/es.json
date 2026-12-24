@@ -494,7 +494,7 @@
             "driverTitle": "Conductor de SmaytaGo",
             "driverNone": "Aún no te has dado de alta como conductor.",
             "driverPending": "Smayta está revisando tu alta. Documentos que faltan: {{count}}.",
-            "driverActive": "Estás activo: ya recibes viajes en esta app.",
+            "driverActive": "Tu alta está aprobada. Los viajes llegan a esta app cuando estás disponible; en «Saldo y cartera» ves si algo los frena.",
             "driverActiveNoApp": "Estás activo. En unos minutos podrás entrar como conductor con tu teléfono.",
             "driverSuspended": "Tu cuenta de conductor está suspendida. Revisa tus documentos o el efectivo pendiente.",
             "openDriver": "Ver mi alta y documentos",
@@ -502,7 +502,7 @@
             "signOut": "Salir de la cuenta Smayta",
             "loginTitle": "Entra con tu cuenta Smayta",
             "registerTitle": "Crea tu cuenta Smayta",
-            "sameAccount": "Es la misma cuenta que en smayta.es: con ella te das de alta, ves tu saldo y compras en Smayta.",
+            "sameAccount": "Es la misma cuenta que en la web de Smayta: con ella te das de alta, ves tu saldo y compras en Smayta.",
             "firstName": "Nombre",
             "lastName": "Apellidos",
             "phone": "Teléfono",
@@ -592,7 +592,7 @@
             "upload": "Subir foto",
             "uploadAgain": "Subir otra",
             "askExpiry": "¿Cuándo caduca: {{document}}?",
-            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista."
+            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde la web de Smayta → Mi cuenta → Transportista."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -657,7 +657,8 @@
                 "purchase": "Compra en Smayta",
                 "other": "Recarga o tarjeta regalo",
                 "driver_commission": "Comisión de SmaytaGo",
-                "driver_gift": "Regalo de bienvenida"
+                "driver_gift": "Regalo de bienvenida",
+                "adjust": "Ajuste de Smayta"
             }
         },
         "cash": {

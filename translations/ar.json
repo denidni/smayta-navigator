@@ -494,7 +494,7 @@
             "driverTitle": "سائق SmaytaGo",
             "driverNone": "لم تسجّل بعد كسائق.",
             "driverPending": "تراجع Smayta تسجيلك. الوثائق الناقصة: {{count}}.",
-            "driverActive": "أنت مفعَّل: تصلك المشاوير في هذا التطبيق.",
+            "driverActive": "تمت الموافقة على تسجيلك. تصلك المشاوير في هذا التطبيق عندما تكون متاحًا، وفي «الرصيد والمحفظة» ترى إن كان هناك ما يمنعها.",
             "driverActiveNoApp": "أنت مفعَّل. بعد دقائق يمكنك الدخول كسائق برقم هاتفك.",
             "driverSuspended": "حساب السائق موقوف. راجع وثائقك أو النقد المعلّق.",
             "openDriver": "عرض تسجيلي ووثائقي",
@@ -502,7 +502,7 @@
             "signOut": "الخروج من حساب Smayta",
             "loginTitle": "ادخل بحسابك في Smayta",
             "registerTitle": "أنشئ حسابك في Smayta",
-            "sameAccount": "هو نفس حسابك في smayta.es: به تسجّل وترى رصيدك وتشتري من Smayta.",
+            "sameAccount": "هو نفس حسابك في موقع Smayta: به تسجّل وترى رصيدك وتشتري من Smayta.",
             "firstName": "الاسم",
             "lastName": "اللقب",
             "phone": "الهاتف",
@@ -592,7 +592,7 @@
             "upload": "رفع صورة",
             "uploadAgain": "رفع أخرى",
             "askExpiry": "متى تنتهي صلاحية: {{document}}؟",
-            "pdfHint": "إذا كانت وثيقتك PDF (مثل الشهادة الضريبية) فارفعها من smayta.es ← حسابي ← السائق."
+            "pdfHint": "إذا كانت وثيقتك PDF (مثل الشهادة الضريبية) فارفعها من موقع Smayta ← حسابي ← السائق."
         },
         "identity": {
             "title": "تحقق من هويتك",
@@ -657,7 +657,8 @@
                 "purchase": "شراء من Smayta",
                 "other": "شحن أو بطاقة هدية",
                 "driver_commission": "عمولة SmaytaGo",
-                "driver_gift": "هدية الترحيب"
+                "driver_gift": "هدية الترحيب",
+                "adjust": "تعديل من Smayta"
             }
         },
         "cash": {
