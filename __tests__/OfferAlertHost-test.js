@@ -3,7 +3,8 @@ import ReactTestRenderer from 'react-test-renderer';
 import { Text as NativeText, Vibration } from 'react-native';
 
 const mockNavigate = jest.fn();
-const mockState = { online: true, nearby: [], dismissed: [] };
+const HERE = { coords: { latitude: 39.986, longitude: -0.051 } };
+const mockState = { online: true, nearby: [], dismissed: [], location: HERE };
 const mockApi = { miOferta: jest.fn(), rechazarOferta: jest.fn(), gananciaOferta: jest.fn(), rutaOferta: jest.fn() };
 const mockFit = jest.fn();
 const mockFindRecord = jest.fn();
@@ -13,7 +14,7 @@ const mockToast = { info: jest.fn(), error: jest.fn() };
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
 jest.mock('@fleetbase/sdk', () => ({ Order: class {} }));
 jest.mock('../src/contexts/AuthContext', () => ({ useAuth: () => ({ driver: { id: 'driver_1' }, isOnline: mockState.online }) }));
-jest.mock('../src/contexts/LocationContext', () => ({ useLocation: () => ({ location: { coords: { latitude: 39.986, longitude: -0.051 } } }) }));
+jest.mock('../src/contexts/LocationContext', () => ({ useLocation: () => ({ location: mockState.location }) }));
 jest.mock('../src/contexts/NotificationContext', () => ({ useNotification: () => ({ addNotificationListener: jest.fn(), removeNotificationListener: jest.fn() }) }));
 jest.mock('../src/contexts/OrderManagerContext', () => ({
     useOrderManager: () => ({
@@ -121,7 +122,7 @@ describe('oferta de viaje a pantalla completa', () => {
         jest.clearAllMocks();
         jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
         jest.spyOn(Vibration, 'cancel').mockImplementation(() => {});
-        Object.assign(mockState, { online: true, nearby: [], dismissed: [] });
+        Object.assign(mockState, { online: true, nearby: [], dismissed: [], location: HERE });
         mockApi.miOferta.mockResolvedValue(null);
         mockApi.rechazarOferta.mockResolvedValue(undefined);
         mockApi.gananciaOferta.mockResolvedValue(null);
@@ -292,6 +293,36 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(mockFit).toHaveBeenCalledTimes(fits);
         expect(mockApi.gananciaOferta.mock.calls).toEqual([['order_a']]);
         expect(mockApi.rutaOferta.mock.calls).toEqual([['order_a', { latitude: 39.986, longitude: -0.051 }]]);
+    });
+
+    it('si la posición llega después de la oferta, pide otra vez la ruta, ya con el tramo a la recogida', async () => {
+        mockState.location = null;
+        mockState.nearby = [mockOrder('order_a')];
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+        mockApi.rutaOferta.mockImplementation(async (_, position) => (position ? ROUTE : { ...ROUTE, to_pickup: null }));
+        const r = await mount();
+        expect(text(r.root)).toContain('1 h 7 min · 8.4 km');
+        expect(text(r.root)).not.toContain('8 min · 2.3 km');
+
+        mockState.location = HERE;
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(500);
+        });
+        expect(text(r.root)).toContain('8 min · 2.3 km');
+
+        // Al moverse o perder el GPS no se vuelve a pedir.
+        for (const location of [{ coords: { latitude: 39.99, longitude: -0.05 } }, null, HERE]) {
+            mockState.location = location;
+            await ReactTestRenderer.act(async () => {
+                jest.advanceTimersByTime(500);
+            });
+        }
+        expect(mockApi.rutaOferta.mock.calls).toEqual([
+            ['order_a', null],
+            ['order_a', { latitude: 39.986, longitude: -0.051 }],
+        ]);
+        expect(mockApi.gananciaOferta).toHaveBeenCalledTimes(1);
+        expect(text(r.root)).toContain('8 min · 2.3 km');
     });
 
     it('con el mapa en grande siguen la cuenta atrás, la ganancia y los botones', async () => {

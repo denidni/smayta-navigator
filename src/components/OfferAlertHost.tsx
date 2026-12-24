@@ -68,6 +68,8 @@ const OfferAlertHost = () => {
     const [declining, setDeclining] = useState(false);
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
     const handled = useRef<Set<string>>(new Set());
+    /** La última ruta pedida: oferta y si se sabía dónde está el conductor. */
+    const routeAsked = useRef<string | null>(null);
 
     const openOrders = useMemo(() => (Array.isArray(nearbyOrders) ? nearbyOrders : []), [nearbyOrders]);
 
@@ -147,29 +149,47 @@ const OfferAlertHost = () => {
         };
     }, [offer?.key]);
 
-    // Lo que gana y la ruta, una vez por oferta. Si algo falla, la oferta sale igual, sin ello.
+    // Lo que gana, una vez por oferta. Si falla, la oferta sale igual, sin ello.
     useEffect(() => {
         setEarnings(null);
-        setRoute(undefined);
         if (!offer) return;
-        const position = positionOf(location);
-        setOrigin(position);
         let alive = true;
         smayta
             .gananciaOferta(offer.orderId)
             .then((e) => alive && setEarnings(e))
             .catch((error: unknown) => console.warn('[Oferta] Sin ganancia:', error));
-        smayta
-            .rutaOferta(offer.orderId, position)
-            .then((r) => alive && setRoute(r))
-            .catch((error: unknown) => {
-                console.warn('[Oferta] Sin ruta:', error);
-                if (alive) setRoute(null);
-            });
         return () => {
             alive = false;
         };
     }, [offer?.key]);
+
+    // Otra oferta: ruta desde cero.
+    useEffect(() => {
+        setRoute(undefined);
+        setOrigin(null);
+        routeAsked.current = null;
+    }, [offer?.key]);
+
+    // La ruta, una vez por oferta. Si al llegar aún no se sabía dónde está el
+    // conductor (app recién abierta), otra vez al saberlo, sin quitar la que se ve.
+    const located = positionOf(location) !== null;
+    useEffect(() => {
+        if (!offer) return;
+        const position = positionOf(location);
+        if (position) setOrigin((current) => current ?? position);
+        // Si el GPS se pierde a mitad, vale la que ya se pidió.
+        const wanted = `${offer.key}:${position ? 'located' : 'unknown'}`;
+        if (routeAsked.current === wanted || routeAsked.current === `${offer.key}:located`) return;
+        routeAsked.current = wanted;
+        const current = () => routeAsked.current === wanted;
+        smayta
+            .rutaOferta(offer.orderId, position)
+            .then((r) => current() && setRoute((shown) => r ?? shown ?? null))
+            .catch((error: unknown) => {
+                console.warn('[Oferta] Sin ruta:', error);
+                if (current()) setRoute((shown) => shown ?? null);
+            });
+    }, [offer?.key, located]);
 
     const seconds = offer ? secondsLeft(offer, now) : 0;
 
