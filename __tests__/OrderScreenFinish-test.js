@@ -103,7 +103,7 @@ jest.mock('../src/utils/smayta-order', () => ({
 jest.mock('../src/utils/location', () => ({ restoreFleetbasePlace: (p) => p }));
 jest.mock('../src/utils/format', () => ({ formatCurrency: String, formatMeters: (m) => `${(m / 1000).toFixed(1)} km`, formatDuration: String, smartHumanize: String }));
 jest.mock('../src/utils/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-jest.mock('../src/utils/localize', () => ({ translate: (key, opts) => (opts ? `${key} ${Object.values(opts).join(' ')}` : key) }));
+jest.mock('../src/utils/localize', () => ({ getLocale: () => 'es', translate: (key, opts) => (opts ? `${key} ${Object.values(opts).join(' ')}` : key) }));
 jest.mock('@fortawesome/react-native-fontawesome', () => ({ FontAwesomeIcon: () => null }));
 jest.mock('@react-native-community/blur', () => ({ BlurView: () => null }));
 jest.mock('react-native-fast-image', () => () => null);
