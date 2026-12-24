@@ -1,4 +1,5 @@
 import React from 'react';
+import { StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { TamaguiProvider, Theme } from 'tamagui';
 import { Toasts } from '@backpackapp-io/react-native-toast';
@@ -24,6 +25,7 @@ function AppContent(): React.JSX.Element {
     return (
         <TamaguiProvider config={config} theme={appTheme}>
             <Theme name={appTheme}>
+                <StatusBar barStyle={appTheme.startsWith('dark') ? 'light-content' : 'dark-content'} />
                 <GestureHandlerRootView style={{ flex: 1 }}>
                     <SafeAreaProvider>
                         <BottomSheetModalProvider>

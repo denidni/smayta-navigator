@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Separator, Spinner, Text, XStack, YStack } from 'tamagui';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash, type WalletMovement } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
 import { prepaidStatus } from '../utils/smayta-prepaid';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
@@ -12,6 +12,14 @@ import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../compon
 const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
 const day = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[getLocale()] ?? 'es-ES', { dateStyle: 'medium' }).format(new Date(iso));
 const money = (amount: number, currency: string) => formatMoney(amount, currency.toUpperCase());
+
+/** Texto de un movimiento del saldo: la comisión que vuelve (viaje anulado) no se llama igual que la cobrada. */
+const movementLabel = (m: WalletMovement) => {
+    if (m.detail === 'driver_commission' && m.amount > 0) return 'driver_commission_back';
+    if (m.detail || m.source) return m.detail ?? m.source;
+    if (m.type === 'adjust') return 'adjust';
+    return m.amount < 0 ? 'purchase' : 'other';
+};
 
 /**
  * «Mi saldo»: la cartera de la cuenta de Smayta (la misma que en la web, para
@@ -184,7 +192,7 @@ const SmaytaWalletScreen = () => {
                         {(wallet.movements ?? []).slice(0, 5).map((m) => (
                             <XStack key={m.id} justifyContent='space-between'>
                                 <Text color='$textSecondary' fontSize='$3' flex={1} numberOfLines={1}>
-                                    {day(m.created_at)} · {translate(`Smayta.wallet.source.${m.detail ?? m.source ?? (m.type === 'adjust' ? 'adjust' : m.amount < 0 ? 'purchase' : 'other')}`)}
+                                    {day(m.created_at)} · {translate(`Smayta.wallet.source.${movementLabel(m)}`)}
                                 </Text>
                                 <Text color='$textPrimary' fontSize='$3' fontWeight='bold'>
                                     {money(m.amount, wallet.currency_code)}

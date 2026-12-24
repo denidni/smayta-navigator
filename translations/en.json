@@ -657,6 +657,7 @@
                 "purchase": "Smayta purchase",
                 "other": "Top-up or gift card",
                 "driver_commission": "SmaytaGo commission",
+                "driver_commission_back": "Commission refund",
                 "driver_gift": "Welcome gift",
                 "adjust": "Smayta adjustment"
             }
