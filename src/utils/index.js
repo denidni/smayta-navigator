@@ -1,8 +1,9 @@
 import Config from 'react-native-config';
-import { Platform, ActionSheetIOS, Alert, Image } from 'react-native';
+import { Platform, ActionSheetIOS, Image } from 'react-native';
 import { Collection, lookup } from '@fleetbase/sdk';
 import storage, { getString } from './storage';
 import { capitalize } from './format';
+import { openActionSheet } from './action-sheet';
 import { themes } from '../../tamagui.config';
 import { APP_THEME_KEY } from '../hooks/use-app-theme';
 import { pluralize } from 'inflected';
@@ -480,14 +481,7 @@ export function showActionSheet({ title, message, options, cancelButtonIndex, de
             }
         );
     } else if (Platform.OS === 'android') {
-        // Android Alert
-        const buttons = options.map((option, index) => ({
-            text: option,
-            onPress: () => onSelect && onSelect(index),
-            style: index === cancelButtonIndex ? 'cancel' : index === destructiveButtonIndex ? 'destructive' : 'default',
-        }));
-
-        Alert.alert(title || 'Choose an option', message || '', buttons, { cancelable: true });
+        openActionSheet({ title, message, options, cancelButtonIndex, destructiveButtonIndex, onSelect });
     }
 }
 

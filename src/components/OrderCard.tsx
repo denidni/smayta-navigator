@@ -31,6 +31,9 @@ export const OrderCard = ({ order, onPress }) => {
             }));
     }, [order]);
 
+    // Un viaje cerrado ya no tiene hora de llegada ni de fin.
+    const isClosed = ['completed', 'canceled'].includes(order.getAttribute('status'));
+
     return (
         <Pressable onPress={onPress}>
             <YStack bg='$background' borderRadius='$4' borderWidth={1} borderColor='$borderColor' gap='$3'>
@@ -163,7 +166,9 @@ export const OrderCard = ({ order, onPress }) => {
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
                                             <LoadingText
-                                                text={trackerData.current_destination_eta === -1 ? translate('OrderCard.nA') : formatDuration(trackerData.current_destination_eta)}
+                                                text={
+                                                    isClosed || trackerData.current_destination_eta === -1 ? translate('OrderCard.nA') : formatDuration(trackerData.current_destination_eta)
+                                                }
                                                 numberOfLines={1}
                                                 color='$textSecondary'
                                                 fontSize={12}
@@ -175,7 +180,12 @@ export const OrderCard = ({ order, onPress }) => {
                                             {translate('Smayta.tripCard.end')}
                                         </Text>
                                         <YStack minHeight={INFO_FIELD_VALUE_MIN_HEIGHT}>
-                                            <LoadingText text={trackerData.estimated_completion_time_formatted} numberOfLines={1} color='$textSecondary' fontSize={12} />
+                                            <LoadingText
+                                                text={isClosed ? translate('OrderCard.nA') : trackerData.estimated_completion_time_formatted}
+                                                numberOfLines={1}
+                                                color='$textSecondary'
+                                                fontSize={12}
+                                            />
                                         </YStack>
                                     </YStack>
                                 </YStack>

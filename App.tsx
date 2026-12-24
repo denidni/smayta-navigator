@@ -11,6 +11,7 @@ import { SocketClusterProvider } from './src/contexts/SocketClusterContext';
 import { OrderManagerProvider } from './src/contexts/OrderManagerContext';
 import { LanguageProvider } from './src/contexts/LanguageContext';
 import { TempStoreProvider } from './src/contexts/TempStoreContext';
+import ActionSheetHost from './src/components/ActionSheetHost';
 import AppNavigator from './src/navigation/AppNavigator';
 import { ThemeProvider, useThemeContext } from './src/contexts/ThemeContext';
 import { NotificationProvider } from './src/contexts/NotificationContext';
@@ -39,6 +40,7 @@ function AppContent(): React.JSX.Element {
                                                         <ChatProvider>
                                                             <OrderManagerProvider>
                                                                 <AppNavigator />
+                                                                <ActionSheetHost />
                                                                 <Toasts extraInsets={{ bottom: 80 }} />
                                                                 <PortalHost name='MainPortal' />
                                                                 <PortalHost name='BottomSheetPanelPortal' />
