@@ -24,7 +24,7 @@
     "SMAYTA_WEB_URL": "https://tienda.2-31-208-62.sslip.io",
     "PRIVACY_URL": "https://tienda.2-31-208-62.sslip.io/dz/info/donnees-personnelles",
     "TERMS_URL": "https://tienda.2-31-208-62.sslip.io/dz/info/mentions-legales",
-    "FLEETBASE_HOST": "https://api-transporte-test-dz.178-104-19-215.sslip.io",
-    "SOCKETCLUSTER_HOST": "socket-transporte-test-dz.178-104-19-215.sslip.io"
+    "FLEETBASE_HOST": "https://api-transporte-test-dz.5-222-188-46.sslip.io",
+    "SOCKETCLUSTER_HOST": "socket-transporte-test-dz.5-222-188-46.sslip.io"
   }
 }
