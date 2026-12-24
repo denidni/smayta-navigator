@@ -842,6 +842,10 @@
         "farFinish": "Finish",
         "tripEnd": {
             "earned": "You earned",
+            "fare": "Trip fare",
+            "taxes": "Taxes",
+            "paidOnline": "Paid through Smayta: you don't charge the customer anything.",
+            "paidStore": "Store order: Smayta pays you for the trip.",
             "price": "Trip price, before tax",
             "commission": "Smayta commission",
             "cashPrepaid": "You collected {{collected}} in cash and it is yours: {{smayta}} of commission and tax was already taken from your balance when you accepted.",

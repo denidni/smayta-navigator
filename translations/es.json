@@ -842,6 +842,10 @@
         "farFinish": "Terminar",
         "tripEnd": {
             "earned": "Has ganado",
+            "fare": "Tarifa del viaje",
+            "taxes": "Impuestos",
+            "paidOnline": "Pagado a través de Smayta: no cobras nada al cliente.",
+            "paidStore": "Pedido de una tienda: el viaje te lo paga Smayta.",
             "price": "Precio del viaje, sin impuestos",
             "commission": "Comisión de Smayta",
             "cashPrepaid": "Has cobrado {{collected}} en efectivo y es tuyo: {{smayta}} de comisión e impuestos ya salieron de tu saldo al aceptar.",

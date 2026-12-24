@@ -269,7 +269,10 @@ export type MyTrip = {
     /** null: aún no se ha entregado (o el dinero lo cobra su empresa: `company`). */
     earnings: { price: number; commission: number; net: number } | null;
     company: boolean;
-    cash: { collected: number; smayta: number; prepaid: boolean } | null;
+    cash: { collected: number; smayta: number; prepaid: boolean } | null;    /** Lo que pagó el cliente y los impuestos que lleva. null: el precio se corrigió y no se puede separar. */
+    fare?: { total: number; taxes: number } | null;
+    /** Quién paga el viaje: en efectivo, por Smayta o una tienda. */
+    payment?: 'cash' | 'online' | 'store';
 };
 
 export const CANCEL_REASONS = ['customer_absent', 'customer_asked', 'wrong_goods', 'vehicle', 'too_far', 'safety', 'other'] as const;

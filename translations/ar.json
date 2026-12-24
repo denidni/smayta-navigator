@@ -842,6 +842,10 @@
         "farFinish": "إنهاء",
         "tripEnd": {
             "earned": "ربحت",
+            "fare": "سعر الرحلة",
+            "taxes": "الضرائب",
+            "paidOnline": "الدفع عبر Smayta: لا تحصّل شيئًا من الزبون.",
+            "paidStore": "طلب من متجر: Smayta تدفع لك أجرة الرحلة.",
             "price": "سعر الرحلة دون الضرائب",
             "commission": "عمولة Smayta",
             "cashPrepaid": "قبضت {{collected}} نقدًا وهي لك: خُصم {{smayta}} من العمولة والضرائب من رصيدك عند قبول الرحلة.",
