@@ -66,9 +66,12 @@ const OrderPayloadEntities = ({ order, onPress }) => {
                         <Text textAlign='center' color='$textSecondary' numberOfLines={1}>
                             {entity.tracking_number.tracking_number}
                         </Text>
-                        <Text textAlign='center' color='$textSecondary' numberOfLines={1}>
-                            {formatCurrency(entity.price, entity.currency)}
-                        </Text>
+                        {/* Los viajes de Smayta no llevan precio en el bulto: saldría «$0.00». */}
+                        {Number(entity.price) > 0 && (
+                            <Text textAlign='center' color='$textSecondary' numberOfLines={1}>
+                                {formatCurrency(entity.price, entity.currency)}
+                            </Text>
+                        )}
                     </YStack>
                 </YStack>
             </Pressable>

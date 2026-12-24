@@ -57,7 +57,11 @@
         "languageChanged": "Ahora en {{selectedLanguage}}.",
         "photoChanged": "Foto de perfil cambiada.",
         "photoRemoved": "Foto de perfil eliminada.",
-        "sourceCode": "Código fuente"
+        "sourceCode": "Código fuente",
+        "schemes": {
+            "light": "Claro",
+            "dark": "Oscuro"
+        }
     },
     "ProfileScreen": {
         "organizationChanged": "Ahora en la organización {{selectedOrganization}}."
@@ -416,7 +420,8 @@
         "verifyCode": "Comprobar código",
         "retry": "Reintentar",
         "unableToSendSms": "No se ha podido enviar el SMS.",
-        "yourVerificationCodeWasSentVia": "Te hemos enviado el código por"
+        "yourVerificationCodeWasSentVia": "Te hemos enviado el código por",
+        "codeSentTo": "Código enviado a {{phone}}"
     },
     "Smayta": {
         "chooseNavigationApp": "¿Con qué app quieres navegar?",
@@ -461,7 +466,10 @@
             "scan": "Código QR",
             "signatureLong": "Firma del cliente",
             "photoLong": "Foto del paquete entregado",
-            "scanLong": "Escanear el código"
+            "scanLong": "Escanear el código",
+            "signHere": "Firma aquí arriba",
+            "clear": "Borrar",
+            "confirm": "Confirmar"
         },
         "login": {
             "becomeDriver": "Quiero ser conductor: darme de alta"
@@ -495,7 +503,7 @@
             "driverTitle": "Conductor de SmaytaGo",
             "driverNone": "Aún no te has dado de alta como conductor.",
             "driverPending": "Smayta está revisando tu alta. Documentos que faltan: {{count}}.",
-            "driverActive": "Estás activo: ya recibes viajes en esta app.",
+            "driverActive": "Tu alta está aprobada. Los viajes llegan a esta app cuando estás disponible; en «Saldo y cartera» ves si algo los frena.",
             "driverActiveNoApp": "Estás activo. En unos minutos podrás entrar como conductor con tu teléfono.",
             "driverSuspended": "Tu cuenta de conductor está suspendida. Revisa tus documentos o el efectivo pendiente.",
             "openDriver": "Ver mi alta y documentos",
@@ -503,7 +511,7 @@
             "signOut": "Salir de la cuenta Smayta",
             "loginTitle": "Entra con tu cuenta Smayta",
             "registerTitle": "Crea tu cuenta Smayta",
-            "sameAccount": "Es la misma cuenta que en smayta.es: con ella te das de alta, ves tu saldo y compras en Smayta.",
+            "sameAccount": "Es la misma cuenta que en la web de Smayta: con ella te das de alta, ves tu saldo y compras en Smayta.",
             "firstName": "Nombre",
             "lastName": "Apellidos",
             "phone": "Teléfono",
@@ -593,7 +601,7 @@
             "upload": "Subir foto",
             "uploadAgain": "Subir otra",
             "askExpiry": "¿Cuándo caduca: {{document}}?",
-            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista."
+            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde la web de Smayta → Mi cuenta → Transportista."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -658,7 +666,9 @@
                 "purchase": "Compra en Smayta",
                 "other": "Recarga o tarjeta regalo",
                 "driver_commission": "Comisión de SmaytaGo",
-                "driver_gift": "Regalo de bienvenida"
+                "driver_gift": "Regalo de bienvenida",
+                "driver_commission_back": "Devolución de la comisión",
+                "adjust": "Ajuste de Smayta"
             }
         },
         "cash": {
@@ -670,7 +680,8 @@
             "titleEither": "Otra opción: ingresar todo el efectivo",
             "either": "Solo tienes que hacer una de las dos cosas: recargar tu saldo para pagar la comisión y quedarte el efectivo, o ingresar aquí todo el efectivo.",
             "receiptSent": "Justificante enviado. Smayta lo comprobará.",
-            "receiptReview": "Smayta está comprobando tu justificante."
+            "receiptReview": "Smayta está comprobando tu justificante.",
+            "onTrip": "Llevas un viaje en efectivo: al terminarlo vuelves a recibir viajes."
         },
         "vehicle": {
             "title": "Tu vehículo",
@@ -834,7 +845,10 @@
             "owed": "Debes {{owed}} de comisión. Recarga al menos {{missing}} para volver a recibir viajes: se descuenta sola.",
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
             "topup": "Recargar mi saldo",
-            "places": "Dónde recargar en efectivo"
+            "places": "Dónde recargar en efectivo",
+            "open": "Ver mi saldo",
+            "signIn": "Abre tu cuenta de Smayta para ver tu saldo y saber si puedes recibir viajes.",
+            "signInOpen": "Abrir mi cuenta"
         },
         "farTitle": "¿Ya estás en el destino?",
         "farText": "El destino está a {{distance}} de ti. ¿Quieres terminar el viaje de todas formas?",
@@ -907,6 +921,55 @@
                 "cancellation_answered": "Ya no hace falta que contestes.",
                 "cancellation_claim_closed": "Ya no se puede reclamar esta decisión."
             }
-        }
+        },
+        "status": {
+            "created": "Creado",
+            "pending": "Pendiente",
+            "preparing": "En preparación",
+            "assigned": "Asignado",
+            "dispatched": "Publicado",
+            "started": "Empezado",
+            "driver_enroute_to_pickup": "De camino a la recogida",
+            "pickup_ready": "Listo para recoger",
+            "driver_enroute": "De camino a la entrega",
+            "enroute": "En camino",
+            "completed": "Terminado",
+            "canceled": "Anulado",
+            "failed": "Fallido",
+            "in_progress": "En curso",
+            "in_review": "En revisión",
+            "pending_review": "Pendiente de revisar",
+            "resolved": "Resuelto",
+            "closed": "Cerrado",
+            "low": "Baja",
+            "medium": "Media",
+            "high": "Alta",
+            "critical": "Crítica"
+        },
+        "tripCard": {
+            "customer": "Cliente",
+            "customers": "Clientes",
+            "scheduled": "Programado",
+            "proof": "Prueba de entrega",
+            "published": "Publicado",
+            "eta": "Llegada",
+            "end": "Fin previsto",
+            "photo": "Foto",
+            "signature": "Firma",
+            "scan": "Código"
+        },
+        "tripList": {
+            "dayTitle": "Viajes del {{day}}",
+            "trips": "Viajes: {{count}}",
+            "stops": "Paradas pendientes: {{count}}",
+            "active": "Viajes en marcha: {{count}}",
+            "none": "No tienes viajes el {{day}}",
+            "nearby": "Viaje cerca: {{distance}}",
+            "away": "A {{distance}} de ti",
+            "dismissText": "No volverá a salir en tu lista de viajes."
+        },
+        "pickupDone": "Recogida hecha. Ahora ve a la entrega.",
+        "toDropoffFailed": "No se ha podido pasar a la entrega. Vuelve a intentarlo.",
+        "updatingActivityFor": "Actualizando el paso de"
     }
 }

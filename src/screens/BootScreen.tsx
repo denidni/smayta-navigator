@@ -36,6 +36,8 @@ const BootScreen = () => {
 
             const initializeNavigator = async () => {
                 if (!hasFleetbaseConfig()) {
+                    // Sin esto el logotipo tapa el aviso para siempre.
+                    later(() => BootSplash.hide(), 300);
                     return setError(new Error(t('BootScreen.missingRequiredConfigurationKeys')));
                 }
 

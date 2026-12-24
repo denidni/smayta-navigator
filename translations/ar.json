@@ -57,7 +57,11 @@
         "languageChanged": "اللغة الحالية: {{selectedLanguage}}.",
         "photoChanged": "تم تغيير صورة الملف الشخصي.",
         "photoRemoved": "تم حذف صورة الملف الشخصي.",
-        "sourceCode": "الشيفرة المصدرية"
+        "sourceCode": "الشيفرة المصدرية",
+        "schemes": {
+            "light": "فاتح",
+            "dark": "داكن"
+        }
     },
     "ProfileScreen": {
         "organizationChanged": "تم التبديل إلى مؤسسة {{selectedOrganization}}."
@@ -416,7 +420,8 @@
         "verifyCode": "تحقق من الرمز",
         "retry": "إعادة المحاولة",
         "unableToSendSms": "تعذّر إرسال الرسالة القصيرة.",
-        "yourVerificationCodeWasSentVia": "تم إرسال رمز التحقق عبر"
+        "yourVerificationCodeWasSentVia": "تم إرسال رمز التحقق عبر",
+        "codeSentTo": "تم إرسال الرمز إلى {{phone}}"
     },
     "Smayta": {
         "chooseNavigationApp": "بأي تطبيق تريد الملاحة؟",
@@ -461,7 +466,10 @@
             "scan": "رمز QR",
             "signatureLong": "توقيع العميل",
             "photoLong": "صورة الطرد المسلَّم",
-            "scanLong": "مسح الرمز"
+            "scanLong": "مسح الرمز",
+            "signHere": "وقّع أعلاه",
+            "clear": "مسح",
+            "confirm": "تأكيد"
         },
         "login": {
             "becomeDriver": "أريد أن أصبح سائقاً: التسجيل"
@@ -495,7 +503,7 @@
             "driverTitle": "سائق SmaytaGo",
             "driverNone": "لم تسجّل بعد كسائق.",
             "driverPending": "تراجع Smayta تسجيلك. الوثائق الناقصة: {{count}}.",
-            "driverActive": "أنت مفعَّل: تصلك المشاوير في هذا التطبيق.",
+            "driverActive": "تمت الموافقة على تسجيلك. تصلك المشاوير في هذا التطبيق عندما تكون متاحًا، وفي «الرصيد والمحفظة» ترى إن كان هناك ما يمنعها.",
             "driverActiveNoApp": "أنت مفعَّل. بعد دقائق يمكنك الدخول كسائق برقم هاتفك.",
             "driverSuspended": "حساب السائق موقوف. راجع وثائقك أو النقد المعلّق.",
             "openDriver": "عرض تسجيلي ووثائقي",
@@ -503,7 +511,7 @@
             "signOut": "الخروج من حساب Smayta",
             "loginTitle": "ادخل بحسابك في Smayta",
             "registerTitle": "أنشئ حسابك في Smayta",
-            "sameAccount": "هو نفس حسابك في smayta.es: به تسجّل وترى رصيدك وتشتري من Smayta.",
+            "sameAccount": "هو نفس حسابك في موقع Smayta: به تسجّل وترى رصيدك وتشتري من Smayta.",
             "firstName": "الاسم",
             "lastName": "اللقب",
             "phone": "الهاتف",
@@ -593,7 +601,7 @@
             "upload": "رفع صورة",
             "uploadAgain": "رفع أخرى",
             "askExpiry": "متى تنتهي صلاحية: {{document}}؟",
-            "pdfHint": "إذا كانت وثيقتك PDF (مثل الشهادة الضريبية) فارفعها من smayta.es ← حسابي ← السائق."
+            "pdfHint": "إذا كانت وثيقتك PDF (مثل الشهادة الضريبية) فارفعها من موقع Smayta ← حسابي ← السائق."
         },
         "identity": {
             "title": "تحقق من هويتك",
@@ -658,7 +666,9 @@
                 "purchase": "شراء من Smayta",
                 "other": "شحن أو بطاقة هدية",
                 "driver_commission": "عمولة SmaytaGo",
-                "driver_gift": "هدية الترحيب"
+                "driver_gift": "هدية الترحيب",
+                "driver_commission_back": "استرداد العمولة",
+                "adjust": "تعديل من Smayta"
             }
         },
         "cash": {
@@ -670,7 +680,8 @@
             "titleEither": "خيار آخر: إيداع كل المبلغ النقدي",
             "either": "يكفي أن تقوم بأحد الأمرين: اشحن رصيدك لدفع العمولة واحتفظ بالنقد، أو أودِع هنا كل المبلغ النقدي.",
             "receiptSent": "تم إرسال الإيصال. ستتحقق منه Smayta.",
-            "receiptReview": "تتحقق Smayta من إيصالك."
+            "receiptReview": "تتحقق Smayta من إيصالك.",
+            "onTrip": "لديك مشوار نقدي جارٍ: ستصلك مشاوير جديدة بعد إنهائه."
         },
         "vehicle": {
             "title": "مركبتك",
@@ -834,7 +845,10 @@
             "owed": "عليك {{owed}} من العمولة. اشحن {{missing}} على الأقل لتعود لاستقبال الرحلات: تُخصم تلقائيًا.",
             "hint": "عند قبول رحلة نقدية، تُخصم من هنا عمولة Smayta والضرائب فقط. وتحتفظ أنت بالنقود.",
             "topup": "شحن رصيدي",
-            "places": "أين أشحن نقدًا"
+            "places": "أين أشحن نقدًا",
+            "open": "عرض رصيدي",
+            "signIn": "افتح حسابك في Smayta لترى رصيدك وتعرف إن كان بإمكانك استقبال المشاوير.",
+            "signInOpen": "فتح حسابي"
         },
         "farTitle": "هل وصلت إلى الوجهة؟",
         "farText": "الوجهة على بُعد {{distance}} منك. هل تريد إنهاء الرحلة رغم ذلك؟",
@@ -907,6 +921,55 @@
                 "cancellation_answered": "لم نعد بحاجة إلى إجاباتك.",
                 "cancellation_claim_closed": "لم يعد ممكنًا الاعتراض على هذا القرار."
             }
-        }
+        },
+        "status": {
+            "created": "تم الإنشاء",
+            "pending": "قيد الانتظار",
+            "preparing": "قيد التحضير",
+            "assigned": "مُسنَد",
+            "dispatched": "منشور",
+            "started": "بدأ",
+            "driver_enroute_to_pickup": "في الطريق إلى الاستلام",
+            "pickup_ready": "جاهز للاستلام",
+            "driver_enroute": "في الطريق إلى التسليم",
+            "enroute": "في الطريق",
+            "completed": "مكتمل",
+            "canceled": "ملغى",
+            "failed": "فشل",
+            "in_progress": "جارٍ",
+            "in_review": "قيد المراجعة",
+            "pending_review": "في انتظار المراجعة",
+            "resolved": "تم الحل",
+            "closed": "مغلق",
+            "low": "منخفضة",
+            "medium": "متوسطة",
+            "high": "عالية",
+            "critical": "حرجة"
+        },
+        "tripCard": {
+            "customer": "الزبون",
+            "customers": "الزبائن",
+            "scheduled": "الموعد",
+            "proof": "إثبات التسليم",
+            "published": "تاريخ النشر",
+            "eta": "الوصول",
+            "end": "النهاية المتوقعة",
+            "photo": "صورة",
+            "signature": "توقيع",
+            "scan": "رمز"
+        },
+        "tripList": {
+            "dayTitle": "مشاوير {{day}}",
+            "trips": "المشاوير: {{count}}",
+            "stops": "المحطات المتبقية: {{count}}",
+            "active": "المشاوير الجارية: {{count}}",
+            "none": "لا توجد مشاوير يوم {{day}}",
+            "nearby": "مشوار قريب: {{distance}}",
+            "away": "على بعد {{distance}} منك",
+            "dismissText": "لن يظهر بعد الآن في قائمة مشاويرك."
+        },
+        "pickupDone": "تم الاستلام. توجّه الآن إلى مكان التسليم.",
+        "toDropoffFailed": "تعذّر الانتقال إلى التسليم. حاول مرة أخرى.",
+        "updatingActivityFor": "تحديث المرحلة لـ"
     }
 }

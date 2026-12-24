@@ -16,6 +16,7 @@ const DriverOnlineToggle = ({ showLabel = false, ...props }) => {
             setChecked(isOnline);
         } catch (err) {
             console.warn('Error attempting to change driver online status:', err);
+            setChecked(isOnline);
         }
     };
 

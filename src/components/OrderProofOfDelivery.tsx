@@ -6,12 +6,13 @@ import { SimpleGrid } from 'react-native-super-grid';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faTimes, faQrcode } from '@fortawesome/free-solid-svg-icons';
 import { Text, YStack, XStack, useTheme, Button } from 'tamagui';
-import { format } from 'date-fns';
 import FastImage from 'react-native-fast-image';
 import useStorage from '../hooks/use-storage';
 import useFleetbase from '../hooks/use-fleetbase';
 
 import { translate } from '../utils/localize';
+import { formatDateTime } from '../utils/smayta-date';
+import { proofLabel } from '../utils/smayta-status';
 const PROOF_COLUMN_WIDTH = 160;
 
 const OrderProofOfDelivery = ({ order, subject }) => {
@@ -70,10 +71,13 @@ const OrderProofOfDelivery = ({ order, subject }) => {
                         {proof.remarks.endsWith('Signature') && (
                             <FastImage
                                 source={{ uri: proof.raw }}
+                                // La firma ocupa todo el ancho del panel: recortada, no se ve el trazo.
+                                resizeMode='contain'
                                 style={{
                                     width: PROOF_COLUMN_WIDTH - 25,
                                     height: PROOF_COLUMN_WIDTH - 25,
                                     borderRadius: 8,
+                                    backgroundColor: '#fff',
                                 }}
                             />
                         )}
@@ -86,13 +90,13 @@ const OrderProofOfDelivery = ({ order, subject }) => {
                 </YStack>
                 <YStack textAlign='center' alignItems='center' justifyContent='center' width='100%' flex={1}>
                     <Text color='$textPrimary' fontSize='$2' textAlign='center' fontWeight='bold' mb='$1'>
-                        {proof.remarks}
+                        {proofLabel(proof.remarks)}
                     </Text>
                     <Text color='$textSecondary' fontSize='$2' textAlign='center'>
                         {proof.id}
                     </Text>
                     <Text color='$textSecondary' fontSize='$2' textAlign='center'>
-                        {format(proof.created_at, 'MMM d, y HH:mm')}
+                        {formatDateTime(new Date(proof.created_at))}
                     </Text>
                 </YStack>
             </YStack>
@@ -135,10 +139,10 @@ const OrderProofOfDelivery = ({ order, subject }) => {
 
                         <FastImage
                             source={{ uri: fullscreenImage }}
+                            resizeMode='contain'
                             style={{
                                 width: '100%',
                                 height: '100%',
-                                resizeMode: 'contain',
                             }}
                         />
                     </YStack>

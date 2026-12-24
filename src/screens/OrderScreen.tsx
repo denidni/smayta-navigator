@@ -16,6 +16,7 @@ import { toast } from '../utils/toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { activityLabel } from '../utils/smayta-status';
 import { useOrderManager } from '../contexts/OrderManagerContext';
 import { useTempStore } from '../contexts/TempStoreContext';
 import useSocketClusterClient from '../hooks/use-socket-cluster-client';
@@ -49,7 +50,8 @@ import SmaytaStopCard from '../components/SmaytaStopCard';
 import { getSmaytaToken, smayta } from '../utils/smayta-api';
 import { startBusy } from '../utils/smayta-busy';
 import { endOfTrip, farFrom } from '../utils/smayta-trip';
-import { cashToCollect, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
+import { tripBlockReason } from '../utils/smayta-accept';
+import { cashToCollect, dropoffBeforeComplete, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
 import { translate } from '../utils/localize';
 const getOrderDestination = (order, adapter) => {
@@ -75,7 +77,7 @@ const freshLocation = async (trackLocation, last) => {
 };
 
 const isOldAndroid = Platform.OS === 'android' && Platform.Version <= 31;
-const OrderScreen = ({ route }) => {
+const OrderDetails = ({ route }) => {
     const params = route.params || {};
     const theme = useTheme();
     const navigation = useNavigation();
@@ -108,6 +110,7 @@ const OrderScreen = ({ route }) => {
     const isNotStarted = order.isNotStarted && !order.isCanceled && !isOrderPing && order.getAttribute('status') !== 'completed';
     const isNavigatable = (order.isDispatched || order.isInProgress) && !['completed', 'canceled'].includes(order.getAttribute('status')) && !isIncomingAdhoc;
     const isMultipleWaypointOrder = (order.getAttribute('payload.waypoints', []) ?? []).length > 0;
+    const isClosed = ['completed', 'canceled'].includes(order.getAttribute('status'));
     const customFieldKeys = order.getAttribute('custom_fields', []) ?? [];
     const showLoadingOverlay = isLoading('activityUpdate');
     // Alert destination changed state
@@ -268,6 +271,7 @@ const OrderScreen = ({ route }) => {
             try {
                 const updatedOrder = await runWithLoading(order.setDestination(waypoint.id), 'setOrderDestination');
                 updateOrder(updatedOrder);
+                return updatedOrder;
             } catch (err) {
                 console.warn('Error changing order destination:', err);
             }
@@ -335,6 +339,18 @@ const OrderScreen = ({ route }) => {
                 ]);
             }
 
+            // Smayta: en la recogida no se termina el viaje, se pasa a la entrega.
+            const dropoff = dropoffBeforeComplete(order, destination, activity);
+            if (dropoff) {
+                const updatedOrder = await setOrderDestination(dropoff);
+                if (updatedOrder && getOrderDestination(updatedOrder, adapter)?.id === dropoff.id) {
+                    activitySheetRef.current?.closeBottomSheet();
+                    return toast.success(translate('Smayta.pickupDone'));
+                }
+                // Si Fleetbase no lo cambia, se enseña su paso: el conductor no se queda bloqueado.
+                toast.error(translate('Smayta.toDropoffFailed'));
+            }
+
             setNextActivity(activity);
         } catch (err) {
             console.warn('Error fetching next activity for order:', err);
@@ -397,14 +413,14 @@ const OrderScreen = ({ route }) => {
             const previousDestination = getOrderDestination(order, adapter);
 
             isUpdatingActivity.current = true;
-            setLoadingOverlayMessage(translate('Smayta.updatingStatus', { status: activity._resolved_status ?? activity.status }));
+            setLoadingOverlayMessage(translate('Smayta.updatingStatus', { status: activityLabel(activity).title }));
 
             try {
                 const updatedOrder = await runWithLoading(order.updateActivity({ activity, proof: proof?.id }), 'activityUpdate');
                 updateOrder(updatedOrder);
                 setNextActivity([]);
                 setLoadingOverlayMessage(null);
-                toast.success(translate('Smayta.statusUpdated', { status: activity._resolved_status ?? activity.status }));
+                toast.success(translate('Smayta.statusUpdated', { status: activityLabel(activity).title }));
                 if (scanProof) consumeScan(order.id, destination?.id);
 
                 if (updatedOrder.getAttribute('status') === 'completed') {
@@ -462,6 +478,8 @@ const OrderScreen = ({ route }) => {
                     setIsAccepting(true);
 
                     try {
+                        const reason = await tripBlockReason();
+                        if (reason) return toast.error(reason);
                         const startedOrder = await order.start({ assign: driver.id });
                         setOrder(startedOrder);
                     } catch (err) {
@@ -509,6 +527,8 @@ const OrderScreen = ({ route }) => {
             return;
         }
 
+        // Mientras el viaje no es suyo, el canal puede tardar en abrirse: si ya ha salido de la pantalla, se cierra.
+        let mounted = true;
         const listenForUpdates = async () => {
             const listener = await listen(`order.${order.id}`, (event) => {
                 // only reload order if status changed
@@ -520,7 +540,9 @@ const OrderScreen = ({ route }) => {
                     reloadOrder();
                 }
             });
-            if (listener) {
+            if (listener && !mounted) {
+                listener.stop();
+            } else if (listener) {
                 listenerRef.current = listener;
             }
         };
@@ -528,6 +550,7 @@ const OrderScreen = ({ route }) => {
         listenForUpdates();
 
         return () => {
+            mounted = false;
             if (listenerRef.current) {
                 listenerRef.current.stop();
             }
@@ -649,7 +672,7 @@ const OrderScreen = ({ route }) => {
                             onScan={scanCurrentStop}
                         />
                     )}
-                    {!isIncomingAdhoc && (
+                    {!isIncomingAdhoc && !isClosed && (
                         <YStack>
                             <CurrentDestinationSelect
                                 destination={destination}
@@ -825,5 +848,9 @@ const OrderScreen = ({ route }) => {
         </YStack>
     );
 };
+
+// Un viaje, una pantalla: al aceptar otro con uno abierto, la navegación solo cambia los parámetros de esta y, sin la
+// clave, seguiría enseñando y cambiando el anterior.
+const OrderScreen = (props) => <OrderDetails key={props.route.params?.order?.id} {...props} />;
 
 export default OrderScreen;

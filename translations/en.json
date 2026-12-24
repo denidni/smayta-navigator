@@ -57,7 +57,11 @@
         "languageChanged": "Now using {{selectedLanguage}}.",
         "photoChanged": "Profile photo changed.",
         "photoRemoved": "Profile photo removed.",
-        "sourceCode": "Source code"
+        "sourceCode": "Source code",
+        "schemes": {
+            "light": "Light",
+            "dark": "Dark"
+        }
     },
     "ProfileScreen": {
         "organizationChanged": "Switched to {{selectedOrganization}} organization."
@@ -232,7 +236,7 @@
         "navigator": "SmaytaGo",
         "createANewFuelReport": "Create a new Fuel Report",
         "createANewIssue": "Create a new Issue",
-        "dashboardTab": "Dash",
+        "dashboardTab": "Home",
         "ordersTab": "Orders",
         "reportsTab": "Reports",
         "chatTab": "Chat",
@@ -416,7 +420,8 @@
         "verifyCode": "Verify Code",
         "retry": "Retry",
         "unableToSendSms": "Unable to send SMS.",
-        "yourVerificationCodeWasSentVia": "Your verification code was sent via"
+        "yourVerificationCodeWasSentVia": "Your verification code was sent via",
+        "codeSentTo": "Code sent to {{phone}}"
     },
     "Smayta": {
         "chooseNavigationApp": "Which app do you want to navigate with?",
@@ -461,7 +466,10 @@
             "scan": "QR code",
             "signatureLong": "Customer signature",
             "photoLong": "Photo of the delivered parcel",
-            "scanLong": "Scan the code"
+            "scanLong": "Scan the code",
+            "signHere": "Sign above",
+            "clear": "Clear",
+            "confirm": "Confirm"
         },
         "login": {
             "becomeDriver": "I want to drive: sign up"
@@ -495,7 +503,7 @@
             "driverTitle": "SmaytaGo driver",
             "driverNone": "You have not signed up as a driver yet.",
             "driverPending": "Smayta is reviewing your sign-up. Documents missing: {{count}}.",
-            "driverActive": "You are active: you now receive trips in this app.",
+            "driverActive": "Your sign-up is approved. Trips arrive in this app while you are available; “Balance and wallet” shows if anything is holding them back.",
             "driverActiveNoApp": "You are active. In a few minutes you can sign in as a driver with your phone.",
             "driverSuspended": "Your driver account is suspended. Check your documents or pending cash.",
             "openDriver": "See my sign-up and documents",
@@ -503,7 +511,7 @@
             "signOut": "Sign out of Smayta account",
             "loginTitle": "Sign in with your Smayta account",
             "registerTitle": "Create your Smayta account",
-            "sameAccount": "It is the same account as on smayta.es: use it to sign up, see your balance and shop on Smayta.",
+            "sameAccount": "It is the same account as on the Smayta website: use it to sign up, see your balance and shop on Smayta.",
             "firstName": "First name",
             "lastName": "Last name",
             "phone": "Phone",
@@ -593,7 +601,7 @@
             "upload": "Upload photo",
             "uploadAgain": "Upload another",
             "askExpiry": "When does it expire: {{document}}?",
-            "pdfHint": "If your document is a PDF (like the census certificate), upload it at smayta.es → My account → Driver."
+            "pdfHint": "If your document is a PDF (like the census certificate), upload it on the Smayta website → My account → Driver."
         },
         "identity": {
             "title": "Verify your identity",
@@ -658,7 +666,9 @@
                 "purchase": "Smayta purchase",
                 "other": "Top-up or gift card",
                 "driver_commission": "SmaytaGo commission",
-                "driver_gift": "Welcome gift"
+                "driver_gift": "Welcome gift",
+                "driver_commission_back": "Commission refund",
+                "adjust": "Smayta adjustment"
             }
         },
         "cash": {
@@ -670,7 +680,8 @@
             "titleEither": "Another option: deposit all the cash",
             "either": "You only have to do one of the two: top up your balance to pay the commission and keep the cash, or deposit all the cash here.",
             "receiptSent": "Receipt sent. Smayta will check it.",
-            "receiptReview": "Smayta is checking your receipt."
+            "receiptReview": "Smayta is checking your receipt.",
+            "onTrip": "You are on a cash trip: you will get new trips again once you finish it."
         },
         "vehicle": {
             "title": "Your vehicle",
@@ -834,7 +845,10 @@
             "owed": "You owe {{owed}} of commission. Top up at least {{missing}} to receive trips again: it is deducted on its own.",
             "hint": "When you accept a cash trip, only the Smayta commission and taxes are deducted from here. You keep the cash.",
             "topup": "Top up my balance",
-            "places": "Where to top up in cash"
+            "places": "Where to top up in cash",
+            "open": "See my balance",
+            "signIn": "Open your Smayta account to see your balance and whether you can receive trips.",
+            "signInOpen": "Open my account"
         },
         "farTitle": "Are you at the destination?",
         "farText": "The destination is {{distance}} away from you. Do you want to finish the trip anyway?",
@@ -907,6 +921,55 @@
                 "cancellation_answered": "We no longer need your answers.",
                 "cancellation_claim_closed": "This decision can no longer be appealed."
             }
-        }
+        },
+        "status": {
+            "created": "Created",
+            "pending": "Pending",
+            "preparing": "Being prepared",
+            "assigned": "Assigned",
+            "dispatched": "Published",
+            "started": "Started",
+            "driver_enroute_to_pickup": "On the way to pickup",
+            "pickup_ready": "Ready for pickup",
+            "driver_enroute": "On the way to drop-off",
+            "enroute": "On the way",
+            "completed": "Completed",
+            "canceled": "Cancelled",
+            "failed": "Failed",
+            "in_progress": "In progress",
+            "in_review": "In review",
+            "pending_review": "Awaiting review",
+            "resolved": "Resolved",
+            "closed": "Closed",
+            "low": "Low",
+            "medium": "Medium",
+            "high": "High",
+            "critical": "Critical"
+        },
+        "tripCard": {
+            "customer": "Customer",
+            "customers": "Customers",
+            "scheduled": "Scheduled",
+            "proof": "Proof of delivery",
+            "published": "Published",
+            "eta": "Arrival",
+            "end": "Expected end",
+            "photo": "Photo",
+            "signature": "Signature",
+            "scan": "Code"
+        },
+        "tripList": {
+            "dayTitle": "Trips on {{day}}",
+            "trips": "Trips: {{count}}",
+            "stops": "Stops left: {{count}}",
+            "active": "Trips under way: {{count}}",
+            "none": "You have no trips on {{day}}",
+            "nearby": "Trip nearby: {{distance}}",
+            "away": "{{distance}} away",
+            "dismissText": "It will no longer show in your trip list."
+        },
+        "pickupDone": "Pickup done. Now go to the delivery.",
+        "toDropoffFailed": "Could not move on to the delivery. Please try again.",
+        "updatingActivityFor": "Updating the step for"
     }
 }

@@ -41,7 +41,7 @@ const CreateAccountVerifyScreen = ({ route }) => {
             <YStack flex={1} space='$3' padding='$5'>
                 <YStack mb='$4'>
                     <Text fontSize={20} fontWeight='bold'>
-                        Code sent to {phone}
+                        {translate('PhoneLoginVerifyScreen.codeSentTo', { phone })}
                     </Text>
                 </YStack>
                 <OtpInput

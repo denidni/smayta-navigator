@@ -13,6 +13,7 @@ import { toast } from '../utils/toast';
 import { smayta } from '../utils/smayta-api';
 import { cashToCollect } from '../utils/smayta-order';
 import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, type IncomingOffer } from '../utils/smayta-offer';
+import { tripBlockReason } from '../utils/smayta-accept';
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
 import { smaytaErrorMessage } from './SmaytaUi';
 import OfferAlert, { type OfferDetails } from './OfferAlert';
@@ -59,10 +60,22 @@ const OfferAlertHost = () => {
     /** Escribiendo o cerrando otro viaje: la oferta sale como aviso pequeño hasta que la abre o acaba. */
     const busy = useBusy();
     const [opened, setOpened] = useState<string | null>(null);
+    const [checked, setChecked] = useState<{ orders: any[]; blocked: boolean } | null>(null);
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
     const handled = useRef<Set<string>>(new Set());
 
     const openOrders = useMemo(() => (Array.isArray(nearbyOrders) ? nearbyOrders : []), [nearbyOrders]);
+
+    // Bloqueado (sin saldo o con efectivo pendiente), una oferta abierta no sale ni suena. Se pregunta con cada lista
+    // nueva: hasta saberlo no sale ninguna más, y la que ya estaba solo se quita si está bloqueado.
+    useEffect(() => {
+        if (!isOnline || !openOrders.length) return;
+        let alive = true;
+        tripBlockReason().then((reason) => alive && setChecked({ orders: openOrders, blocked: !!reason }));
+        return () => {
+            alive = false;
+        };
+    }, [isOnline, openOrders]);
 
     const checkExclusive = useCallback(async () => {
         try {
@@ -110,9 +123,13 @@ const OfferAlertHost = () => {
     // Qué oferta se enseña.
     useEffect(() => {
         const t = Date.now();
-        const open = isOnline ? nextOpenOffer(openOrders, handled.current, dismissedOrders ?? [], t) : null;
-        setOffer((current) => (isOnline ? pickOffer(current, exclusive, open, t) : null));
-    }, [exclusive, openOrders, dismissedOrders, isOnline, now]);
+        const known = checked?.orders === openOrders ? checked : null;
+        const open = isOnline && known && !known.blocked ? nextOpenOffer(openOrders, handled.current, dismissedOrders ?? [], t) : null;
+        setOffer((current) => {
+            if (!isOnline) return null;
+            return pickOffer(known?.blocked && current?.kind === 'open' ? null : current, exclusive, open, t);
+        });
+    }, [exclusive, openOrders, dismissedOrders, isOnline, checked, now]);
 
     // Reloj de la cuenta atrás (solo con una oferta abierta).
     useEffect(() => {
@@ -190,6 +207,12 @@ const OfferAlertHost = () => {
         setAccepting(true);
         stopRinging();
         try {
+            const reason = current.kind === 'open' ? await tripBlockReason() : null;
+            if (reason) {
+                close(current);
+                toast.error(reason);
+                return;
+            }
             const target = order ?? (await fleetbase.orders.findRecord(current.orderId));
             // En exclusiva ya es suyo: empezarlo es aceptarlo. Abierta: se lo asigna al empezar.
             const started = current.kind === 'exclusive' ? await target.start() : await target.start({ assign: driver.id });

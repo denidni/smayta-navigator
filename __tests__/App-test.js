@@ -26,6 +26,7 @@ jest.mock('../src/contexts/ThemeContext', () => ({
     ThemeProvider: mockProvider,
     useThemeContext: () => ({ appTheme: 'light' }),
 }));
+jest.mock('../src/components/ActionSheetHost', () => () => null);
 jest.mock('../src/navigation/AppNavigator', () => () => null);
 jest.mock('../tamagui.config', () => ({}));
 

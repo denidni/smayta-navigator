@@ -156,8 +156,10 @@ export function formatCurrency(amount = 0, currency = 'USD', currencyDisplay = '
 }
 
 export function formatMeters(meters) {
+    // Un viaje cerrado o sin ruta calculada no trae distancia.
+    if (!Number.isFinite(Number(meters ?? NaN))) return '—';
     if (meters < 1000) {
-        return `${meters} meters`;
+        return `${Math.round(meters)} m`;
     } else {
         const km = meters / 1000;
         // Round to one decimal place

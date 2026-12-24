@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { FlatList, RefreshControl, Platform } from 'react-native';
 import { Text, YStack, XStack, Separator, useTheme } from 'tamagui';
@@ -6,6 +6,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faInfoCircle } from '@fortawesome/free-solid-svg-icons';
 import { endOfYear, format, startOfYear, subDays } from 'date-fns';
 import { formatDuration, formatMeters } from '../utils/format';
+import { getLocale, translate } from '../utils/localize';
+import { calendarLocale, formatDay } from '../utils/smayta-date';
 import { useOrderManager } from '../contexts/OrderManagerContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -17,6 +19,7 @@ import OrderCard from '../components/OrderCard';
 import PastOrderCard from '../components/PastOrderCard';
 import AdhocOrderCard from '../components/AdhocOrderCard';
 import Spacer from '../components/Spacer';
+import SmaytaNoTripsNotice from '../components/SmaytaNoTripsNotice';
 import useStorage from '../hooks/use-storage';
 
 const isAndroid = Platform.OS === 'android';
@@ -30,12 +33,12 @@ const countStops = (orders = []) =>
 
 const sumDuration = (orders = []) =>
     orders.reduce((total, order) => {
-        return total + order.getAttribute('time');
+        return total + (Number(order.getAttribute('time')) || 0);
     }, 0);
 
 const sumDistance = (orders = []) =>
     orders.reduce((total, order) => {
-        return total + order.getAttribute('distance');
+        return total + (Number(order.getAttribute('distance')) || 0);
     }, 0);
 
 const REFRESH_NEARBY_ORDERS_MS = 6000 * 5; // 5 mins
@@ -65,9 +68,12 @@ const DriverOrderManagementScreen = () => {
     const { listen } = useSocketClusterClient();
     const { addNotificationListener, removeNotificationListener } = useNotification();
     const startingDate = subDays(new Date(currentDate), 2);
+    const locale = useMemo(calendarLocale, [getLocale()]);
     const datesWhitelist = [new Date(), { start: startOfYear(new Date()), end: endOfYear(new Date()) }];
-    const todayString = format(new Date(currentDate), 'EEEE');
+    const dayText = formatDay(new Date(currentDate), { day: 'numeric', month: 'long' });
     const activeCurrentOrders = currentOrders.filter((order) => !['completed', 'created', 'canceled'].includes(order.getAttribute('status')));
+    // Primero lo que está en marcha: entre viajes ya cerrados, el conductor abría uno viejo.
+    const sortedCurrentOrders = [...activeCurrentOrders, ...currentOrders.filter((order) => !activeCurrentOrders.includes(order))];
     const stops = countStops(activeCurrentOrders);
     const distance = sumDistance(activeCurrentOrders);
     const duration = sumDuration(activeCurrentOrders);
@@ -183,7 +189,7 @@ const DriverOrderManagementScreen = () => {
             <YStack>
                 <YStack px='$1'>
                     <Text color='$textPrimary' fontSize={18} fontWeight='bold'>
-                        Active Orders: {allActiveOrders.length}
+                        {translate('Smayta.tripList.active', { count: allActiveOrders.length })}
                     </Text>
                 </YStack>
                 <YStack>
@@ -211,7 +217,7 @@ const DriverOrderManagementScreen = () => {
                     <XStack alignItems='center' bg='$info' borderWidth={1} borderColor='$infoBorder' space='$2' px='$3' py='$2' borderRadius='$5' width='100%' flexWrap='wrap'>
                         <FontAwesomeIcon icon={faInfoCircle} color={theme['$infoText'].val} />
                         <Text color='$infoText' fontSize={16}>
-                            No current orders for {format(new Date(currentDate), 'yyyy-MM-dd')}
+                            {translate('Smayta.tripList.none', { day: dayText })}
                         </Text>
                     </XStack>
                 </YStack>
@@ -236,6 +242,8 @@ const DriverOrderManagementScreen = () => {
                 borderColor={isDarkMode ? 'transparent' : '$borderColorWithShadow'}
             >
                 <CalendarStrip
+                    key={locale.name}
+                    locale={locale}
                     scrollable
                     ref={calendar}
                     datesWhitelist={datesWhitelist}
@@ -261,17 +269,17 @@ const DriverOrderManagementScreen = () => {
             </YStack>
             <YStack bg='$surface' px='$3' py='$4' borderBottomWidth={1} borderTopWidth={0} borderColor={isDarkMode ? '$borderColor' : '$borderColorWithShadow'}>
                 <Text color='$textPrimary' fontSize='$8' fontWeight='bold' mb='$1'>
-                    {todayString} orders
+                    {translate('Smayta.tripList.dayTitle', { day: dayText })}
                 </Text>
-                <XStack space='$2' alignItems='center'>
+                <XStack space='$2' alignItems='center' flexWrap='wrap'>
                     <Text color='$textSecondary' fontSize='$5'>
-                        {currentOrders.length} {currentOrders.length > 1 ? 'orders' : 'order'}
+                        {translate('Smayta.tripList.trips', { count: currentOrders.length })}
                     </Text>
                     <Text color='$textSecondary' fontSize='$5'>
                         •
                     </Text>
                     <Text color='$textSecondary' fontSize='$5'>
-                        {stops} {stops > 1 ? 'stops' : 'stop'} left
+                        {translate('Smayta.tripList.stops', { count: stops })}
                     </Text>
                     <Text color='$textSecondary' fontSize='$5'>
                         •
@@ -288,9 +296,14 @@ const DriverOrderManagementScreen = () => {
                 </XStack>
             </YStack>
             <FlatList
-                data={[...nearbyOrders, ...currentOrders]}
+                data={[...nearbyOrders, ...sortedCurrentOrders]}
                 keyExtractor={(order, index) => order.id.toString() + '_' + index}
                 renderItem={renderOrder}
+                ListHeaderComponent={
+                    <YStack px='$3' pt='$3'>
+                        <SmaytaNoTripsNotice />
+                    </YStack>
+                }
                 refreshControl={<RefreshControl refreshing={isFetchingCurrentOrders} onRefresh={reloadCurrentOrders} tintColor={theme['$blue-500'].val} />}
                 showsVerticalScrollIndicator={false}
                 showsHorizontalScrollIndicator={false}
