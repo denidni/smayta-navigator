@@ -10,9 +10,10 @@ import useFleetbase from '../hooks/use-fleetbase';
 import { translate } from '../utils/localize';
 import { getDistance } from '../utils/location';
 import { toast } from '../utils/toast';
-import { smayta } from '../utils/smayta-api';
+import { smayta, type OfferEarnings } from '../utils/smayta-api';
+import type { MapPoint, OfferRoute } from '../utils/offer-route';
 import { cashToCollect } from '../utils/smayta-order';
-import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, type IncomingOffer } from '../utils/smayta-offer';
+import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, tripPayment, type IncomingOffer } from '../utils/smayta-offer';
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
 import { speak, stopSpeaking } from '../utils/smayta-voice';
 import { useHiddenAmounts } from '../utils/smayta-privacy';
@@ -22,7 +23,20 @@ import OfferAlert, { offerSpeech, type OfferDetails } from './OfferAlert';
 /** Cada cuánto se pregunta por ofertas nuevas mientras está conectado (además de con cada aviso de un viaje). */
 export const OFFER_POLL_MS = 15000;
 
-const placeOf = (order: any, key: string) => order?.getAttribute?.(`payload.${key}`) ?? null;
+/** La recogida o la entrega. Un viaje solo con paradas (`waypoints`) empieza en la primera y acaba en la última, como en `stopKind`. */
+function placeOf(order: any, key: 'pickup' | 'dropoff'): any {
+    const place = (k: string) => order?.getAttribute?.(`payload.${k}`) ?? null;
+    if (place('pickup') || place('dropoff')) return place(key);
+    const waypoints = place('waypoints');
+    if (!Array.isArray(waypoints) || waypoints.length < 2) return null;
+    return (key === 'pickup' ? waypoints[0] : waypoints[waypoints.length - 1]) ?? null;
+}
+
+function positionOf(location: any): MapPoint | null {
+    const latitude = Number(location?.coords?.latitude ?? NaN);
+    const longitude = Number(location?.coords?.longitude ?? NaN);
+    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+}
 
 function detailsOf(order: any, location: any): OfferDetails {
     const pickup = placeOf(order, 'pickup');
@@ -34,7 +48,14 @@ function detailsOf(order: any, location: any): OfferDetails {
         toPickup = null;
     }
     const trip = Number(order?.getAttribute?.('distance'));
-    return { pickup, dropoff, toPickup: Number.isFinite(toPickup) ? toPickup : null, tripDistance: Number.isFinite(trip) && trip > 0 ? trip : null, cash: cashToCollect(order) };
+    return {
+        pickup,
+        dropoff,
+        toPickup: Number.isFinite(toPickup) ? toPickup : null,
+        tripDistance: Number.isFinite(trip) && trip > 0 ? trip : null,
+        cash: cashToCollect(order),
+        payment: tripPayment(order),
+    };
 }
 
 /**
@@ -56,6 +77,11 @@ const OfferAlertHost = () => {
     const [loaded, setLoaded] = useState<{ key: string; order: any } | null>(null);
     /** El viaje de esta oferta: al cambiar de oferta, el de la anterior deja de valer en el acto. */
     const order = offer && loaded?.key === offer.key ? loaded.order : null;
+    const [earnings, setEarnings] = useState<OfferEarnings | null>(null);
+    /** undefined: calculándose. */
+    const [route, setRoute] = useState<OfferRoute | null | undefined>(undefined);
+    /** Dónde estaba al llegar la oferta: la ruta sale de ahí y no se vuelve a pedir al moverse. */
+    const [origin, setOrigin] = useState<MapPoint | null>(null);
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
     /** La oferta que el conductor ha silenciado: se calla, pero sigue a la vista y con su tiempo. */
@@ -68,6 +94,10 @@ const OfferAlertHost = () => {
     const hideAmounts = useHiddenAmounts();
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
     const handled = useRef<Set<string>>(new Set());
+    /** La última ruta pedida: oferta y si se sabía dónde está el conductor. */
+    const routeAsked = useRef<string | null>(null);
+    /** Número de la última petición de ruta: una respuesta de otra anterior ya no vale, aunque sea de la misma oferta. */
+    const routeRequest = useRef(0);
 
     const openOrders = useMemo(() => (Array.isArray(nearbyOrders) ? nearbyOrders : []), [nearbyOrders]);
 
@@ -150,6 +180,50 @@ const OfferAlertHost = () => {
             alive = false;
         };
     }, [offer?.key]);
+
+    // Lo que gana, una vez por oferta. Si falla, la oferta sale igual, sin ello.
+    useEffect(() => {
+        setEarnings(null);
+        if (!offer) return;
+        let alive = true;
+        smayta
+            .gananciaOferta(offer.orderId)
+            .then((e) => alive && setEarnings(e))
+            .catch((error: unknown) => console.warn('[Oferta] Sin ganancia:', error));
+        return () => {
+            alive = false;
+        };
+    }, [offer?.key]);
+
+    // Otra oferta: ruta desde cero.
+    useEffect(() => {
+        setRoute(undefined);
+        setOrigin(null);
+        routeAsked.current = null;
+        routeRequest.current += 1;
+    }, [offer?.key]);
+
+    // La ruta, una vez por oferta. Si al llegar aún no se sabía dónde está el
+    // conductor (app recién abierta), otra vez al saberlo, sin quitar la que se ve.
+    const located = positionOf(location) !== null;
+    useEffect(() => {
+        if (!offer) return;
+        const position = positionOf(location);
+        if (position) setOrigin((current) => current ?? position);
+        // Si el GPS se pierde a mitad, vale la que ya se pidió.
+        const wanted = `${offer.key}:${position ? 'located' : 'unknown'}`;
+        if (routeAsked.current === wanted || routeAsked.current === `${offer.key}:located`) return;
+        routeAsked.current = wanted;
+        const request = ++routeRequest.current;
+        const current = () => routeRequest.current === request;
+        smayta
+            .rutaOferta(offer.orderId, position)
+            .then((r) => current() && setRoute((shown) => r ?? shown ?? null))
+            .catch((error: unknown) => {
+                console.warn('[Oferta] Sin ruta:', error);
+                if (current()) setRoute((shown) => shown ?? null);
+            });
+    }, [offer?.key, located]);
 
     const seconds = offer ? secondsLeft(offer, now) : 0;
 
@@ -265,8 +339,14 @@ const OfferAlertHost = () => {
     if (!offer) return null;
     return (
         <OfferAlert
+            // Otra oferta empieza de cero, con el mapa pequeño.
+            key={offer.key}
             offer={offer}
             details={order ? detailsOf(order, location) : null}
+            earnings={earnings}
+            route={route ?? null}
+            routeLoading={route === undefined}
+            driver={origin}
             seconds={seconds}
             fraction={remainingFraction(offer, now)}
             accepting={accepting}
