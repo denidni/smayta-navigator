@@ -124,9 +124,15 @@ export type MiTransportista = {
     vehicle_photos?: { id: string; url: string }[];
     identity: IdentityState;
     identity_required: boolean;
+    /** Argelia: el sello «Profesional verificado»; con él hace facturas. Null en España; servidores antiguos no lo mandan. */
+    professional?: { verified: boolean } | null;
     /** Puntos de 0 a 100 para el reparto (servidores antiguos no los mandan). */
     score?: DriverScore;
 };
+
+/** Factura de un viaje que hizo el conductor al cliente (Argelia, con el sello de profesional). */
+export type DriverInvoice = { id: string; number: string; date: string; route: string; customer: string; total: number; currency_code: string };
+export type DriverInvoices = { facturas: DriverInvoice[]; more: boolean };
 
 /** Puntos del transportista: valoraciones, puntualidad y aceptación (de 0 a 1), últimos 6 meses. */
 export type DriverScore = {
@@ -476,6 +482,16 @@ export const smayta = {
     async webSession(): Promise<string> {
         const { token } = await request<{ token: string }>('/store/sesion-web', { method: 'POST', body: {} });
         return token;
+    },
+
+    /** Las facturas que ha hecho a sus clientes, de 20 en 20 (`after`: la última que ya tiene). */
+    facturas(after?: string): Promise<DriverInvoices> {
+        return request(`/store/transporte/transportista/facturas${after ? `?after=${encodeURIComponent(after)}` : ''}`);
+    },
+
+    /** PDF (base64) de una factura suya. */
+    facturaPdf(id: string): Promise<{ filename: string; data: string }> {
+        return request(`/store/transporte/transportista/facturas/${encodeURIComponent(id)}`);
     },
 
     /** Canjear una tarjeta regalo en la cartera. */
