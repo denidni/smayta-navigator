@@ -11,12 +11,20 @@ xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$app"
 mkdir -p "$out"
 echo "$udid" > "$out/$name.udid"
+failed=0
 shot() { # escena espera archivo [argumentos]
     local scene=$1 wait=$2 file=$3; shift 3
     xcrun simctl terminate "$udid" $id 2>/dev/null || true
     if [ -n "$scene" ]; then set -- -escena "$scene" "$@"; fi
-    xcrun simctl launch "$udid" $id "$@"
+    local pid; pid=$(xcrun simctl launch "$udid" $id "$@" | sed 's/.*: //')
     sleep "$wait"
+    if ! kill -0 "$pid" 2>/dev/null; then
+        echo "::error::$name-$file: la app se cerró sola"
+        xcrun simctl spawn "$udid" log show --last 2m --style compact --predicate 'process == "NavigatorApp" AND (messageType == error OR messageType == fault OR subsystem CONTAINS "react")' | tail -25 | cut -c1-1500
+        ls -t ~/Library/Logs/DiagnosticReports/NavigatorApp* 2>/dev/null | head -1 | xargs -I{} python3 pruebas/iphone-virtual/cierre.py {}
+        failed=1; [ "$file" = es-pagado ] && exit 1
+        return
+    fi
     xcrun simctl io "$udid" screenshot "$out/$name-$file.png"
 }
 # La primera es la app normal, recién instalada; las demás, la oferta.
@@ -32,3 +40,4 @@ shot es-pagado-oscuro 9 es-oscuro
 xcrun simctl ui "$udid" content_size accessibility-large
 shot es-efectivo 9 es-letra-grande
 xcrun simctl ui "$udid" content_size large
+exit $failed

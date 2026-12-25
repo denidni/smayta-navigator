@@ -36,18 +36,36 @@ jobs:
                   echo "ENVFILE=.env.pruebas-es" >> "$GITHUB_ENV"
                   echo "NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
                   cp pruebas/iphone-virtual/index.tsx index.native.tsx
-            - run: cd ios && bundle exec pod install
+            - uses: actions/cache/restore@v5
+              id: app
+              with:
+                  path: app-simulador
+                  key: app-simulador-${{ hashFiles('yarn.lock', 'ios/**', 'config/**') }}
+            - if: steps.app.outputs.cache-hit != 'true'
+              run: cd ios && bundle exec pod install
             - name: Compilar para el simulador
+              if: steps.app.outputs.cache-hit != 'true'
               run: |
                   cd ios
                   xcodebuild -workspace NavigatorApp.xcworkspace -scheme NavigatorApp -configuration Release \
                     -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
                     ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build > ../xcodebuild.log 2>&1 \
                     || { grep -E "error:" ../xcodebuild.log | head -40; tail -40 ../xcodebuild.log; exit 1; }
+                  mkdir ../app-simulador && cp -R build/Build/Products/Release-iphonesimulator/NavigatorApp.app ../app-simulador/
+            - if: steps.app.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v5
+              with:
+                  path: app-simulador
+                  key: ${{ steps.app.outputs.cache-primary-key }}
+            # Sin minimizar: si falla, el error dice dónde.
+            - name: JavaScript de esta versión
+              run: |
+                  npx react-native bundle --platform ios --dev false --minify false --entry-file index.js \
+                    --bundle-output app-simulador/NavigatorApp.app/main.jsbundle --assets-dest app-simulador/NavigatorApp.app > bundle.log 2>&1 || { tail -30 bundle.log; exit 1; }
             - name: Capturas
               run: |
                   xcrun simctl list devicetypes | grep iPhone | tail -12
-                  APP=$PWD/ios/build/Build/Products/Release-iphonesimulator/NavigatorApp.app
+                  APP=$PWD/app-simulador/NavigatorApp.app
                   pick() { xcrun simctl list devicetypes | grep -E "$1" | tail -1 | grep -oE 'com\.apple\.[A-Za-z0-9.-]+'; }
                   pruebas/iphone-virtual/capturas.sh grande "$(pick 'iPhone [0-9]+ Pro \(')" "$APP" capturas
                   pruebas/iphone-virtual/capturas.sh pequeno "$(pick 'iPhone SE \(3rd')" "$APP" capturas || echo "::warning::Sin iPhone pequeño"
