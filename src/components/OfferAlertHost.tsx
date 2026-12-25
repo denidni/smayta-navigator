@@ -15,8 +15,10 @@ import type { MapPoint, OfferRoute } from '../utils/offer-route';
 import { cashToCollect } from '../utils/smayta-order';
 import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, tripPayment, type IncomingOffer } from '../utils/smayta-offer';
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
+import { speak, stopSpeaking } from '../utils/smayta-voice';
+import { useHiddenAmounts } from '../utils/smayta-privacy';
 import { smaytaErrorMessage } from './SmaytaUi';
-import OfferAlert, { type OfferDetails } from './OfferAlert';
+import OfferAlert, { offerSpeech, type OfferDetails } from './OfferAlert';
 
 /** Cada cuánto se pregunta por ofertas nuevas mientras está conectado (además de con cada aviso de un viaje). */
 export const OFFER_POLL_MS = 15000;
@@ -72,14 +74,29 @@ const OfferAlertHost = () => {
     const [now, setNow] = useState(Date.now());
     const [exclusive, setExclusive] = useState<IncomingOffer | null>(null);
     const [offer, setOffer] = useState<IncomingOffer | null>(null);
-    const [order, setOrder] = useState<any>(null);
-    const [earnings, setEarnings] = useState<OfferEarnings | null>(null);
+    const [loaded, setLoaded] = useState<{ key: string; order: any } | null>(null);
+    /** El viaje de esta oferta: al cambiar de oferta, el de la anterior deja de valer en el acto. */
+    const order = offer && loaded?.key === offer.key ? loaded.order : null;
+    const [earned, setEarned] = useState<{ key: string; value: OfferEarnings | null } | null>(null);
+    const [routed, setRouted] = useState<{ key: string; value: OfferRoute | null } | null>(null);
+    const [placed, setPlaced] = useState<{ key: string; value: MapPoint } | null>(null);
+    /** Igual que el viaje: lo de otra oferta no se enseña ni un instante. */
+    const mine = <T,>(saved: { key: string; value: T } | null): T | undefined => (offer && saved?.key === offer.key ? saved.value : undefined);
+    const earnings = mine(earned) ?? null;
     /** undefined: calculándose. */
-    const [route, setRoute] = useState<OfferRoute | null | undefined>(undefined);
+    const route = mine(routed);
     /** Dónde estaba al llegar la oferta: la ruta sale de ahí y no se vuelve a pedir al moverse. */
-    const [origin, setOrigin] = useState<MapPoint | null>(null);
+    const origin = mine(placed) ?? null;
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
+    /** La oferta que el conductor ha silenciado: se calla, pero sigue a la vista y con su tiempo. */
+    const [mutedKey, setMutedKey] = useState<string | null>(null);
+    const muted = !!offer && mutedKey === offer.key;
+    /** Silenciada o ya contestada, aunque el servidor aún no haya respondido: ni suena, ni vibra, ni se lee. */
+    const quiet = muted || accepting || declining;
+    const expired = useRef(false);
+    const spoken = useRef<string | null>(null);
+    const hideAmounts = useHiddenAmounts();
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
     const handled = useRef<Set<string>>(new Set());
     /** La última ruta pedida: oferta y si se sabía dónde está el conductor. */
@@ -110,7 +127,10 @@ const OfferAlertHost = () => {
             setExclusive(null);
             return;
         }
-        ensureOfferChannel(translate('Smayta.offer.channelName'), translate('Smayta.offer.channelDescription'));
+        ensureOfferChannel(translate('Smayta.offer.channelName'), translate('Smayta.offer.channelDescription'), {
+            noVibration: translate('Smayta.alerts.channelNoVibration'),
+            silent: translate('Smayta.alerts.channelSilent'),
+        });
         checkExclusive();
         const interval = setInterval(() => {
             if (AppState.currentState === 'active') checkAll();
@@ -148,17 +168,18 @@ const OfferAlertHost = () => {
 
     // Datos del viaje: de la lista de cercanos o de Fleetbase.
     useEffect(() => {
-        setOrder(null);
+        setLoaded(null);
         if (!offer) return;
+        const { key } = offer;
         const listed = openOrders.find((o: any) => o?.id === offer.orderId);
         if (listed) {
-            setOrder(listed);
+            setLoaded({ key, order: listed });
             return;
         }
         let alive = true;
         fleetbase?.orders
             ?.findRecord(offer.orderId)
-            .then((found: any) => alive && setOrder(typeof found?.getAttribute === 'function' ? found : new Order(found, adapter)))
+            .then((found: any) => alive && setLoaded({ key, order: typeof found?.getAttribute === 'function' ? found : new Order(found, adapter) }))
             .catch((error: unknown) => console.warn('[Oferta] No se pudo cargar el viaje:', error));
         return () => {
             alive = false;
@@ -167,12 +188,13 @@ const OfferAlertHost = () => {
 
     // Lo que gana, una vez por oferta. Si falla, la oferta sale igual, sin ello.
     useEffect(() => {
-        setEarnings(null);
+        setEarned(null);
         if (!offer) return;
+        const { key } = offer;
         let alive = true;
         smayta
             .gananciaOferta(offer.orderId)
-            .then((e) => alive && setEarnings(e))
+            .then((e) => alive && setEarned({ key, value: e }))
             .catch((error: unknown) => console.warn('[Oferta] Sin ganancia:', error));
         return () => {
             alive = false;
@@ -181,8 +203,8 @@ const OfferAlertHost = () => {
 
     // Otra oferta: ruta desde cero.
     useEffect(() => {
-        setRoute(undefined);
-        setOrigin(null);
+        setRouted(null);
+        setPlaced(null);
         routeAsked.current = null;
         routeRequest.current += 1;
     }, [offer?.key]);
@@ -193,19 +215,23 @@ const OfferAlertHost = () => {
     useEffect(() => {
         if (!offer) return;
         const position = positionOf(location);
-        if (position) setOrigin((current) => current ?? position);
+        if (position) setPlaced((saved) => (saved?.key === offer.key ? saved : { key: offer.key, value: position }));
         // Si el GPS se pierde a mitad, vale la que ya se pidió.
         const wanted = `${offer.key}:${position ? 'located' : 'unknown'}`;
         if (routeAsked.current === wanted || routeAsked.current === `${offer.key}:located`) return;
         routeAsked.current = wanted;
         const request = ++routeRequest.current;
-        const current = () => routeRequest.current === request;
+        const { key } = offer;
+        // Si falla o no hay ruta nueva, se queda la que ya se veía de esta oferta.
+        const show = (r: OfferRoute | null) => {
+            if (routeRequest.current === request) setRouted((saved) => ({ key, value: r ?? (saved?.key === key ? saved.value : null) }));
+        };
         smayta
             .rutaOferta(offer.orderId, position)
-            .then((r) => current() && setRoute((shown) => r ?? shown ?? null))
+            .then(show)
             .catch((error: unknown) => {
                 console.warn('[Oferta] Sin ruta:', error);
-                if (current()) setRoute((shown) => shown ?? null);
+                show(null);
             });
     }, [offer?.key, located]);
 
@@ -213,7 +239,7 @@ const OfferAlertHost = () => {
 
     // Sonar y vibrar mientras espera; parar al contestar o caducar.
     useEffect(() => {
-        if (!offer || seconds <= 0) {
+        if (!offer || seconds <= 0 || quiet) {
             stopRinging();
             return;
         }
@@ -221,7 +247,19 @@ const OfferAlertHost = () => {
         const body = pickup?.address ?? pickup?.street1 ?? translate('Smayta.offer.hintOpen');
         startRinging(offer.key, { title: translate(offer.kind === 'exclusive' ? 'Smayta.offer.titleExclusive' : 'Smayta.offer.titleOpen'), body }, seconds);
         updateRinging(offer.key, seconds);
-    }, [offer?.key, seconds, order]);
+    }, [offer?.key, seconds, order, quiet]);
+
+    // Leerla en voz alta, una vez, cuando ya se sabe adónde va.
+    useEffect(() => {
+        if (!offer || !order || quiet || spoken.current === offer.key) return;
+        spoken.current = offer.key;
+        speak(offerSpeech(offer, detailsOf(order, location), secondsLeft(offer, Date.now()), hideAmounts));
+    }, [offer?.key, order, quiet]);
+
+    // Al silenciarla, contestarla, caducar o llegar otra se calla también la voz.
+    useEffect(() => {
+        if (!offer || quiet || spoken.current !== offer.key) stopSpeaking();
+    }, [offer?.key, quiet]);
 
     // Caducada: la abierta sigue en la lista; la exclusiva ya es de otro.
     useEffect(() => {
@@ -230,13 +268,27 @@ const OfferAlertHost = () => {
             if (offer.kind === 'exclusive') {
                 setExclusive(null);
                 toast.info(translate('Smayta.offer.expired'));
+                expired.current = !quiet;
                 reloadCurrentOrders?.();
             }
             setOffer(null);
         }
     }, [offer, seconds]);
 
-    useEffect(() => () => stopRinging(), []);
+    // Después de callar la oferta, para que el aviso no se corte.
+    useEffect(() => {
+        if (offer || !expired.current) return;
+        expired.current = false;
+        speak(translate('Smayta.offer.expired'));
+    }, [offer]);
+
+    useEffect(
+        () => () => {
+            stopRinging();
+            stopSpeaking();
+        },
+        []
+    );
 
     const close = useCallback(
         (o: IncomingOffer) => {
@@ -252,7 +304,6 @@ const OfferAlertHost = () => {
         if (!offer || accepting) return;
         const current = offer;
         setAccepting(true);
-        stopRinging();
         try {
             const target = order ?? (await fleetbase.orders.findRecord(current.orderId));
             // En exclusiva ya es suyo: empezarlo es aceptarlo. Abierta: se lo asigna al empezar.
@@ -276,7 +327,6 @@ const OfferAlertHost = () => {
     const handleDecline = useCallback(async () => {
         if (!offer || declining) return;
         const current = offer;
-        stopRinging();
         if (current.kind === 'open') {
             setDimissedOrders?.((prev: string[]) => [...prev, current.orderId]);
             close(current);
@@ -311,6 +361,9 @@ const OfferAlertHost = () => {
             fraction={remainingFraction(offer, now)}
             accepting={accepting}
             declining={declining}
+            muted={muted}
+            hideAmounts={hideAmounts}
+            onToggleMute={() => setMutedKey(muted ? null : offer.key)}
             onAccept={handleAccept}
             onDecline={handleDecline}
         />

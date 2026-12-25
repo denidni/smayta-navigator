@@ -269,6 +269,16 @@ const DriverAccountScreen = () => {
             onPress: () => navigation.navigate('SmaytaIncome'),
         },
         {
+            title: t('Smayta.titles.safety'),
+            rightComponent: null,
+            onPress: () => navigation.navigate('SmaytaSafety'),
+        },
+        {
+            title: t('Smayta.titles.alerts'),
+            rightComponent: null,
+            onPress: () => navigation.navigate('SmaytaAlerts'),
+        },
+        {
             title: t('Smayta.titles.wallet'),
             rightComponent: null,
             onPress: () => navigation.navigate('SmaytaWallet'),

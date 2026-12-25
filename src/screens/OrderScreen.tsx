@@ -3,7 +3,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { ScrollView, RefreshControl, SafeAreaView, StyleSheet, Alert, Platform } from 'react-native';
 import { Separator, Button, Image, Stack, Text, YStack, XStack, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faFlagCheckered, faCheck, faBan } from '@fortawesome/free-solid-svg-icons';
+import { faFlagCheckered, faCheck, faBan, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import { BlurView } from '@react-native-community/blur';
 import { PortalHost } from '@gorhom/portal';
 import FastImage from 'react-native-fast-image';
@@ -44,6 +44,7 @@ import Spacer from '../components/Spacer';
 import BackButton from '../components/BackButton';
 import SafeSpinner from '../components/SafeSpinner';
 import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/Content';
+import { speak } from '../utils/smayta-voice';
 import SmaytaStopCard from '../components/SmaytaStopCard';
 import { cashToCollect, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
@@ -247,6 +248,8 @@ const OrderScreen = ({ route }) => {
             try {
                 const updatedOrder = await runWithLoading(order.start(params), 'startOrder');
                 updateOrder(updatedOrder);
+                const next = getOrderDestination(updatedOrder, adapter)?.getAttribute('address');
+                if (next) speak(translate('Smayta.alerts.nextStop', { address: next }));
             } catch (err) {
                 console.warn('Error starting order:', err, err.message);
                 const errorMessage = err.message ?? '';
@@ -342,6 +345,16 @@ const OrderScreen = ({ route }) => {
                 setNextActivity([]);
                 setLoadingOverlayMessage(null);
                 toast.success(translate('Smayta.statusUpdated', { status: activity._resolved_status ?? activity.status }));
+                const next = getOrderDestination(updatedOrder, adapter);
+                const goesOn = !['completed', 'canceled'].includes(updatedOrder.getAttribute('status')) && next?.getAttribute('address');
+                speak(
+                    [
+                        translate('Smayta.statusUpdated', { status: activity._resolved_status ?? activity.status }),
+                        goesOn ? translate('Smayta.alerts.nextStop', { address: next.getAttribute('address') }) : null,
+                    ]
+                        .filter(Boolean)
+                        .join('. ')
+                );
                 if (scanProof) consumeScan(order.id, destination?.id);
 
                 const currentDestination = getOrderDestination(updatedOrder, adapter);
@@ -692,9 +705,22 @@ const OrderScreen = ({ route }) => {
                 <Spacer height={200} />
             </ScrollView>
             {!isIncomingAdhoc && (isNotStarted || order.isInProgress) && (
-                <YStack position='absolute' left={0} right={0} bottom={0} px='$3' pt='$3' pb='$5' bg='$background' borderTopWidth={1} borderColor='$borderColor'>
+                <XStack position='absolute' left={0} right={0} bottom={0} px='$3' pt='$3' pb='$5' gap='$2' bg='$background' borderTopWidth={1} borderColor='$borderColor'>
+                    <Button
+                        width={64}
+                        height={60}
+                        p={0}
+                        bg='$error'
+                        borderWidth={1}
+                        borderColor='$errorBorder'
+                        onPress={() => navigation.navigate('SmaytaSafety', { order: order.id })}
+                        accessibilityLabel={translate('Smayta.safety.open')}
+                        testID='open-safety'
+                    >
+                        <FontAwesomeIcon icon={faShieldHalved} color={theme.errorText.val} size={24} />
+                    </Button>
                     {isNotStarted ? (
-                        <Button height={60} onPress={() => startOrder()} bg='$success' borderWidth={1} borderColor='$successBorder' disabled={isLoading('startOrder')}>
+                        <Button flex={1} height={60} onPress={() => startOrder()} bg='$success' borderWidth={1} borderColor='$successBorder' disabled={isLoading('startOrder')}>
                             <Button.Icon>
                                 {isLoading('startOrder') ? <SafeSpinner color={theme.successText.val} /> : <FontAwesomeIcon icon={faFlagCheckered} color={theme.successText.val} size={20} />}
                             </Button.Icon>
@@ -703,7 +729,15 @@ const OrderScreen = ({ route }) => {
                             </Button.Text>
                         </Button>
                     ) : (
-                        <Button height={60} onPress={() => updateOrderActivity()} bg='$success' borderWidth={1} borderColor='$successBorder' disabled={isLoading('nextOrderActivity')}>
+                        <Button
+                            flex={1}
+                            height={60}
+                            onPress={() => updateOrderActivity()}
+                            bg='$success'
+                            borderWidth={1}
+                            borderColor='$successBorder'
+                            disabled={isLoading('nextOrderActivity')}
+                        >
                             <Button.Icon>
                                 {isLoading('nextOrderActivity') ? <SafeSpinner color={theme.successText.val} /> : <FontAwesomeIcon icon={faCheck} color={theme.successText.val} size={20} />}
                             </Button.Icon>
@@ -712,7 +746,7 @@ const OrderScreen = ({ route }) => {
                             </Button.Text>
                         </Button>
                     )}
-                </YStack>
+                </XStack>
             )}
             {isOldAndroid ? (
                 <YStack />

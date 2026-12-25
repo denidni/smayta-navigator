@@ -320,6 +320,29 @@ export type MyIncome = {
     transactions: IncomeTransaction[];
 };
 
+// Seguridad del conductor (docs/transporte.md del repo de Smayta, «Seguridad del conductor»).
+export type HelpKind = 'accident' | 'threat' | 'vehicle' | 'customer' | 'package' | 'minor' | 'other';
+export type DriverHelp = {
+    id: string;
+    kind: HelpKind;
+    detail: string | null;
+    status: 'open' | 'closed';
+    answer: string | null;
+    created_at: string;
+    closed_at: string | null;
+};
+export type MySafety = {
+    trip: {
+        id: string;
+        reference: string;
+        state: string;
+        shareable: boolean;
+        shared_until: string | null;
+        steps: { state: string; at: string }[];
+    } | null;
+    help: DriverHelp[];
+};
+
 export type PhotoFile = { uri: string; name: string; type: string };
 
 /** Oferta en exclusiva (packages/api/src/workflows/transporte/prioridad.ts, `myPendingOffer`). */
@@ -510,6 +533,26 @@ export const smayta = {
     async ingresos(period: IncomePeriod, date?: string | null): Promise<MyIncome | null> {
         const { ingresos } = await request<{ ingresos: MyIncome | null }>(`/store/transporte/transportista/ingresos?period=${period}${date ? `&date=${encodeURIComponent(date)}` : ''}`);
         return ingresos;
+    },
+
+    /** Seguridad: su viaje (`order_…` de Fleetbase), si lo comparte y sus peticiones de ayuda; null si no es conductor. */
+    async seguridad(order?: string | null): Promise<MySafety | null> {
+        const { seguridad } = await request<{ seguridad: MySafety | null }>(`/store/transporte/transportista/seguridad${order ? `?order=${encodeURIComponent(order)}` : ''}`);
+        return seguridad;
+    },
+
+    /** Un enlace nuevo para que otra persona siga su viaje. */
+    async compartirViaje(order: string): Promise<{ url: string; expires_at: string }> {
+        return request('/store/transporte/transportista/seguridad/compartir', { method: 'POST', body: { order } });
+    },
+
+    async dejarDeCompartir(order: string): Promise<void> {
+        await request(`/store/transporte/transportista/seguridad/compartir?order=${encodeURIComponent(order)}`, { method: 'DELETE' });
+    },
+
+    async pedirAyuda(input: { order: string | null; kind: HelpKind; detail: string | null; location: { lat: number; lng: number } | null }): Promise<DriverHelp> {
+        const { ayuda } = await request<{ ayuda: DriverHelp }>('/store/transporte/transportista/seguridad/ayuda', { method: 'POST', body: input });
+        return ayuda;
     },
 
     async efectivo(): Promise<MyCash | null> {

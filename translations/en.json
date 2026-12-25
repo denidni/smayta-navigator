@@ -475,7 +475,12 @@
             "messages": "Messages from Smayta",
             "vehicle": "My vehicle",
             "income": "Earnings",
-            "receipt": "Trip receipt"
+            "receipt": "Trip receipt",
+            "safety": "Safety",
+            "contacts": "Emergency contacts",
+            "help": "Ask Smayta for help",
+            "alerts": "Alerts and voice",
+            "permissions": "Phone permissions"
         },
         "errors": {
             "network": "No connection to Smayta. Check your internet and try again.",
@@ -906,6 +911,9 @@
             "channelDescription": "Rings and vibrates when a trip comes in.",
             "pickup": "Pickup",
             "dropoff": "Delivery",
+            "mute": "Mute this offer",
+            "unmute": "Turn alerts back on",
+            "muteHint": "Only stops the sound, vibration and voice. The time keeps running.",
             "earn": "Estimated earnings",
             "fare": "Trip fare",
             "fareNoTax": "Trip fare, before tax",
@@ -942,6 +950,145 @@
             "hint": "When you accept a cash trip, only the Smayta commission and taxes are deducted from here. You keep the cash.",
             "topup": "Top up my balance",
             "places": "Where to top up in cash"
+        },
+        "safety": {
+            "open": "Safety: emergencies and help",
+            "emergencyHint": "Emergencies. You make the call: Smayta is not an emergency service.",
+            "numbers": {
+                "all": "Emergencies",
+                "gendarmerie": "Gendarmerie",
+                "police": "Police",
+                "civil": "Civil Protection"
+            },
+            "callNumber": "Call {{name}} {{number}}",
+            "dialError": "The phone could not be opened. Dial {{number}}.",
+            "smsError": "Messages could not be opened.",
+            "driving": "You are driving. To type, stop somewhere safe first.",
+            "contacts": "Your contacts",
+            "noContacts": "Add someone you trust so you can alert them with one tap if something happens.",
+            "sms": "SMS",
+            "smsTo": "Write an SMS to {{name}}",
+            "call": "Call",
+            "callTo": "Call {{name}}",
+            "smsHint": "The SMS says that you need help and where you are. You send it, and it works without internet.",
+            "smsHere": "I need help. I am here: {{url}}",
+            "smsHelp": "I need help. Please call me.",
+            "addContact": "Add a contact",
+            "editContacts": "Add or remove contacts",
+            "changeContacts": "Change your contacts",
+            "contactsHint": "Up to {{max}} people. They are saved only on this phone: Smayta cannot see them. Tell each person first.",
+            "name": "Name",
+            "phone": "Phone",
+            "saveContact": "Save contact",
+            "remove": "Remove",
+            "removeContact": "Remove {{name}}",
+            "nameMissing": "Enter the name.",
+            "phoneInvalid": "Enter a valid phone number.",
+            "phoneRepeated": "That phone number is already saved.",
+            "trip": "This trip",
+            "loading": "Loading the trip…",
+            "noTrip": "You have no trip in progress.",
+            "unavailable": "Sharing the trip and asking for help from here are not available in your country yet.",
+            "loginText": "Sign in with your Smayta account to share the trip and ask Smayta for help.",
+            "login": "Sign in with my Smayta account",
+            "retry": "Try again",
+            "tripReference": "Trip {{reference}}",
+            "share": "Share trip",
+            "shareAgain": "Share again",
+            "stopSharing": "Stop sharing",
+            "shareHint": "Whoever gets the link sees where you are, the cities of the trip, your first name and your number plate. They do not see the customer or the address. It expires on delivery or after 24 hours.",
+            "sharedUntil": "You are sharing it. The link stops working on delivery or on {{date}}.",
+            "shareStopped": "You are no longer sharing the trip.",
+            "shareMessage": "Follow my trip with SmaytaGo: {{url}}",
+            "notShareable": "This trip cannot be shared: you have not started it yet or it has ended.",
+            "steps": "Trip steps",
+            "state": {
+                "assigned": "Accepted",
+                "in_transit": "On the move",
+                "delivered": "Delivered",
+                "cancelled": "Cancelled",
+                "failed": "Could not be delivered"
+            },
+            "help": "Help from Smayta",
+            "helpHint": "For anything that is not urgent. Smayta answers you here.",
+            "askHelp": "Ask for help",
+            "askHelpTrip": "Help with this trip",
+            "answer": "Smayta: {{answer}}",
+            "waiting": "Not answered yet",
+            "helpTrip": "Smayta will see the details of trip {{reference}}.",
+            "helpNoTrip": "Smayta will answer you in Safety.",
+            "what": "What is happening?",
+            "kind": {
+                "accident": "Accident",
+                "threat": "Threat or assault",
+                "vehicle": "Breakdown",
+                "customer": "Problem with the customer",
+                "package": "Problem with the goods",
+                "minor": "A minor is involved",
+                "other": "Something else"
+            },
+            "urgentAdvice": "If anyone is hurt or in danger, call emergencies first.",
+            "minorAdvice": "Do not let the minor into the vehicle. Stay somewhere visible and, if they are in danger, call emergencies.",
+            "detail": "Tell us what happened (optional)",
+            "sendPosition": "Send where I am",
+            "sendPositionHint": "Smayta sees it only until you get an answer.",
+            "send": "Send to Smayta",
+            "helpSent": "Sent. Smayta will answer you in Safety.",
+            "position": "Where you are",
+            "positionAt": "Your position at {{time}}. Say it if you are asked.",
+            "positionHint": "Your last position. Say it if you are asked.",
+            "noPosition": "The phone does not know where you are. Check the location permission.",
+            "minors": "Minors",
+            "minorsText": "SmaytaGo carries goods, not people. Do not let a minor into the vehicle. If the person handing over or receiving the parcel looks like a minor, ask for an adult and do not ask them for documents or photos."
+        },
+        "alerts": {
+            "intro": "Choose how the app alerts you when a trip arrives. Even with everything off, you still see the offer and its time.",
+            "sound": "Sound",
+            "soundHint": "Rings while the offer waits for your answer.",
+            "vibration": "Vibration",
+            "voice": "Read aloud",
+            "voiceHint": "Reads offers and trip changes with your phone's voice. People nearby may hear the addresses.",
+            "allOff": "With everything off you may miss offers if you are not looking at the screen.",
+            "noVoice": "Your phone has no voice in this language. Install it in the phone settings, under Text to speech.",
+            "test": "Hear a test",
+            "sample": "This is how I will read your trips.",
+            "nextStop": "Next stop: {{address}}",
+            "channelNoVibration": "Offers without vibration",
+            "channelSilent": "Silent offers"
+        },
+        "permissions": {
+            "intro": "What the app uses on your phone. You can change it at any time.",
+            "allow": "Allow",
+            "allowLabel": "Allow: {{name}}",
+            "settings": "Open the phone settings",
+            "settingsLabel": "Open the phone settings: {{name}}",
+            "state": {
+                "granted": "Allowed",
+                "limited": "Partly allowed",
+                "denied": "Not allowed",
+                "blocked": "Not allowed",
+                "unavailable": "Not available"
+            },
+            "location": {
+                "name": "Location",
+                "why": "To offer you trips nearby and let the customer see where you are. Without it you get no trips."
+            },
+            "background": {
+                "name": "Location with the app closed",
+                "why": "So the trip can still be followed with the screen off. Only while you are available."
+            },
+            "notifications": {
+                "name": "Notifications",
+                "why": "To alert you to a trip even when the app is not open."
+            },
+            "camera": {
+                "name": "Camera",
+                "why": "To scan codes and take the photo of the delivery and of your documents."
+            },
+            "photos": {
+                "name": "Photos",
+                "why": "To choose a photo from your gallery instead of taking one."
+            }
         }
     }
 }

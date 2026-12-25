@@ -69,6 +69,20 @@ jest.mock('../src/utils/smayta-order', () => ({
     cashToCollect: (o) => (o?.getAttribute?.('meta')?.smayta_payment === 'cash' ? { amount: 1500, currency: 'DZD' } : null),
     formatMoney: (a, c) => `${a} ${c}`,
 }));
+const mockVoice = { speak: jest.fn(), stopSpeaking: jest.fn() };
+jest.mock('../src/utils/smayta-voice', () => mockVoice);
+jest.mock('../src/utils/smayta-privacy', () => ({ useHiddenAmounts: () => mockState.hidden, toggleAmounts: () => (mockState.hidden = !mockState.hidden), MASK: '•••••' }));
+// La pantalla de verdad, apuntando lo que recibe en cada pintado.
+const mockShown = [];
+jest.mock('../src/components/OfferAlert', () => {
+    const actual = jest.requireActual('../src/components/OfferAlert');
+    const Real = actual.default;
+    const Spy = (props) => {
+        mockShown.push(props);
+        return <Real {...props} />;
+    };
+    return { ...actual, __esModule: true, default: Spy };
+});
 jest.mock('../src/components/SmaytaUi', () => ({ smaytaErrorMessage: () => 'error' }));
 jest.mock('react-native-notifications', () => ({
     Notifications: { setNotificationChannel: jest.fn(), postLocalNotification: jest.fn(), cancelLocalNotification: jest.fn(), ios: { removeDeliveredNotifications: jest.fn() } },
@@ -124,7 +138,7 @@ describe('oferta de viaje a pantalla completa', () => {
         jest.clearAllMocks();
         jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
         jest.spyOn(Vibration, 'cancel').mockImplementation(() => {});
-        Object.assign(mockState, { online: true, nearby: [], dismissed: [], location: HERE });
+        Object.assign(mockState, { online: true, nearby: [], dismissed: [], location: HERE, hidden: false });
         mockApi.miOferta.mockResolvedValue(null);
         mockApi.rechazarOferta.mockResolvedValue(undefined);
         mockApi.gananciaOferta.mockResolvedValue(null);
@@ -232,6 +246,106 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
         expect(mockToast.info).toHaveBeenCalledWith("Time's up: the trip has gone to another driver.");
         expect(Vibration.cancel).toHaveBeenCalled();
+    });
+
+    it('silenciarla quita el sonido, la vibración y la voz, pero no para el tiempo ni quita la oferta', async () => {
+        mockFindRecord.mockResolvedValue(mockOrder('order_x', { adhoc: false }));
+        mockApi.miOferta.mockResolvedValueOnce({ id: 'trof_5', order_id: 'order_x', seconds_left: 20, seconds_total: 120 }).mockResolvedValue(null);
+        const r = await mount();
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+        const said = mockVoice.speak.mock.calls[0][0];
+        for (const part of ['Trip for you', '1 km to pickup', 'C/ Mayor 1, Castelló', 'Av. del Mar 20, Castelló', '1500 DZD', '20 seconds']) expect(said).toContain(part);
+
+        await ReactTestRenderer.act(async () => byTestID(r.root, 'offer-mute').props.onPress());
+        expect(mockVoice.stopSpeaking).toHaveBeenCalled();
+        Notifications.postLocalNotification.mockClear();
+        Vibration.vibrate.mockClear();
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(12_000);
+        });
+        // Ni en los últimos segundos vuelve a avisar, y el tiempo ha seguido bajando a la vista.
+        expect(Notifications.postLocalNotification).not.toHaveBeenCalled();
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+        expect(text(r.root)).toContain('0:08');
+        for (const id of ['offer-accept', 'offer-decline']) expect(byTestID(r.root, id).props.disabled).toBe(false);
+
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(8500);
+        });
+        expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
+        expect(mockToast.info).toHaveBeenCalled();
+        // La silenció: tampoco se le lee que ha caducado.
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+    });
+
+    it('si una oferta en exclusiva sustituye a la abierta, no se lee con los datos del viaje anterior', async () => {
+        AppState.currentState = 'active';
+        mockState.nearby = [mockOrder('order_a')];
+        const r = await mount();
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+        let arrive;
+        mockFindRecord.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+        mockApi.miOferta.mockResolvedValue({ id: 'trof_6', order_id: 'order_x', seconds_left: 90, seconds_total: 120 });
+        mockVoice.stopSpeaking.mockClear();
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(15_500);
+        });
+        // La nueva ya está en pantalla, pero aún no se sabe adónde va: se calla la anterior y no se lee nada.
+        expect(text(r.root)).toContain('Trip for you');
+        expect(text(r.root)).not.toContain('C/ Mayor 1');
+        expect(mockVoice.stopSpeaking).toHaveBeenCalled();
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+
+        await ReactTestRenderer.act(async () => arrive(mockOrder('order_x', { adhoc: false, 'payload.pickup': place('C/ Nueva 9, Castelló', 39.995, -0.051) })));
+        expect(mockVoice.speak).toHaveBeenCalledTimes(2);
+        expect(mockVoice.speak.mock.calls[1][0]).toContain('C/ Nueva 9');
+    });
+
+    it('al aceptar mientras se carga el viaje, no se lee ni vuelve a sonar', async () => {
+        const waiting = [];
+        mockFindRecord.mockImplementation(() => new Promise((resolve) => waiting.push(resolve)));
+        mockApi.miOferta.mockResolvedValue({ id: 'trof_7', order_id: 'order_x', seconds_left: 60, seconds_total: 120 });
+        const r = await mount();
+        const order = mockOrder('order_x', { adhoc: false });
+        // Sin esperar: la respuesta sigue en marcha.
+        await ReactTestRenderer.act(async () => void byTestID(r.root, 'offer-accept').props.onPress());
+        expect(waiting).toHaveLength(2);
+        Vibration.vibrate.mockClear();
+        Notifications.postLocalNotification.mockClear();
+        await ReactTestRenderer.act(async () => waiting[0](order));
+        await ReactTestRenderer.act(async () => jest.advanceTimersByTime(12_000));
+        expect(mockVoice.speak).not.toHaveBeenCalled();
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+        expect(Notifications.postLocalNotification).not.toHaveBeenCalled();
+        await ReactTestRenderer.act(async () => waiting[1](order));
+        expect(order.start).toHaveBeenCalled();
+        expect(mockVoice.speak).not.toHaveBeenCalled();
+    });
+
+    it('al rechazar se calla en el acto, sin esperar al servidor, y no vuelve a sonar', async () => {
+        mockFindRecord.mockResolvedValue(mockOrder('order_x', { adhoc: false }));
+        mockApi.miOferta.mockResolvedValueOnce({ id: 'trof_8', order_id: 'order_x', seconds_left: 60, seconds_total: 120 }).mockResolvedValue(null);
+        let answer;
+        mockApi.rechazarOferta.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        const r = await mount();
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+        for (const fn of [mockVoice.stopSpeaking, Vibration.vibrate, Vibration.cancel, Notifications.postLocalNotification]) fn.mockClear();
+        await ReactTestRenderer.act(async () => void byTestID(r.root, 'offer-decline').props.onPress());
+        expect(mockVoice.stopSpeaking).toHaveBeenCalled();
+        expect(Vibration.cancel).toHaveBeenCalled();
+        await ReactTestRenderer.act(async () => jest.advanceTimersByTime(12_000));
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+        expect(Notifications.postLocalNotification).not.toHaveBeenCalled();
+        await ReactTestRenderer.act(async () => answer());
+        expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+    });
+
+    it('con los importes ocultos no lee en voz alta lo que cobra', async () => {
+        mockState.hidden = true;
+        mockState.nearby = [mockOrder('order_h')];
+        await mount();
+        expect(mockVoice.speak.mock.calls[0][0]).not.toContain('1500');
     });
 
     const ROUTE = {
@@ -477,6 +591,59 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(has(r, 'offer-map-legend')).toBe(false);
         expect(await padding(320)).toMatchObject({ top: 64, bottom: 32 });
         expect(has(r, 'offer-map-legend')).toBe(true);
+    });
+
+    it('al cambiar de oferta no pinta ni una vez la ganancia, la ruta o el sitio de la anterior', async () => {
+        for (const currency_code of ['eur', 'dzd']) {
+            AppState.currentState = 'active';
+            mockState.nearby = [mockOrder('order_a')];
+            mockState.location = HERE;
+            mockApi.gananciaOferta.mockResolvedValue({ currency_code, fare: 1683, taxes: 283, price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+            mockApi.rutaOferta.mockResolvedValue(ROUTE);
+            const r = await mount();
+            expect(mockShown.at(-1)).toMatchObject({ earnings: { net: 1260 }, route: ROUTE, driver: { latitude: 39.986 } });
+
+            // La exclusiva llega con todo lo suyo aún pendiente y el conductor en otro sitio.
+            mockShown.length = 0;
+            const late = [];
+            const pending = () => new Promise((resolve) => late.push(resolve));
+            mockApi.gananciaOferta.mockImplementation(pending);
+            mockApi.rutaOferta.mockImplementation(pending);
+            mockFindRecord.mockImplementation(pending);
+            mockState.location = null;
+            mockApi.miOferta.mockResolvedValueOnce({ id: `trof_${currency_code}`, order_id: 'order_x', seconds_left: 60, seconds_total: 120 });
+            await ReactTestRenderer.act(async () => {
+                jest.advanceTimersByTime(OFFER_POLL_MS);
+            });
+            const next = mockShown.filter((p) => p.offer.orderId === 'order_x');
+            expect(next.length).toBeGreaterThan(0);
+            for (const p of next) expect(p).toMatchObject({ earnings: null, route: null, routeLoading: true, driver: null, details: null });
+            await ReactTestRenderer.act(async () => r.unmount());
+            mockApi.miOferta.mockResolvedValue(null);
+        }
+    });
+
+    it('con los importes ocultos tapa la ganancia, también al lector de pantalla y con el mapa en grande, y deja enseñarla', async () => {
+        mockState.hidden = true;
+        mockState.nearby = [mockOrder('order_a', { meta: { smayta_payment: 'paid' } })];
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', fare: 1683, taxes: 283, price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+        mockApi.rutaOferta.mockResolvedValue(ROUTE);
+        const r = await mount();
+        const all = () => `${text(r.root)} ${r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string').map((n) => n.props.accessibilityLabel)}`;
+        const amounts = /1683|283|1260|140 DZD/;
+        expect(all()).not.toMatch(amounts);
+        expect(all()).toContain('Estimated earnings: Amount hidden');
+        const toggleMap = () => ReactTestRenderer.act(async () => void byTestID(r.root, 'offer-map-toggle').props.onPress());
+        await toggleMap();
+        expect(all()).toContain('Estimated earnings: Amount hidden');
+        expect(all()).not.toMatch(amounts);
+        await toggleMap();
+        await ReactTestRenderer.act(async () => {
+            byTestID(r.root, 'amounts-toggle').props.onPress();
+            jest.advanceTimersByTime(500);
+        });
+        expect(all()).toContain('Estimated earnings: 1260 DZD');
+        expect(has(r, 'amounts-toggle')).toBe(false);
     });
 
     it('sin coordenadas no hay mapa (ni uno inventado)', async () => {

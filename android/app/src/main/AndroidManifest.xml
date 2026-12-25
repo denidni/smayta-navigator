@@ -59,6 +59,10 @@
     <meta-data android:name="com.google.android.geo.API_KEY" android:value="@string/GOOGLE_MAPS_API_KEY" />
   </application>
   <queries>
+    <!-- SmaytaGo: la voz del teléfono, para leer ofertas y estados -->
+    <intent>
+      <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
     <package android:name="com.instagram.android" />
     <package android:name="com.twitter.android" />
     <package android:name="com.zhiliaoapp.musically" />
