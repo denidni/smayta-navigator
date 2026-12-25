@@ -8,13 +8,14 @@ import { smayta, getSmaytaToken, SmaytaApiError } from '../src/utils/smayta-api'
 import { toggleAmounts } from '../src/utils/smayta-privacy';
 
 const mockNavigation = { navigate: jest.fn() };
+let mockFocused = true;
 let mockLang = 'es';
 let mockDriver = { isOnline: true, isTracking: true };
 const mockStore = {};
 jest.mock('@react-navigation/native', () => ({
     useNavigation: () => mockNavigation,
-    useIsFocused: () => true,
-    useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
+    useIsFocused: () => mockFocused,
+    useFocusEffect: (effect) => require('react').useEffect(() => (mockFocused ? effect() : undefined), [effect, mockFocused]),
 }));
 jest.mock('@fortawesome/react-native-fontawesome', () => ({ FontAwesomeIcon: () => null }));
 jest.mock('../src/utils/storage', () => ({ getBool: (key) => mockStore[key], setBool: (key, value) => (mockStore[key] = value) }));
@@ -114,6 +115,7 @@ const press = (tree, props) => ReactTestRenderer.act(async () => tree.root.findA
 beforeEach(() => {
     jest.clearAllMocks();
     mockLang = 'es';
+    mockFocused = true;
     mockDriver = { isOnline: true, isTracking: true };
     delete mockStore._smayta_hide_amounts;
     getSmaytaToken.mockReturnValue('token');
@@ -353,5 +355,33 @@ describe('Ingresos abiertos cuando cambia el día', () => {
             expect(smayta.ingresos).toHaveBeenCalledTimes(3);
             expect(smayta.ingresos).toHaveBeenLastCalledWith('day', '2026-07-24');
         });
+    });
+});
+
+describe('al volver con otra cuenta', () => {
+    it.each([
+        ['ES', 'Ingresos', SmaytaIncomeScreen],
+        ['DZ', 'Ingresos', SmaytaIncomeScreen],
+        ['ES', 'Inicio', DriverDashboardScreen],
+        ['DZ', 'Inicio', DriverDashboardScreen],
+    ])('%s, %s: no quedan los importes de la anterior ni mientras carga ni si falla', async (country, _name, Screen) => {
+        const currency_code = country === 'DZ' ? 'dzd' : 'eur';
+        const amount = `18 ${currency_code.toUpperCase()}`;
+        smayta.ingresos.mockResolvedValue(income({ country, currency_code }));
+        const tree = await render(<Screen />);
+        expect(textOf(tree)).toContain(amount);
+        const focus = (on) => {
+            mockFocused = on;
+            return ReactTestRenderer.act(async () => tree.update(<Screen />));
+        };
+        await focus(false);
+        getSmaytaToken.mockReturnValue('otra');
+        let fail;
+        smayta.ingresos.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
+        await focus(true);
+        expect(textOf(tree)).not.toContain(amount);
+        await ReactTestRenderer.act(async () => fail(new SmaytaApiError(0)));
+        expect(textOf(tree)).not.toContain(amount);
+        expect(textOf(tree)).not.toContain('Castelló');
     });
 });

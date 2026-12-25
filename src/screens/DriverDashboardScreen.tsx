@@ -39,17 +39,19 @@ const DriverDashboardScreen = () => {
     const { isTracking } = useLocation();
     const { allActiveOrders } = useOrderManager();
     const [signedIn, setSignedIn] = useState(!!getSmaytaToken());
-    const [today, setToday] = useState<MyIncome | null>(null);
+    const [loaded, setLoaded] = useState<{ session: string; income: MyIncome | null } | null>(null);
+    /** Lo de otra cuenta que entró antes no se enseña. */
+    const today = loaded && loaded.session === getSmaytaToken() ? loaded.income : null;
     const [failed, setFailed] = useState(false);
 
     const asked = useRef(0);
 
     const load = useCallback(() => {
         const turn = ++asked.current;
-        const token = !!getSmaytaToken();
-        setSignedIn(token);
-        if (!token) {
-            setToday(null);
+        const session = getSmaytaToken();
+        setSignedIn(!!session);
+        if (!session) {
+            setLoaded(null);
             setFailed(false);
             return;
         }
@@ -57,14 +59,14 @@ const DriverDashboardScreen = () => {
             .ingresos('day')
             .then((income) => {
                 if (turn !== asked.current) return;
-                setToday(income);
+                setLoaded({ session, income });
                 setFailed(false);
             })
             .catch((err) => {
                 if (turn !== asked.current) return;
                 setSignedIn(!!getSmaytaToken());
                 // Las cifras de antes pueden ser de ayer: mejor decir que no se han podido cargar.
-                setToday(null);
+                setLoaded(null);
                 // Un servidor que aún no tiene los ingresos no es un fallo del conductor.
                 setFailed(!(err instanceof SmaytaApiError && [401, 404].includes(err.status)));
             });

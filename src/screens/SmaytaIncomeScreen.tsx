@@ -65,8 +65,9 @@ const Arrow = ({ icon, label, onPress, disabled = false }) => {
 const SmaytaIncomeScreen = () => {
     const navigation = useNavigation<any>();
     const [view, setView] = useState<{ period: IncomePeriod; date: string | null }>({ period: 'day', date: null });
-    // undefined: cargando la primera vez; null: no es conductor.
-    const [income, setIncome] = useState<MyIncome | null | undefined>(undefined);
+    const [loaded, setLoaded] = useState<{ session: string; income: MyIncome | null } | null>(null);
+    /** undefined: cargando la primera vez; null: no es conductor. Lo de otra cuenta que entró antes no se enseña. */
+    const income = loaded && loaded.session === getSmaytaToken() ? loaded.income : undefined;
     const [error, setError] = useState<unknown>(null);
     const [loading, setLoading] = useState(false);
     const [signedIn, setSignedIn] = useState(true);
@@ -74,15 +75,15 @@ const SmaytaIncomeScreen = () => {
 
     const load = useCallback(async () => {
         const turn = ++asked.current;
-        const token = !!getSmaytaToken();
-        setSignedIn(token);
-        if (!token) return;
+        const session = getSmaytaToken();
+        setSignedIn(!!session);
+        if (!session) return;
         setLoading(true);
         try {
             const next = await smayta.ingresos(view.period, view.date);
             // Si ha cambiado de periodo mientras tanto, esta respuesta ya no es la que mira.
             if (turn !== asked.current) return;
-            setIncome(next);
+            setLoaded({ session, income: next });
             setError(null);
         } catch (err) {
             if (turn !== asked.current) return;
@@ -108,7 +109,7 @@ const SmaytaIncomeScreen = () => {
     // Lo de antes no se deja debajo de otro periodo: serían cifras de otra fecha.
     const go = (period: IncomePeriod, date: string | null) => {
         if (period === view.period && date === view.date) return;
-        setIncome(undefined);
+        setLoaded(null);
         setError(null);
         setView({ period, date });
     };
