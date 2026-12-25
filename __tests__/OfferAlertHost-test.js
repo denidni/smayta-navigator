@@ -87,8 +87,7 @@ jest.mock('tamagui', () => {
     );
     Button.Text = NativeText;
     Button.Icon = View;
-    return { Button, Spinner: View, Text: NativeText, XStack: View, YStack: View, getTokenValue: () => 20,
-        useTheme: () => new Proxy({}, { get: () => ({ val: '#000' }) }) };
+    return { Button, Spinner: View, Text: NativeText, XStack: View, YStack: View, getTokenValue: () => 20, useTheme: () => new Proxy({}, { get: () => ({ val: '#000' }) }) };
 });
 
 const OfferAlertHost = require('../src/components/OfferAlertHost').default;
@@ -392,8 +391,9 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(byTestID(r.root, 'offer-accept')).toBeTruthy();
     });
 
-    it('deja libre la cámara del iPhone y, con el mapa bajo, encuadra con menos margen para que la ruta no salga diminuta', async () => {
+    it('deja libre la cámara del iPhone y, con el mapa bajo, encuadra con menos margen y sin la leyenda encima de los puntos', async () => {
         mockState.nearby = [mockOrder('order_a')];
+        mockApi.rutaOferta.mockResolvedValue(ROUTE);
         const r = await mount();
         const node = (id) => r.root.findAll((n) => n.props.testID === id)[0];
         expect([node('offer-alert').props.pt, node('offer-alert').props.pb]).toEqual([69, 34]);
@@ -402,8 +402,10 @@ describe('oferta de viaje a pantalla completa', () => {
             await ReactTestRenderer.act(async () => map.props.onLayout({ nativeEvent: { layout: { height } } }));
             return mockFit.mock.calls.at(-1)[1].edgePadding;
         };
-        expect(await padding(110)).toMatchObject({ top: 36, bottom: 18 });
+        expect(await padding(110)).toMatchObject({ top: 24, bottom: 22 });
+        expect(has(r, 'offer-map-legend')).toBe(false);
         expect(await padding(320)).toMatchObject({ top: 64, bottom: 32 });
+        expect(has(r, 'offer-map-legend')).toBe(true);
     });
 
     it('sin coordenadas no hay mapa (ni uno inventado)', async () => {

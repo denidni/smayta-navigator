@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { Button, Text, XStack, YStack, useTheme } from 'tamagui';
@@ -61,7 +61,9 @@ const OfferMap = ({ route, expanded, onToggle, ...places }: Props) => {
     const { isDarkMode } = useAppTheme();
     const map = useRef<MapView>(null);
     const ready = useRef(false);
-    const height = useRef(0);
+    // En un móvil pequeño el mapa queda bajo: la leyenda de colores taparía los puntos y sale solo al ampliarlo.
+    const [low, setLow] = useState(false);
+    const legend = !!route && (!low || !route.traffic);
     // La cuenta atrás repinta varias veces por segundo: con los mismos puntos no se vuelve a encuadrar (se perdería el zoom del conductor).
     const placesKey = JSON.stringify([places.driver, places.pickup, places.dropoff]);
     const [driver, pickup, dropoff] = useMemo(() => JSON.parse(placesKey) as (MapPoint | null)[], [placesKey]);
@@ -79,9 +81,8 @@ const OfferMap = ({ route, expanded, onToggle, ...places }: Props) => {
         const points = [driver, pickup, dropoff, ...routePoints(route)].filter(Boolean) as MapPoint[];
         if (!ready.current || !points.length) return;
         // En un mapa bajo, los márgenes normales no dejan sitio y la ruta saldría diminuta.
-        const low = height.current > 0 && height.current < 200;
-        map.current?.fitToCoordinates(points, { edgePadding: { top: low ? 36 : 64, right: 56, bottom: low ? 18 : 32, left: 40 }, animated: true });
-    }, [driver, pickup, dropoff, route]);
+        map.current?.fitToCoordinates(points, { edgePadding: { top: low ? (legend ? 54 : 24) : 64, right: low ? 72 : 56, bottom: low ? 22 : 32, left: 40 }, animated: true });
+    }, [driver, pickup, dropoff, route, low, legend]);
     const latestFit = useRef(fit);
     latestFit.current = fit;
 
@@ -106,7 +107,7 @@ const OfferMap = ({ route, expanded, onToggle, ...places }: Props) => {
                 }}
                 // Al cambiar de tamaño (grande o pequeño) se vuelve a ver la ruta entera.
                 onLayout={(event) => {
-                    height.current = event.nativeEvent.layout.height;
+                    setLow(event.nativeEvent.layout.height < 200);
                     latestFit.current();
                 }}
             >
@@ -140,9 +141,20 @@ const OfferMap = ({ route, expanded, onToggle, ...places }: Props) => {
                 />
                 {expanded && <MapButton icon={faArrowsToDot} label={translate('Smayta.offer.mapFit')} onPress={fit} testID='offer-map-fit' />}
             </YStack>
-            {route && (
+            {legend && (
                 // Arriba: abajo va el logotipo de Google, que no se puede tapar.
-                <XStack position='absolute' top={12} left={12} bg={theme.background?.val} borderRadius='$4' px='$3' py='$2' space='$3' pointerEvents='none' testID='offer-map-legend'>
+                <XStack
+                    position='absolute'
+                    top={low ? 6 : 12}
+                    left={12}
+                    bg={theme.background?.val}
+                    borderRadius='$4'
+                    px='$3'
+                    py='$2'
+                    space='$3'
+                    pointerEvents='none'
+                    testID='offer-map-legend'
+                >
                     {route.traffic ? (
                         LEGEND.map(({ speed, label }) => (
                             <XStack key={speed} alignItems='center' space='$1.5'>

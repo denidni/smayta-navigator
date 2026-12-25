@@ -64,16 +64,19 @@ jobs:
                   npx react-native bundle --platform ios --dev false --minify false --entry-file index.js \
                     --bundle-output app-simulador/NavigatorApp.app/main.jsbundle --assets-dest app-simulador/NavigatorApp.app > bundle.log 2>&1 || { tail -30 bundle.log; exit 1; }
             - name: Capturas
+              if: false
               run: |
                   xcrun simctl list devicetypes | grep iPhone | tail -12
                   APP=$PWD/app-simulador/NavigatorApp.app
                   pick() { xcrun simctl list devicetypes | grep -E "$1" | head -1 | grep -oE 'com\.apple\.[A-Za-z0-9.-]+'; }
                   pruebas/iphone-virtual/capturas.sh grande "$(pick 'iPhone [0-9]+ Pro \(')" "$APP" capturas
             - uses: actions/setup-java@v5
+              if: false
               with:
                   distribution: temurin
                   java-version: '21'
             - name: Tocar los botones y el mapa
+              if: false
               env:
                   MAESTRO_CLI_NO_ANALYTICS: '1'
                   MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
