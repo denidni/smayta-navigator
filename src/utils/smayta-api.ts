@@ -71,7 +71,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         json = null;
     }
     if (!response.ok) {
-        if (response.status === 401 && token && init.token === undefined) clearSmaytaToken();
+        // Si mientras tanto se entró con otra cuenta, la caducada es la de antes.
+        if (response.status === 401 && token && init.token === undefined && token === getSmaytaToken()) clearSmaytaToken();
         throw new SmaytaApiError(response.status, json?.message || `HTTP ${response.status}`, typeof json?.code === 'string' ? json.code : undefined);
     }
     return json as T;

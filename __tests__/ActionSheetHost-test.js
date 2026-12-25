@@ -56,9 +56,18 @@ it('la opción de borrar y las demás se leen en todos los temas', async () => {
     for (const [name, theme] of Object.entries(themes)) {
         mockDark = name.startsWith('dark');
         await act(() => openActionSheet({ options: ['Foto', 'Borrar', 'Cancelar'], cancelButtonIndex: 2, destructiveButtonIndex: 1, onSelect }));
-        const colors = ['Foto', 'Borrar', 'Cancelar'].map((option) => tree.root.findAll((node) => node.props.children === option && node.props.color)[0].props.color);
-        colors.forEach((color) => expect([name, color, contrast(theme[color.slice(1)], theme.background) >= 4.5]).toEqual([name, color, true]));
-        expect(colors[1]).not.toBe(colors[0]);
+        for (const pressed of [false, true]) {
+            const rows = [0, 1, 2].map((index) => {
+                const row = tree.root.findAll((node) => node.props.testID === `action-sheet-${index}` && typeof node.props.children === 'function')[0].props.children({ pressed });
+                const { opacity, bg } = row.props;
+                return { opacity, bg, color: row.props.children.props.color };
+            });
+            rows.forEach(({ opacity, bg, color }) =>
+                expect([name, pressed, color, opacity, contrast(theme[color.slice(1)], theme[bg.slice(1)]) >= 4.5]).toEqual([name, pressed, color, undefined, true])
+            );
+            expect(rows[1].color).not.toBe(rows[0].color);
+            expect(rows[1].bg).toBe(pressed ? '$surface' : '$background');
+        }
         await press('action-sheet-1');
         expect(onSelect).toHaveBeenLastCalledWith(1);
     }

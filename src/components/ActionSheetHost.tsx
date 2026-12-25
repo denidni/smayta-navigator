@@ -24,7 +24,7 @@ const ActionSheetHost = () => {
     const cancel = () => choose(cancelButtonIndex);
     // `$errorText` es un rosa pálido para fondos rojos: en claro no se leería.
     const colorOf = (index: number) => {
-        if (index === destructiveButtonIndex) return isDarkMode ? '$errorText' : '$error';
+        if (index === destructiveButtonIndex) return isDarkMode ? '$errorText' : '$red-700';
         return index === cancelButtonIndex ? '$textSecondary' : '$textPrimary';
     };
 
@@ -55,11 +55,15 @@ const ActionSheetHost = () => {
                                     accessibilityRole='button'
                                     testID={`action-sheet-${index}`}
                                     onPress={() => choose(index)}
-                                    style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', paddingHorizontal: 18, opacity: pressed ? 0.5 : 1 })}
                                 >
-                                    <Text color={colorOf(index)} fontSize={17}>
-                                        {option}
-                                    </Text>
+                                    {/* Al pulsar cambia el fondo, no la opacidad: el texto se sigue leyendo. */}
+                                    {({ pressed }) => (
+                                        <YStack minHeight={52} justifyContent='center' px={18} bg={pressed ? '$surface' : '$background'}>
+                                            <Text color={pressed && index === cancelButtonIndex ? '$textPrimary' : colorOf(index)} fontSize={17}>
+                                                {option}
+                                            </Text>
+                                        </YStack>
+                                    )}
                                 </Pressable>
                             ))}
                         </ScrollView>
