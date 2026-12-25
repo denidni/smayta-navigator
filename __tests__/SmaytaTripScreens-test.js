@@ -4,6 +4,7 @@ import { Text as NativeText } from 'react-native';
 
 const mockPopToTop = jest.fn();
 const mockApi = { miViaje: jest.fn(), cancelarViaje: jest.fn(), contestarCancelacion: jest.fn() };
+const mockSession = { token: 'tok' };
 const mockToast = { success: jest.fn(), error: jest.fn() };
 
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ popToTop: mockPopToTop }), useFocusEffect: () => {} }));
@@ -11,7 +12,7 @@ jest.mock('../src/contexts/LocationContext', () => ({ useLocation: () => ({ loca
 jest.mock('../src/contexts/OrderManagerContext', () => ({ useOrderManager: () => ({}) }));
 jest.mock('../src/utils/smayta-api', () => ({
     smayta: mockApi,
-    getSmaytaToken: () => 'tok',
+    getSmaytaToken: () => mockSession.token,
     CANCEL_REASONS: ['customer_absent', 'customer_asked', 'other'],
     SmaytaApiError: class extends Error {},
 }));
@@ -78,7 +79,10 @@ describe('fin del viaje', () => {
         jest.useFakeTimers();
         jest.clearAllMocks();
     });
-    afterEach(() => jest.useRealTimers());
+    afterEach(() => {
+        mockSession.token = 'tok';
+        jest.useRealTimers();
+    });
 
     it('espera a que Smayta haga la cuenta y enseña el neto, la comisión y el efectivo', async () => {
         mockApi.miViaje.mockResolvedValueOnce({ state: 'in_progress', can_cancel: false, currency_code: 'dzd', earnings: null, company: false, cash: null }).mockResolvedValue({
@@ -113,12 +117,30 @@ describe('fin del viaje', () => {
         for (const shown of ['Rue A, Oran', 'Rue B, Oran', '952 DZD', '-152 DZD', '800 DZD', '720 DZD', 'Paid through Smayta']) expect(text(r.root)).toContain(shown);
     });
 
-    it('con un servidor antiguo no insiste y lo dice', async () => {
+    it('si Smayta aún no tiene el viaje, vuelve a preguntar y enseña la cuenta', async () => {
+        mockApi.miViaje
+            .mockResolvedValueOnce(null)
+            .mockResolvedValue({ state: 'delivered', can_cancel: false, currency_code: 'dzd', earnings: { price: 800, commission: 80, net: 720 }, company: false, cash: null });
+        const r = await render(<TripEnd route={route} />);
+        await ReactTestRenderer.act(async () => jest.advanceTimersByTime(1500));
+        expect(mockApi.miViaje).toHaveBeenCalledTimes(2);
+        expect(text(r.root)).toContain('720 DZD');
+    });
+
+    it('con un servidor antiguo deja de preguntar tras unos intentos y lo dice', async () => {
         mockApi.miViaje.mockResolvedValue(null);
         const r = await render(<TripEnd route={route} />);
+        for (let i = 0; i < 20; i++) await ReactTestRenderer.act(async () => jest.advanceTimersByTime(12000));
+        expect(mockApi.miViaje).toHaveBeenCalledTimes(6);
+        expect(text(r.root)).toContain('We do not have the figures for this trip yet');
+    });
+
+    it('sin cuenta de Smayta no insiste', async () => {
+        mockSession.token = null;
+        mockApi.miViaje.mockResolvedValue(null);
+        await render(<TripEnd route={route} />);
         await ReactTestRenderer.act(async () => jest.advanceTimersByTime(60000));
         expect(mockApi.miViaje).toHaveBeenCalledTimes(1);
-        expect(text(r.root)).toContain('We do not have the figures for this trip yet');
     });
 });
 

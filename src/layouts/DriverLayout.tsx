@@ -75,10 +75,13 @@ const DriverLayout = ({ children, state, descriptors, navigation: tabNavigation 
 
                 // SmaytaGo: firmando, escribiendo o cerrando otro viaje, un aviso que llega no le saca de ahí.
                 // Si lo toca, se abre; si es una oferta, sale como aviso pequeño (OfferAlertHost).
-                if (action !== 'opened' && isBusy()) return;
+                // Se mira otra vez antes de cada salto: puede empezar a firmar mientras se carga el pedido.
+                const mustWait = () => action !== 'opened' && isBusy();
+                if (mustWait()) return;
 
                 try {
                     const order = await fleetbase.orders.findRecord(id);
+                    if (mustWait()) return;
                     const orderId = order.id;
                     const { tabName, screenName, screenParams } = getCurrentScreen(tabNavigation);
 
@@ -91,6 +94,7 @@ const DriverLayout = ({ children, state, descriptors, navigation: tabNavigation 
 
                     if (!isOrderModalOpen) {
                         later(() => {
+                            if (mustWait()) return;
                             tabNavigation.navigate('DriverTaskTab', {
                                 screen: 'OrderModal',
                                 params: { order: order.serialize() },

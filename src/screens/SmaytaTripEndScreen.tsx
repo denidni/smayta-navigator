@@ -50,8 +50,8 @@ const SmaytaTripEndScreen = ({ route }) => {
             let retry = true;
             try {
                 found = await smayta.miViaje(orderId);
-                // null: sin cuenta de Smayta o un servidor que aún no lo tiene; insistir no cambia nada.
-                retry = !!found && !found.earnings && !found.company;
+                // null: sin cuenta de Smayta no hay nada que esperar; con ella, puede que el servidor aún no lo tenga.
+                retry = found ? !found.earnings && !found.company : !!getSmaytaToken();
             } catch {
                 retry = true;
             }

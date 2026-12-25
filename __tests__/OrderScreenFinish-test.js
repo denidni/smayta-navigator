@@ -187,6 +187,17 @@ describe('terminar un viaje', () => {
         expect(mockNavigate).toHaveBeenCalledWith('SmaytaTripEnd', { orderId: 'order_1', pickup: 'Rue A, Oran', dropoff: 'Rue B, Oran' });
     });
 
+    it('completar la recogida no pregunta por el destino ni por el efectivo; cerrar el viaje desde ahí, sí', async () => {
+        mockState.fresh = gps(36.7, 3.05);
+        await render('place_a');
+        await choose({ code: 'picked_up', complete: true, status: 'Recogido' });
+        expect(Alert.alert).not.toHaveBeenCalled();
+        expect(global.mockUpdateActivity).toHaveBeenCalledTimes(1);
+        await render('place_a');
+        await choose(finish);
+        expect(Alert.alert.mock.calls[0][0]).toBe('Smayta.farTitle');
+    });
+
     it('un doble toque abre un solo aviso y, tras «aún no», se puede volver a cerrar', async () => {
         mockState.fresh = gps(36.74, 3.06);
         await render();

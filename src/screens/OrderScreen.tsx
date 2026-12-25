@@ -48,7 +48,7 @@ import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/C
 import SmaytaStopCard from '../components/SmaytaStopCard';
 import { getSmaytaToken, smayta } from '../utils/smayta-api';
 import { startBusy } from '../utils/smayta-busy';
-import { endOfTrip, farFrom, headingToDropoff, tripStops } from '../utils/smayta-trip';
+import { endOfTrip, endsTrip, farFrom, headingToDropoff, tripStops } from '../utils/smayta-trip';
 import { cashToCollect, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
 import { translate } from '../utils/localize';
@@ -375,7 +375,8 @@ const OrderScreen = ({ route }) => {
             };
 
             // Smayta: si está lejos del destino, preguntar antes de cerrar (casi siempre es un toque sin querer).
-            if (activity.complete && !options.farConfirmed && !proof) {
+            const ending = endsTrip(order, activity);
+            if (ending && !options.farConfirmed && !proof) {
                 setActivityLoading(activity.code);
                 const meters = farFrom(await freshLocation(trackLocation, location), endOfTrip(order, destination));
                 setActivityLoading(null);
@@ -398,7 +399,7 @@ const OrderScreen = ({ route }) => {
             }
 
             // Smayta: antes de terminar la entrega, confirmar que se ha cobrado el efectivo.
-            if (activity.complete && cash && !options.cashConfirmed && !proof) {
+            if (ending && cash && !options.cashConfirmed && !proof) {
                 return Alert.alert(translate('Smayta.cashConfirmTitle'), translate('Smayta.cashConfirmText', { amount: formatMoney(cash.amount, cash.currency) }), [
                     {
                         text: translate('Smayta.cashNotYet'),
