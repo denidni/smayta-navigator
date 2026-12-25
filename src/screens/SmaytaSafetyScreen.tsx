@@ -115,12 +115,13 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
         }, [load])
     );
     useRefreshOnReturn(load);
-    /** Cambia al salir de la pantalla: lo que se pulsó antes ya no abre ni avisa de nada. */
-    const visit = useRef(0);
+    /** Lo de compartir que está en marcha. Al salir se abandona: ni abre ni avisa de nada, ni bloquea el botón al volver. */
+    const running = useRef<object | null>(null);
     useFocusEffect(
         useCallback(
             () => () => {
-                visit.current++;
+                running.current = null;
+                setSharing(false);
             },
             []
         )
@@ -132,36 +133,39 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
         setPicked(id);
     };
 
-    const share = async () => {
-        if (!orderId || sharing) return;
-        const mine = visit.current;
+    /** `valid` dice, tras esperar al servidor, si sigue en la pantalla y con la misma cuenta. */
+    const run = async (action: (order: string, valid: () => boolean) => Promise<void>) => {
+        if (!orderId || running.current) return;
+        const mine = {};
+        const session = getSmaytaToken();
+        const valid = () => running.current === mine && getSmaytaToken() === session;
+        running.current = mine;
         setSharing(true);
         try {
-            const { url } = await smayta.compartirViaje(orderId);
-            if (mine !== visit.current) return;
-            await Share.share({ message: t('shareMessage', { url }) });
+            await action(orderId, valid);
         } catch (err) {
-            if (mine === visit.current) toast.error(smaytaErrorMessage(err));
+            if (valid()) toast.error(smaytaErrorMessage(err));
         } finally {
-            setSharing(false);
-            if (mine === visit.current) reload.current();
+            if (running.current === mine) {
+                running.current = null;
+                setSharing(false);
+                // También si se ha cerrado la sesión: así la pantalla pide entrar.
+                reload.current();
+            }
         }
     };
 
-    const stop = async () => {
-        if (!orderId || sharing) return;
-        const mine = visit.current;
-        setSharing(true);
-        try {
-            await smayta.dejarDeCompartir(orderId);
-            if (mine === visit.current) toast.success(t('shareStopped'));
-        } catch (err) {
-            if (mine === visit.current) toast.error(smaytaErrorMessage(err));
-        } finally {
-            setSharing(false);
-            if (mine === visit.current) reload.current();
-        }
-    };
+    const share = () =>
+        run(async (order, valid) => {
+            const { url } = await smayta.compartirViaje(order);
+            if (valid()) await Share.share({ message: t('shareMessage', { url }) });
+        });
+
+    const stop = () =>
+        run(async (order, valid) => {
+            await smayta.dejarDeCompartir(order);
+            if (valid()) toast.success(t('shareStopped'));
+        });
 
     const country = appCountry();
     const position = positionOf(location);

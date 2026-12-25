@@ -337,6 +337,50 @@ describe('este viaje', () => {
         expect(share).toHaveBeenCalledTimes(1);
     });
 
+    it.each(['es', 'dz'])('%s: si vuelve con lo anterior aún en marcha, puede compartir, y lo anterior no toca lo nuevo', async (country) => {
+        mockCountry = country;
+        const share = jest.spyOn(Share, 'share').mockResolvedValue({});
+        const waiting = [];
+        smayta.compartirViaje.mockImplementation(() => new Promise((resolve) => waiting.push(resolve)));
+        const tree = await render(<SmaytaSafetyScreen />);
+        const tap = () => ReactTestRenderer.act(async () => void byId(tree, 'Compartir viaje').props.onPress());
+        await tap();
+        await focus(tree, false);
+        await focus(tree, true);
+        await tap();
+        expect(waiting).toHaveLength(2);
+        await ReactTestRenderer.act(async () => waiting[0]({ url: 'https://smayta.es/viaje/vieja' }));
+        expect(share).not.toHaveBeenCalled();
+        // La nueva sigue en marcha: otra pulsación no crea un tercer enlace.
+        await tap();
+        expect(waiting).toHaveLength(2);
+        await ReactTestRenderer.act(async () => waiting[1]({ url: 'https://smayta.es/viaje/nueva' }));
+        expect(share).toHaveBeenCalledTimes(1);
+        expect(share.mock.calls[0][0].message).toContain('viaje/nueva');
+    });
+
+    it.each(['es', 'dz'])('%s: si la sesión se cierra mientras espera, no se abre ni avisa de nada', async (country) => {
+        mockCountry = country;
+        const share = jest.spyOn(Share, 'share').mockResolvedValue({});
+        for (const [method, button, shared_until] of [
+            ['compartirViaje', 'Compartir viaje', null],
+            ['dejarDeCompartir', 'Dejar de compartir', '2026-12-25T09:00:00Z'],
+        ]) {
+            getSmaytaToken.mockReturnValue('token');
+            smayta.seguridad.mockResolvedValue(safety({ shared_until }));
+            let finish;
+            smayta[method].mockReturnValue(new Promise((resolve) => (finish = resolve)));
+            const tree = await render(<SmaytaSafetyScreen />);
+            await ReactTestRenderer.act(async () => void byId(tree, button).props.onPress());
+            getSmaytaToken.mockReturnValue(null);
+            await ReactTestRenderer.act(async () => finish({ url: 'https://smayta.es/viaje/abc' }));
+            expect(textOf(tree)).toContain('Entrar con mi cuenta de Smayta');
+        }
+        expect(share).not.toHaveBeenCalled();
+        expect(mockToast.success).not.toHaveBeenCalled();
+        expect(mockToast.error).not.toHaveBeenCalled();
+    });
+
     it('si sale mientras deja de compartir, no avisa después', async () => {
         smayta.seguridad.mockResolvedValue(safety({ shared_until: '2026-12-25T09:00:00Z' }));
         const results = [];
