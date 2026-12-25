@@ -43,8 +43,12 @@ import Badge from '../components/Badge';
 import Spacer from '../components/Spacer';
 import BackButton from '../components/BackButton';
 import SafeSpinner from '../components/SafeSpinner';
+import { Card, BigButton } from '../components/SmaytaUi';
 import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/Content';
 import SmaytaStopCard from '../components/SmaytaStopCard';
+import { getSmaytaToken, smayta } from '../utils/smayta-api';
+import { startBusy } from '../utils/smayta-busy';
+import { endOfTrip, endsTrip, farFrom, freshLocation, headingToDropoff, tripStops } from '../utils/smayta-trip';
 import { cashToCollect, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
 import { translate } from '../utils/localize';
@@ -59,6 +63,9 @@ const getOrderDestination = (order, adapter) => {
     return new Place(destination, adapter);
 };
 
+/** Cuánto se espera para volver a preguntar si se puede cancelar un viaje recién aceptado (ms). */
+const CAN_CANCEL_RETRY_MS = [2000, 4000, 8000, 15000, 30000];
+
 const isOldAndroid = Platform.OS === 'android' && Platform.Version <= 31;
 const OrderScreen = ({ route }) => {
     const params = route.params || {};
@@ -68,7 +75,7 @@ const OrderScreen = ({ route }) => {
     const { adapter } = useFleetbase();
     const { isDarkMode } = useAppTheme();
     const { driver } = useAuth();
-    const { location } = useLocation();
+    const { location, trackLocation } = useLocation();
     const { listen } = useSocketClusterClient();
     const { runWithLoading, isLoading } = usePromiseWithLoading();
     const { updateStorageOrder, setDimissedOrders } = useOrderManager();
@@ -84,6 +91,10 @@ const OrderScreen = ({ route }) => {
     const { trackerData } = useOrderResource(memoizedOrder, { loadEta: false });
     const distanceLoadedRef = useRef(false);
     const isUpdatingActivity = useRef(false);
+    // Smayta: cerrando el viaje (GPS, avisos y envío): un segundo toque no abre otro aviso ni lo cierra dos veces.
+    // Mientras dura, el conductor está ocupado y una oferta nueva no le tapa la pantalla. Guarda cómo dejar de estarlo.
+    const closing = useRef<(() => void) | null>(null);
+    useEffect(() => () => closing.current?.(), []);
     const listenerRef = useRef();
     const activitySheetRef = useRef();
     const isAdhoc = order.getAttribute('adhoc') === true;
@@ -166,6 +177,33 @@ const OrderScreen = ({ route }) => {
         useCallback(() => {
             setScanTick((n) => n + 1);
         }, [])
+    );
+
+    // Smayta: ¿se puede cancelar? Lo dice el servidor (no con la carga ya recogida). Sin la cuenta de Smayta no se sabe.
+    const status = order.getAttribute('status');
+    const [canCancel, setCanCancel] = useState(false);
+    useFocusEffect(
+        useCallback(() => {
+            let alive = true;
+            if (isIncomingAdhoc || ['completed', 'canceled'].includes(status)) {
+                setCanCancel(false);
+                return;
+            }
+            // Recién aceptado, Smayta aún no sabe que es suyo (se lo dice Fleetbase): se vuelve a preguntar.
+            let timer;
+            const ask = async (n) => {
+                const trip = await smayta.miViaje(order.id).catch(() => null);
+                if (!alive) return;
+                setCanCancel(trip?.can_cancel === true);
+                const known = trip && !['creating', 'offered'].includes(trip.state);
+                if (!known && n < CAN_CANCEL_RETRY_MS.length) timer = setTimeout(() => ask(n + 1), CAN_CANCEL_RETRY_MS[n]);
+            };
+            ask(0);
+            return () => {
+                alive = false;
+                clearTimeout(timer);
+            };
+        }, [order.id, status, isIncomingAdhoc])
     );
 
     const startNavigation = useCallback(() => navigateTo(destination), [destination]);
@@ -274,6 +312,7 @@ const OrderScreen = ({ route }) => {
     );
 
     const updateOrderActivity = useCallback(async () => {
+        if (closing.current) return;
         activitySheetRef.current?.openBottomSheet();
 
         try {
@@ -307,12 +346,61 @@ const OrderScreen = ({ route }) => {
     }, [order]);
 
     const sendOrderActivityUpdate = useCallback(
-        async (activity, proof, options: { cashConfirmed?: boolean } = {}) => {
+        async (activity, proof, options: { cashConfirmed?: boolean; farConfirmed?: boolean } = {}) => {
+            if (activity.complete) {
+                // Con la prueba o ya confirmado es el mismo cierre, que sigue.
+                if (closing.current && !proof && !options.farConfirmed && !options.cashConfirmed) return;
+                closing.current = closing.current ?? startBusy('closing');
+            }
+            const stopClosing = () => {
+                closing.current?.();
+                closing.current = null;
+            };
+            // Al pasar a la prueba o al resumen sigue ocupado hasta que esa pantalla, que también lo marca, está delante.
+            const handOver = () => {
+                const release = closing.current;
+                closing.current = null;
+                if (release) setTimeout(release, 1000);
+            };
+
+            // Smayta: si está lejos del destino, preguntar antes de cerrar (casi siempre es un toque sin querer).
+            const ending = endsTrip(order, activity);
+            if (ending && !options.farConfirmed && !proof) {
+                setActivityLoading(activity.code);
+                const meters = farFrom(await freshLocation(trackLocation, location), endOfTrip(order, destination));
+                setActivityLoading(null);
+                if (meters !== null) {
+                    return Alert.alert(translate('Smayta.farTitle'), translate('Smayta.farText', { distance: formatMeters(meters) }), [
+                        {
+                            text: translate('Smayta.farNotYet'),
+                            style: 'cancel',
+                            onPress: stopClosing,
+                        },
+                        {
+                            text: translate('Smayta.farFinish'),
+                            onPress: () => {
+                                sendOrderActivityUpdate(activity, proof, { ...options, farConfirmed: true });
+                            },
+                        },
+                    ]);
+                }
+                options = { ...options, farConfirmed: true };
+            }
+
             // Smayta: antes de terminar la entrega, confirmar que se ha cobrado el efectivo.
-            if (activity.complete && cash && !options.cashConfirmed && !proof) {
+            if (ending && cash && !options.cashConfirmed && !proof) {
                 return Alert.alert(translate('Smayta.cashConfirmTitle'), translate('Smayta.cashConfirmText', { amount: formatMoney(cash.amount, cash.currency) }), [
-                    { text: translate('Smayta.cashNotYet'), style: 'cancel' },
-                    { text: translate('Smayta.cashCollected'), onPress: () => sendOrderActivityUpdate(activity, proof, { cashConfirmed: true }) },
+                    {
+                        text: translate('Smayta.cashNotYet'),
+                        style: 'cancel',
+                        onPress: stopClosing,
+                    },
+                    {
+                        text: translate('Smayta.cashCollected'),
+                        onPress: () => {
+                            sendOrderActivityUpdate(activity, proof, { ...options, cashConfirmed: true });
+                        },
+                    },
                 ]);
             }
 
@@ -327,6 +415,7 @@ const OrderScreen = ({ route }) => {
             if (activity.require_pod && !proof) {
                 activitySheetRef.current?.closeBottomSheet();
                 setActivityLoading(null);
+                handOver();
                 return navigation.navigate('ProofOfDelivery', { activity, order: order.serialize(), waypoint: destination.serialize() });
             }
 
@@ -344,6 +433,12 @@ const OrderScreen = ({ route }) => {
                 toast.success(translate('Smayta.statusUpdated', { status: activity._resolved_status ?? activity.status }));
                 if (scanProof) consumeScan(order.id, destination?.id);
 
+                if (updatedOrder.getAttribute('status') === 'completed') {
+                    handOver();
+                    navigation.navigate('SmaytaTripEnd', { orderId: order.id, ...tripStops(order) });
+                    return;
+                }
+
                 const currentDestination = getOrderDestination(updatedOrder, adapter);
                 const shouldNotifyUserDestinationChanged = activity.complete && updatedOrder.status !== 'completed' && previousDestination?.id !== currentDestination?.id;
                 if (shouldNotifyUserDestinationChanged) {
@@ -354,13 +449,14 @@ const OrderScreen = ({ route }) => {
             } catch (err) {
                 console.warn('Error updating order activity:', err);
             } finally {
+                stopClosing();
                 isUpdatingActivity.current = false;
                 setActivityLoading(null);
                 setLoadingOverlayMessage(null);
                 activitySheetRef.current?.closeBottomSheet();
             }
         },
-        [order, destination, cash, navigation]
+        [order, destination, cash, navigation, location, trackLocation]
     );
 
     const completeOrder = useCallback(
@@ -593,6 +689,16 @@ const OrderScreen = ({ route }) => {
                         </YStack>
                     )}
                 </ActionContainer>
+                {status === 'canceled' && !!getSmaytaToken() && (
+                    <YStack px='$4' pb='$4'>
+                        <Card tone='warning'>
+                            <Text color='$warningText' fontSize='$5'>
+                                {translate('Smayta.cancel.orderCancelled')}
+                            </Text>
+                            <BigButton tone='info' title={translate('Smayta.cancel.tell')} onPress={() => navigation.navigate('SmaytaCancellations')} />
+                        </Card>
+                    </YStack>
+                )}
                 <SectionHeader title={translate('OrderScreen.orderInformation')} />
                 <YStack py='$4'>
                     <SectionInfoLine title={translate('OrderScreen.id')} value={order.id} />
@@ -689,6 +795,22 @@ const OrderScreen = ({ route }) => {
                 <YStack px='$2' py='$4'>
                     <OrderCommentThread order={order} />
                 </YStack>
+                {canCancel && !headingToDropoff(order) && (
+                    <YStack px='$4' pt='$4'>
+                        <Button
+                            height={48}
+                            bg='transparent'
+                            borderWidth={1}
+                            borderColor='$errorBorder'
+                            onPress={() => navigation.navigate('SmaytaTripCancel', { orderId: order.id })}
+                            testID='trip-cancel'
+                        >
+                            <Button.Text color='$textPrimary' fontSize='$5'>
+                                {translate('Smayta.cancel.open')}
+                            </Button.Text>
+                        </Button>
+                    </YStack>
+                )}
                 <Spacer height={200} />
             </ScrollView>
             {!isIncomingAdhoc && (isNotStarted || order.isInProgress) && (

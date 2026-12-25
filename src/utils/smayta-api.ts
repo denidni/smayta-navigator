@@ -20,6 +20,7 @@ import { config } from './index';
 import { apiForCountry } from './smayta-country';
 import { getString, setString, remove } from './storage';
 import { getLocale } from './localize';
+import type { TripPosition } from './smayta-trip';
 import type { OfferRoute } from './offer-route';
 
 const TOKEN_KEY = '_smayta_token';
@@ -268,6 +269,39 @@ export type PhotoFile = { uri: string; name: string; type: string };
 /** Oferta en exclusiva (packages/api/src/workflows/transporte/prioridad.ts, `myPendingOffer`). */
 export type MyOffer = { id: string; order_id: string; expires_at: string; seconds_left: number; seconds_total: number; round: number };
 
+/** Un viaje suyo (packages/api/src/workflows/transporte/cancelaciones.ts, `driverTripSummary`). */
+export type MyTrip = {
+    state: string;
+    can_cancel: boolean;
+    currency_code: string | null;
+    /** null: aún no se ha entregado (o el dinero lo cobra su empresa: `company`). */
+    earnings: { price: number; commission: number; net: number } | null;
+    company: boolean;
+    cash: { collected: number; smayta: number; prepaid: boolean } | null; /** Lo que pagó el cliente y los impuestos que lleva. null: el precio se corrigió y no se puede separar. */
+    fare?: { total: number; taxes: number } | null;
+    /** Quién paga el viaje: en efectivo, por Smayta o una tienda. */
+    payment?: 'cash' | 'online' | 'store';
+};
+
+export const CANCEL_REASONS = ['customer_absent', 'customer_asked', 'wrong_goods', 'vehicle', 'too_far', 'safety', 'other'] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+export type CancelAnswers = { together: boolean; asked_by: 'driver' | 'customer' | 'nobody'; trip_made: boolean; note: string | null };
+export type CancelCase = {
+    id: string;
+    cancelled_by: 'driver' | 'customer';
+    cancelled_at: string;
+    reason: string;
+    /** Hasta cuándo puede contestar las preguntas (null: ya no hace falta). */
+    answer_until: string | null;
+    status: 'following' | 'review' | 'decided';
+    /** Si cuenta en su tasa (null: sin decidir). */
+    counts: boolean | null;
+    decision_note: string | null;
+    claimable: boolean;
+    claimed: boolean;
+};
+export type MyCancellations = { cancelaciones: CancelCase[]; stats: { caused: number; delivered: number; rate: number | null } };
+
 /**
  * Las cuentas de un viaje que se le ofrece (`estimateTrip` del repo de Smayta):
  * `fare` (tarifa) menos `taxes` (impuestos) y `commission` es `net`, que es una
@@ -338,6 +372,52 @@ export const smayta = {
     /** Rechaza la oferta en exclusiva: pasa enseguida al siguiente conductor (cuenta como no aceptada). */
     async rechazarOferta(id: string): Promise<void> {
         await request(`/store/transporte/transportista/oferta/${encodeURIComponent(id)}/rechazar`, { method: 'POST' });
+    },
+
+    /**
+     * Lo que gana con un viaje y si se puede cancelar. null si no ha entrado con
+     * su cuenta de Smayta, si el viaje no es suyo o si el servidor aún no lo tiene.
+     */
+    async miViaje(orderId: string): Promise<MyTrip | null> {
+        if (!getSmaytaToken()) return null;
+        try {
+            const r = await request<{ viaje?: MyTrip | null }>(`/store/transporte/transportista/viajes/${encodeURIComponent(orderId)}`);
+            return r?.viaje ?? null;
+        } catch (error) {
+            if (error instanceof SmaytaApiError && error.status === 404) return null;
+            throw error;
+        }
+    },
+
+    /** Cancela un viaje aceptado, con el motivo y sus últimas posiciones (docs/transporte.md, «Cancelar un viaje aceptado»). */
+    async cancelarViaje(orderId: string, input: { reason: CancelReason; note: string | null; positions: TripPosition[] }): Promise<CancelCase> {
+        const { cancelacion } = await request<{ cancelacion: CancelCase }>(`/store/transporte/transportista/viajes/${encodeURIComponent(orderId)}/cancelar`, { method: 'POST', body: input });
+        return cancelacion;
+    },
+
+    /** Sus cancelaciones y su tasa. null si el servidor aún no lo tiene o no ha entrado con su cuenta. */
+    async misCancelaciones(): Promise<MyCancellations | null> {
+        if (!getSmaytaToken()) return null;
+        try {
+            return await request<MyCancellations>('/store/transporte/transportista/cancelaciones');
+        } catch (error) {
+            if (error instanceof SmaytaApiError && error.status === 404) return null;
+            throw error;
+        }
+    },
+    async contestarCancelacion(id: string, answers: CancelAnswers): Promise<CancelCase> {
+        const { cancelacion } = await request<{ cancelacion: CancelCase }>(`/store/transporte/transportista/cancelaciones/${encodeURIComponent(id)}/respuestas`, {
+            method: 'POST',
+            body: answers,
+        });
+        return cancelacion;
+    },
+    async reclamarCancelacion(id: string, text: string): Promise<CancelCase> {
+        const { cancelacion } = await request<{ cancelacion: CancelCase }>(`/store/transporte/transportista/cancelaciones/${encodeURIComponent(id)}/reclamar`, {
+            method: 'POST',
+            body: { text },
+        });
+        return cancelacion;
     },
 
     /** Tarifa, deducciones y ganancia estimada del viaje, o null si no se sabe (servidor antiguo, conductor de una empresa, sin cuenta de Smayta). */

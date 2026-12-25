@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import BackgroundGeolocation from '../src/utils/background-location';
 import BackgroundFetch from 'react-native-background-fetch';
 import { check, RESULTS } from 'react-native-permissions';
-import { LocationProvider, isLocationTrackingAllowed } from '../src/contexts/LocationContext';
+import { LocationProvider, isLocationTrackingAllowed, useLocation } from '../src/contexts/LocationContext';
+import { forgetPositions, recentPositions } from '../src/utils/smayta-trip';
 
 let mockAuthState;
 const mockSetLocation = jest.fn();
@@ -130,5 +131,50 @@ describe('location tracking lifecycle', () => {
 
         expect(BackgroundGeolocation.stop).toHaveBeenCalled();
         expect(BackgroundFetch.stop).toHaveBeenCalled();
+    });
+
+    test.each([
+        ['se desconecta', { isOnline: false }],
+        ['cierra sesión', { driver: null }],
+        ['entra otro conductor', { driver: { id: 'driver-2' } }],
+    ])('una lectura del GPS pendiente no cuenta si %s', async (_, change) => {
+        forgetPositions();
+        let track;
+        const Probe = () => {
+            track = useLocation().trackLocation;
+            return null;
+        };
+        const tree = () => (
+            <LocationProvider>
+                <Probe />
+            </LocationProvider>
+        );
+        const fix = { coords: { latitude: 36.75, longitude: 3.06, accuracy: 8 }, timestamp: Date.now() };
+        BackgroundGeolocation.getCurrentPosition.mockResolvedValue(fix);
+        let renderer;
+        await ReactTestRenderer.act(async () => {
+            renderer = ReactTestRenderer.create(tree());
+        });
+        await ReactTestRenderer.act(async () => track());
+        expect(recentPositions()).toHaveLength(1);
+
+        let resolve;
+        BackgroundGeolocation.getCurrentPosition.mockReturnValue(new Promise((r) => (resolve = r)));
+        const pending = track();
+        const { trackDriver } = mockAuthState;
+        trackDriver.mockClear();
+        mockAuthState = { ...mockAuthState, trackDriver: jest.fn(), ...change };
+        // La sesión nueva también lee el GPS al empezar: aquí no contesta.
+        BackgroundGeolocation.getCurrentPosition.mockReturnValue(new Promise(() => {}));
+        await ReactTestRenderer.act(async () => {
+            renderer.update(tree());
+        });
+        expect(recentPositions()).toHaveLength(0);
+        await ReactTestRenderer.act(async () => {
+            resolve(fix);
+            await pending;
+        });
+        expect(recentPositions()).toHaveLength(0);
+        expect(trackDriver).not.toHaveBeenCalled();
     });
 });

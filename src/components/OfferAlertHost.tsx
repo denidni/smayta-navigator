@@ -17,6 +17,8 @@ import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLef
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
 import { smaytaErrorMessage } from './SmaytaUi';
 import OfferAlert, { type OfferDetails } from './OfferAlert';
+import OfferBanner from './OfferBanner';
+import { useBusy } from '../utils/smayta-busy';
 
 /** Cada cuánto se pregunta por ofertas nuevas mientras está conectado (además de con cada aviso de un viaje). */
 export const OFFER_POLL_MS = 15000;
@@ -80,6 +82,9 @@ const OfferAlertHost = () => {
     const [origin, setOrigin] = useState<MapPoint | null>(null);
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
+    /** Escribiendo o cerrando otro viaje: la oferta sale como aviso pequeño hasta que la abre o acaba. */
+    const busy = useBusy();
+    const [opened, setOpened] = useState<string | null>(null);
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
     const handled = useRef<Set<string>>(new Set());
     /** La última ruta pedida: oferta y si se sabía dónde está el conductor. */
@@ -211,6 +216,11 @@ const OfferAlertHost = () => {
 
     const seconds = offer ? secondsLeft(offer, now) : 0;
 
+    // A pantalla completa en cuanto puede; una vez abierta, ya no se encoge.
+    useEffect(() => {
+        if (offer && !busy) setOpened(offer.key);
+    }, [offer?.key, busy]);
+
     // Sonar y vibrar mientras espera; parar al contestar o caducar.
     useEffect(() => {
         if (!offer || seconds <= 0) {
@@ -297,6 +307,7 @@ const OfferAlertHost = () => {
     }, [offer, declining]);
 
     if (!offer) return null;
+    if (busy && opened !== offer.key) return <OfferBanner offer={offer} seconds={seconds} onOpen={() => setOpened(offer.key)} />;
     return (
         <OfferAlert
             // Otra oferta empieza de cero, con el mapa pequeño.

@@ -472,7 +472,10 @@
             "identity": "Verificar identidad",
             "wallet": "Mi saldo",
             "messages": "Mensajes de Smayta",
-            "vehicle": "Mi vehículo"
+            "vehicle": "Mi vehículo",
+            "cancellations": "Viajes cancelados",
+            "tripCancel": "Cancelar viaje",
+            "tripEnd": "Viaje terminado"
         },
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
@@ -820,6 +823,8 @@
             "channelDescription": "Suena y vibra cuando te llega un viaje.",
             "pickup": "Recogida",
             "dropoff": "Entrega",
+            "bannerHint": "Puedes abrirlo cuando termines",
+            "bannerOpen": "Ver",
             "earn": "Ganancia estimada",
             "fare": "Tarifa del viaje",
             "fareNoTax": "Tarifa del viaje, sin impuestos",
@@ -856,6 +861,83 @@
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
             "topup": "Recargar mi saldo",
             "places": "Dónde recargar en efectivo"
+        },
+        "farTitle": "¿Ya estás en el destino?",
+        "farText": "El destino está a {{distance}} de ti. ¿Quieres terminar el viaje de todas formas?",
+        "farNotYet": "Aún no",
+        "farFinish": "Terminar",
+        "tripEnd": {
+            "earned": "Has ganado",
+            "fare": "Tarifa del viaje",
+            "taxes": "Impuestos",
+            "paidOnline": "Pagado a través de Smayta: no cobras nada al cliente.",
+            "paidStore": "Pedido de una tienda: el viaje te lo paga Smayta.",
+            "price": "Precio del viaje, sin impuestos",
+            "commission": "Comisión de Smayta",
+            "cashPrepaid": "Has cobrado {{collected}} en efectivo y es tuyo: {{smayta}} de comisión e impuestos ya salieron de tu saldo al aceptar.",
+            "cashOwed": "Has cobrado {{collected}} en efectivo. {{smayta}} son de Smayta (comisión e impuestos); lo verás en «Mi saldo».",
+            "loading": "Calculando lo que has ganado…",
+            "company": "Este viaje lo cobra tu empresa.",
+            "later": "Aún no tenemos la cuenta de este viaje. La verás en «Mi saldo» en unos minutos.",
+            "noAccount": "Entra con tu cuenta de Smayta en «Cuenta» para ver lo que ganas con cada viaje.",
+            "done": "Hecho"
+        },
+        "cancel": {
+            "open": "Cancelar este viaje",
+            "why": "¿Por qué lo cancelas?",
+            "note": "Cuéntanos más (opcional)",
+            "warning": "El viaje se cierra. Si el cliente ya pagó, le devolvemos el dinero. La cancelación puede contar en tu tasa.",
+            "positions": "Al cancelar enviamos a Smayta tu recorrido de los últimos 15 minutos y seguimos tu posición 15 minutos más. Se borra a los 90 días.",
+            "button": "Cancelar el viaje",
+            "done": "Viaje cancelado",
+            "later": "Contestar más tarde",
+            "questionsTitle": "Cuéntanos qué pasó",
+            "questionsHint": "El cliente no verá lo que contestes. Puedes contestar hasta el {{date}}.",
+            "together": "¿Llegaste a estar con el cliente?",
+            "askedBy": "¿Quién pidió cancelar?",
+            "asked": {
+                "driver": "Yo",
+                "customer": "El cliente",
+                "nobody": "Nadie"
+            },
+            "tripMade": "¿Hiciste el viaje igualmente, o lo vas a hacer, sin Smayta?",
+            "yes": "Sí",
+            "no": "No",
+            "sendAnswers": "Enviar",
+            "answersSent": "Gracias, lo hemos recibido.",
+            "orderCancelled": "Este viaje se canceló.",
+            "tell": "Contar qué pasó",
+            "reasons": {
+                "customer_absent": "El cliente no está o no contesta",
+                "customer_asked": "El cliente me pidió cancelar",
+                "wrong_goods": "La carga no es lo que decía el pedido",
+                "vehicle": "Avería o problema con mi vehículo",
+                "too_far": "Me queda demasiado lejos",
+                "safety": "No me siento seguro",
+                "other": "Otro motivo"
+            },
+            "rate": "Cancelas el {{percent}} % de tus viajes",
+            "rateHint": "En los últimos 6 meses: {{caused}} cancelados por ti y {{delivered}} entregados.",
+            "empty": "No tienes viajes cancelados.",
+            "unavailable": "Ahora no podemos mostrar tus cancelaciones. Vuelve a intentarlo.",
+            "byDriver": "Lo cancelaste tú",
+            "byCustomer": "Lo canceló el cliente",
+            "status": {
+                "open": "Smayta lo está mirando.",
+                "claimed": "Hemos recibido tu reclamación y la mira una persona.",
+                "counts": "Cuenta en tu tasa de cancelación.",
+                "notCounts": "No cuenta en tu tasa de cancelación."
+            },
+            "claimLabel": "¿No estás de acuerdo? Dinos por qué",
+            "claim": "Pedir que lo revisen",
+            "claimSent": "Reclamación enviada",
+            "errors": {
+                "trip_not_cancellable": "Este viaje ya no se puede cancelar.",
+                "trip_cargo_loaded": "Ya tienes la carga: termina el viaje o escríbenos desde «Mensajes de Smayta».",
+                "trip_store_order": "Los pedidos de tiendas no se cancelan desde la app: escríbenos desde «Mensajes de Smayta».",
+                "cancellation_answered": "Ya no hace falta que contestes.",
+                "cancellation_claim_closed": "Ya no se puede reclamar esta decisión."
+            }
         }
     }
 }

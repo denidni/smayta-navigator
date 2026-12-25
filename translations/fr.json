@@ -472,7 +472,10 @@
             "identity": "Vérifier l’identité",
             "wallet": "Mon solde",
             "messages": "Messages de Smayta",
-            "vehicle": "Mon véhicule"
+            "vehicle": "Mon véhicule",
+            "cancellations": "Courses annulées",
+            "tripCancel": "Annuler la course",
+            "tripEnd": "Course terminée"
         },
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
@@ -820,6 +823,8 @@
             "channelDescription": "Sonne et vibre quand une course arrive.",
             "pickup": "Retrait",
             "dropoff": "Livraison",
+            "bannerHint": "Vous pouvez l’ouvrir en terminant",
+            "bannerOpen": "Voir",
             "earn": "Gain estimé",
             "fare": "Tarif de la course",
             "fareNoTax": "Tarif de la course, hors taxes",
@@ -856,6 +861,83 @@
             "hint": "Quand vous acceptez une course en espèces, seules la commission de Smayta et les taxes sont prélevées ici. Vous gardez les espèces.",
             "topup": "Recharger mon solde",
             "places": "Où recharger en espèces"
+        },
+        "farTitle": "Êtes-vous arrivé à destination ?",
+        "farText": "La destination est à {{distance}} de vous. Voulez-vous quand même terminer la course ?",
+        "farNotYet": "Pas encore",
+        "farFinish": "Terminer",
+        "tripEnd": {
+            "earned": "Vous avez gagné",
+            "fare": "Tarif de la course",
+            "taxes": "Taxes",
+            "paidOnline": "Payé via Smayta : vous n’encaissez rien auprès du client.",
+            "paidStore": "Commande d’une boutique : Smayta vous paie la course.",
+            "price": "Prix de la course, hors taxes",
+            "commission": "Commission de Smayta",
+            "cashPrepaid": "Vous avez encaissé {{collected}} en espèces et ils sont à vous : {{smayta}} de commission et de taxes ont déjà été pris sur votre solde à l’acceptation.",
+            "cashOwed": "Vous avez encaissé {{collected}} en espèces. {{smayta}} reviennent à Smayta (commission et taxes) ; vous les verrez dans « Mon solde ».",
+            "loading": "Calcul de votre gain…",
+            "company": "Cette course est payée à votre entreprise.",
+            "later": "Nous n’avons pas encore le compte de cette course. Vous le verrez dans « Mon solde » dans quelques minutes.",
+            "noAccount": "Connectez-vous à votre compte Smayta dans « Compte » pour voir ce que vous gagnez à chaque course.",
+            "done": "Terminé"
+        },
+        "cancel": {
+            "open": "Annuler cette course",
+            "why": "Pourquoi l’annulez-vous ?",
+            "note": "Dites-nous en plus (facultatif)",
+            "warning": "La course est fermée. Si le client a déjà payé, nous le remboursons. L’annulation peut compter dans votre taux.",
+            "positions": "En annulant, nous envoyons à Smayta votre trajet des 15 dernières minutes et suivons votre position 15 minutes de plus. Tout est effacé après 90 jours.",
+            "button": "Annuler la course",
+            "done": "Course annulée",
+            "later": "Répondre plus tard",
+            "questionsTitle": "Dites-nous ce qui s’est passé",
+            "questionsHint": "Le client ne verra pas vos réponses. Vous pouvez répondre jusqu’au {{date}}.",
+            "together": "Avez-vous rencontré le client ?",
+            "askedBy": "Qui a demandé l’annulation ?",
+            "asked": {
+                "driver": "Moi",
+                "customer": "Le client",
+                "nobody": "Personne"
+            },
+            "tripMade": "Avez-vous quand même fait la course, ou allez-vous la faire, sans Smayta ?",
+            "yes": "Oui",
+            "no": "Non",
+            "sendAnswers": "Envoyer",
+            "answersSent": "Merci, c’est bien reçu.",
+            "orderCancelled": "Cette course a été annulée.",
+            "tell": "Dire ce qui s’est passé",
+            "reasons": {
+                "customer_absent": "Le client est absent ou ne répond pas",
+                "customer_asked": "Le client m’a demandé d’annuler",
+                "wrong_goods": "Le chargement ne correspond pas à la demande",
+                "vehicle": "Panne ou problème avec mon véhicule",
+                "too_far": "C’est trop loin pour moi",
+                "safety": "Je ne me sens pas en sécurité",
+                "other": "Autre raison"
+            },
+            "rate": "Vous annulez {{percent}} % de vos courses",
+            "rateHint": "Sur les 6 derniers mois : {{caused}} annulées par vous et {{delivered}} livrées.",
+            "empty": "Vous n’avez aucune course annulée.",
+            "unavailable": "Impossible d’afficher vos annulations pour le moment. Réessayez.",
+            "byDriver": "Vous l’avez annulée",
+            "byCustomer": "Le client l’a annulée",
+            "status": {
+                "open": "Smayta examine la situation.",
+                "claimed": "Nous avons reçu votre réclamation et une personne l’examine.",
+                "counts": "Elle compte dans votre taux d’annulation.",
+                "notCounts": "Elle ne compte pas dans votre taux d’annulation."
+            },
+            "claimLabel": "Pas d’accord ? Dites-nous pourquoi",
+            "claim": "Demander un réexamen",
+            "claimSent": "Réclamation envoyée",
+            "errors": {
+                "trip_not_cancellable": "Cette course ne peut plus être annulée.",
+                "trip_cargo_loaded": "Vous avez déjà le chargement : terminez la course ou écrivez-nous depuis « Messages de Smayta ».",
+                "trip_store_order": "Les commandes des boutiques ne s’annulent pas depuis l’application : écrivez-nous depuis « Messages de Smayta ».",
+                "cancellation_answered": "Vos réponses ne sont plus nécessaires.",
+                "cancellation_claim_closed": "Cette décision ne peut plus être contestée."
+            }
         }
     }
 }

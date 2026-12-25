@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform } from 'react-native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faCamera, faSignature, faQrcode, faKeyboard } from '@fortawesome/free-solid-svg-icons';
 import { translate } from '../utils/localize';
+import { useBusyScreen } from '../utils/smayta-busy';
 import { saveScan } from '../utils/smayta-order';
 import { Order, Place } from '@fleetbase/sdk';
 import { titleize } from 'inflected';
@@ -24,6 +25,8 @@ import SignatureCanvas from 'react-native-signature-canvas';
 
 const ProofOfDeliveryScreen = ({ route }) => {
     const theme = useTheme();
+    // Firmando o haciendo la foto: un viaje nuevo no le tapa la pantalla.
+    useBusyScreen('proof');
     const navigation = useNavigation();
     const { isDarkMode } = useAppTheme();
     const { adapter } = useFleetbase();

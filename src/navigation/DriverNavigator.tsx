@@ -29,6 +29,7 @@ import DriverOrderManagementScreen from '../screens/DriverOrderManagementScreen'
 import OrderScreen from '../screens/OrderScreen';
 import EntityScreen from '../screens/EntityScreen';
 import ProofOfDeliveryScreen from '../screens/ProofOfDeliveryScreen';
+import { SmaytaTripCancel, SmaytaTripEnd } from './stacks/SmaytaStack';
 import DriverReportScreen from '../screens/DriverReportScreen';
 import CreateIssueScreen from '../screens/CreateIssueScreen';
 import EditIssueScreen from '../screens/EditIssueScreen';
@@ -277,6 +278,8 @@ const DriverTaskTab = createNativeStackNavigator({
                 };
             },
         },
+        SmaytaTripCancel,
+        SmaytaTripEnd,
         ProofOfDelivery: {
             screen: ProofOfDeliveryScreen,
             options: ({ route, navigation }) => {

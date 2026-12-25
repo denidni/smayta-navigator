@@ -269,6 +269,11 @@ const DriverAccountScreen = () => {
             onPress: () => navigation.navigate('SmaytaWallet'),
         },
         {
+            title: t('Smayta.titles.cancellations'),
+            rightComponent: null,
+            onPress: () => navigation.navigate('SmaytaCancellations'),
+        },
+        {
             title: t('Smayta.titles.messages'),
             rightComponent: smaytaUnread > 0 ? <Text color='$infoText' fontWeight='bold'>{smaytaUnread}</Text> : null,
             onPress: () => navigation.navigate('SmaytaMessages'),

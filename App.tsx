@@ -38,6 +38,8 @@ function AppContent(): React.JSX.Element {
                                                             <OrderManagerProvider>
                                                                 <AppNavigator />
                                                                 <Toasts extraInsets={{ bottom: 80 }} />
+                                                                {/* SmaytaGo: aviso pequeño de un viaje mientras el conductor escribe o cierra otro. */}
+                                                                <PortalHost name='OfferBannerPortal' />
                                                                 <PortalHost name='MainPortal' />
                                                                 <PortalHost name='BottomSheetPanelPortal' />
                                                                 <PortalHost name='LocationPickerPortal' />
