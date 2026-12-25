@@ -4,6 +4,7 @@
  * Smayta crea los viajes en Fleetbase con datos propios en `meta`
  * (packages/api/src/workflows/transporte/servicios.ts del repo de Smayta):
  * - `smayta_payment`: «cash» si el cliente paga en efectivo al conductor, «paid» si ya pagó.
+ * - `smayta_viaje_id`: el viaje en Smayta (para cobrarlo con SmaytaPay).
  * - `smayta_cash_amount` y `smayta_cash_currency`: lo que hay que cobrar.
  */
 import { Linking, Platform } from 'react-native';
@@ -15,10 +16,32 @@ import { get as getStored, set as setStored, getString, setString } from './stor
 
 export type CashToCollect = { amount: number; currency: string };
 
+/** El viaje de Smayta de este pedido, o null si no lo creó Smayta. */
+export function smaytaTripId(order: any): string | null {
+    const id = order?.getAttribute?.('meta')?.smayta_viaje_id;
+    return typeof id === 'string' && id ? id : null;
+}
+
+/**
+ * Viajes que el cliente ya pagó con SmaytaPay en este móvil: no se vuelve a
+ * pedir el efectivo aunque el pedido tarde en actualizarse.
+ */
+const PAID_KEY = '_smayta_paid_trips';
+
+export function markTripPaid(tripId: string) {
+    const all = (getStored(PAID_KEY) as Record<string, string>) ?? {};
+    const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    const kept = Object.fromEntries(Object.entries(all).filter(([, at]) => Date.parse(at) > weekAgo));
+    kept[tripId] = new Date().toISOString();
+    setStored(PAID_KEY, kept);
+}
+
+const isTripPaid = (tripId: string | null) => !!tripId && !!((getStored(PAID_KEY) as Record<string, string>) ?? {})[tripId];
+
 /** Lo que el conductor tiene que cobrar en efectivo al entregar, o null si el cliente ya pagó. */
 export function cashToCollect(order: any): CashToCollect | null {
     const meta = order?.getAttribute?.('meta') ?? {};
-    if (meta?.smayta_payment !== 'cash') return null;
+    if (meta?.smayta_payment !== 'cash' || isTripPaid(smaytaTripId(order))) return null;
     const amount = Number(meta.smayta_cash_amount);
     if (!Number.isFinite(amount) || amount <= 0) return null;
     return { amount, currency: String(meta.smayta_cash_currency || 'EUR').toUpperCase() };

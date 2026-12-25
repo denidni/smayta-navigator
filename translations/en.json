@@ -472,7 +472,8 @@
             "identity": "Verify identity",
             "wallet": "My balance",
             "messages": "Messages from Smayta",
-            "vehicle": "My vehicle"
+            "vehicle": "My vehicle",
+            "collect": "Charge with SmaytaPay"
         },
         "errors": {
             "network": "No connection to Smayta. Check your internet and try again.",
@@ -856,6 +857,27 @@
             "hint": "When you accept a cash trip, only the Smayta commission and taxes are deducted from here. You keep the cash.",
             "topup": "Top up my balance",
             "places": "Where to top up in cash"
+        },
+        "collect": {
+            "button": "Charge with SmaytaPay",
+            "amount": "The customer pays",
+            "tap": "Ask the customer to hold their phone against the back of yours, or to scan this code with the camera.",
+            "scan": "Ask the customer to scan this code with their phone camera.",
+            "qr": "QR code to pay for the trip",
+            "waiting": "Waiting for the payment. The code is valid for {{time}}",
+            "turnOnNfc": "Turn on NFC",
+            "expired": "The code expired without being paid.",
+            "again": "Show it again",
+            "paid": "Paid",
+            "paidText": "Do not take any cash. Your share goes to your earnings when you deliver, and the commission you paid in advance goes back to your balance.",
+            "back": "Back to the trip",
+            "note": "The customer pays Smayta for the trip with their balance. If it is not enough, they can top up now or pay you in cash.",
+            "off": "This trip is paid in cash.",
+            "unavailable": "Charging with SmaytaPay is not available now. Take the payment in cash.",
+            "signup": "First sign up as a driver with your Smayta account.",
+            "login": "Sign in with your Smayta account to charge this trip with SmaytaPay.",
+            "loginButton": "Sign in to my account",
+            "retry": "Try again"
         }
     }
 }

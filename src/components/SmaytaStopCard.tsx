@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Text, XStack, YStack, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faDiamondTurnRight, faPhone, faQrcode, faMoneyBillWave, faBoxOpen, faHouseFlag, faLocationDot, faCircleCheck } from '@fortawesome/free-solid-svg-icons';
+import { faDiamondTurnRight, faPhone, faQrcode, faMoneyBillWave, faBoxOpen, faHouseFlag, faLocationDot, faCircleCheck, faMobileScreen } from '@fortawesome/free-solid-svg-icons';
 import { translate } from '../utils/localize';
 import { type CashToCollect, type StopKind, formatMoney } from '../utils/smayta-order';
 
@@ -20,6 +20,8 @@ type Props = {
     onChangeNavigationApp: () => void;
     onCall: () => void;
     onScan: () => void;
+    /** «Cobrar con SmaytaPay»; sin él, el viaje solo se cobra en efectivo. */
+    onCollect?: () => void;
 };
 
 /**
@@ -27,7 +29,7 @@ type Props = {
  * con los botones que usa en la calle (navegar, llamar, escanear) y lo que
  * tiene que cobrar en efectivo.
  */
-const SmaytaStopCard = ({ destination, kind, phone, cash, scanned, onNavigate, onChangeNavigationApp, onCall, onScan }: Props) => {
+const SmaytaStopCard = ({ destination, kind, phone, cash, scanned, onNavigate, onChangeNavigationApp, onCall, onScan, onCollect }: Props) => {
     const theme = useTheme();
     const name = attr(destination, 'name');
     const address = attr(destination, 'address') || [attr(destination, 'street1'), attr(destination, 'city')].filter(Boolean).join(', ');
@@ -63,6 +65,14 @@ const SmaytaStopCard = ({ destination, kind, phone, cash, scanned, onNavigate, o
                         </Text>
                     </YStack>
                 </XStack>
+            )}
+            {cash && kind !== 'pickup' && onCollect && (
+                <Button height={56} bg='$success' borderWidth={1} borderColor='$successBorder' onPress={onCollect}>
+                    <FontAwesomeIcon icon={faMobileScreen} color={theme.successText.val} size={20} />
+                    <Text color='$successText' fontWeight='bold' fontSize='$5'>
+                        {translate('Smayta.collect.button')}
+                    </Text>
+                </Button>
             )}
             {cash && kind === 'pickup' && (
                 <XStack alignItems='center' space='$2' bg='$info' borderWidth={1} borderColor='$infoBorder' borderRadius='$4' p='$3'>

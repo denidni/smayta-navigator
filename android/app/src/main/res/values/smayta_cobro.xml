@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Nombre del servicio NFC en los ajustes del móvil (la marca no se traduce). -->
+  <string name="smayta_cobro_nfc" translatable="false">SmaytaGo · SmaytaPay</string>
+</resources>

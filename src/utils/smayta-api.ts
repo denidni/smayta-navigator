@@ -7,6 +7,7 @@
  * igual que la tienda web y la app de compradores:
  * - `/auth/customer/emailpass` (entrar) y `/auth/customer/emailpass/register` + `/store/customers` (crear cuenta).
  * - `/store/transporte/transportista` (alta), `/documentos`, `/saldo` y `/efectivo`.
+ * - `/store/transporte/transportista/cobros` (cobrar un viaje en efectivo con SmaytaPay, de móvil a móvil).
  * - `/store/identidad` (documento y selfie).
  * - `/store/cartera` (cartera única; si el servidor aún no la tiene, la app usa `/saldo`).
  * - `/store/transporte/transportista/vehiculo` (revisión antes de salir y mantenimiento).
@@ -263,6 +264,18 @@ export type MaintenanceInput = {
     next_km?: number | null;
 };
 
+/** Cobro de un viaje con SmaytaPay (packages/api/src/workflows/transporte/cobro-movil.ts). */
+export type TripCollect = {
+    /** `available`: se puede cobrar. `pending`: hay un enlace en marcha. `paid`: el cliente ya pagó. `off`: este viaje se cobra en efectivo. */
+    status: 'available' | 'pending' | 'paid' | 'off';
+    amount: number;
+    currency_code: string;
+    /** El enlace y su QR, solo al pedir cobrar. */
+    url: string | null;
+    qr_svg: string | null;
+    expires_at: string | null;
+};
+
 export type PhotoFile = { uri: string; name: string; type: string };
 
 /** Oferta en exclusiva (packages/api/src/workflows/transporte/prioridad.ts, `myPendingOffer`). */
@@ -452,6 +465,18 @@ export const smayta = {
     async efectivo(): Promise<MyCash | null> {
         const { efectivo } = await request<{ efectivo: MyCash | null }>('/store/transporte/transportista/efectivo');
         return efectivo;
+    },
+
+    /** Cómo va el cobro con SmaytaPay de un viaje suyo. */
+    async collectStatus(viajeId: string): Promise<TripCollect> {
+        const { cobro } = await request<{ cobro: TripCollect }>(`/store/transporte/transportista/cobros/${encodeURIComponent(viajeId)}`);
+        return cobro;
+    },
+
+    /** «Cobrar con SmaytaPay»: el enlace que enseña el conductor por NFC y con un QR (5 minutos). */
+    async openCollect(viajeId: string): Promise<TripCollect> {
+        const { cobro } = await request<{ cobro: TripCollect }>('/store/transporte/transportista/cobros', { method: 'POST', body: { viaje_id: viajeId } });
+        return cobro;
     },
 
     async uploadCashReceipt(depositId: string, file: PhotoFile): Promise<void> {

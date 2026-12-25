@@ -472,7 +472,8 @@
             "identity": "Verificar identidad",
             "wallet": "Mi saldo",
             "messages": "Mensajes de Smayta",
-            "vehicle": "Mi vehículo"
+            "vehicle": "Mi vehículo",
+            "collect": "Cobrar con SmaytaPay"
         },
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
@@ -856,6 +857,27 @@
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
             "topup": "Recargar mi saldo",
             "places": "Dónde recargar en efectivo"
+        },
+        "collect": {
+            "button": "Cobrar con SmaytaPay",
+            "amount": "El cliente paga",
+            "tap": "Pide al cliente que acerque su móvil a la parte de atrás del tuyo, o que escanee este código con la cámara.",
+            "scan": "Pide al cliente que escanee este código con la cámara de su móvil.",
+            "qr": "Código QR para pagar el viaje",
+            "waiting": "Esperando el pago. El código vale {{time}}",
+            "turnOnNfc": "Encender el NFC",
+            "expired": "El código ha caducado sin pagarse.",
+            "again": "Enseñarlo otra vez",
+            "paid": "Pagado",
+            "paidText": "No le cobres nada en efectivo. Tu parte va a tus ganancias cuando entregues y la comisión adelantada vuelve a tu saldo.",
+            "back": "Volver al viaje",
+            "note": "El cliente paga el viaje a Smayta con su saldo. Si no le llega, puede recargar en ese momento o pagarte en efectivo.",
+            "off": "Este viaje se cobra en efectivo.",
+            "unavailable": "El cobro con SmaytaPay no está disponible ahora. Cobra en efectivo.",
+            "signup": "Primero date de alta como conductor con tu cuenta de Smayta.",
+            "login": "Entra con tu cuenta de Smayta para cobrar este viaje con SmaytaPay.",
+            "loginButton": "Entrar en mi cuenta",
+            "retry": "Volver a intentarlo"
         }
     }
 }

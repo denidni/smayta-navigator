@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SmaytaGo: el móvil del conductor hace de etiqueta NFC con el enlace de pago del viaje. D2760000850101 es el nombre estándar de las etiquetas NDEF. -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+  android:description="@string/smayta_cobro_nfc"
+  android:requireDeviceUnlock="false">
+  <aid-group android:description="@string/smayta_cobro_nfc" android:category="other">
+    <aid-filter android:name="D2760000850101" />
+  </aid-group>
+</host-apdu-service>
