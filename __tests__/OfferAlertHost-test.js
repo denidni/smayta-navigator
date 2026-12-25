@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Text as NativeText, Vibration } from 'react-native';
+import { AppState, Text as NativeText, Vibration } from 'react-native';
 
 const mockNavigate = jest.fn();
 const HERE = { coords: { latitude: 39.986, longitude: -0.051 } };
@@ -90,8 +90,9 @@ jest.mock('tamagui', () => {
     return { Button, Spinner: View, Text: NativeText, XStack: View, YStack: View, getTokenValue: () => 20, useTheme: () => new Proxy({}, { get: () => ({ val: '#000' }) }) };
 });
 
-const OfferAlertHost = require('../src/components/OfferAlertHost').default;
+const { default: OfferAlertHost, OFFER_POLL_MS } = require('../src/components/OfferAlertHost');
 const { Notifications } = require('react-native-notifications');
+const { pointOf } = require('../src/utils/offer-route');
 
 const place = (address, latitude, longitude) => ({ address, location: { type: 'Point', coordinates: [longitude, latitude] } });
 const mockOrder = (id, extra = {}) => {
@@ -329,6 +330,56 @@ describe('oferta de viaje a pantalla completa', () => {
         ]);
         expect(mockApi.gananciaOferta).toHaveBeenCalledTimes(1);
         expect(text(r.root)).toContain('8 min · 2.3 km');
+    });
+
+    it('si la oferta vuelve tras una exclusiva, una respuesta antigua no pisa la ruta nueva', async () => {
+        const asked = [];
+        mockApi.rutaOferta.mockImplementation((id, position) => new Promise((resolve) => asked.push({ id, position, resolve })));
+        mockFindRecord.mockResolvedValue(mockOrder('order_x', { adhoc: false }));
+        mockState.nearby = [mockOrder('order_a')];
+        const r = await mount();
+
+        AppState.currentState = 'active';
+        // Llega una exclusiva con la primera ruta de A aún sin contestar.
+        mockApi.miOferta.mockResolvedValueOnce({ id: 'trof_9', order_id: 'order_x', seconds_left: 60, seconds_total: 120 });
+        await ReactTestRenderer.act(async () => {
+            jest.advanceTimersByTime(OFFER_POLL_MS);
+        });
+        expect(text(r.root)).toContain('Trip for you');
+
+        // El conductor se ha movido; la rechaza y vuelve A.
+        mockState.location = { coords: { latitude: 39.99, longitude: -0.05 } };
+        await ReactTestRenderer.act(async () => {
+            await byTestID(r.root, 'offer-decline').props.onPress();
+        });
+        expect(text(r.root)).toContain('Trip nearby');
+        const [first, , last] = asked;
+        expect(asked.map((a) => a.id)).toEqual(['order_a', 'order_x', 'order_a']);
+        expect(last.position).toEqual({ latitude: 39.99, longitude: -0.05 });
+
+        await ReactTestRenderer.act(async () => last.resolve({ ...ROUTE, to_pickup: { ...ROUTE.to_pickup, distance_m: 100, duration_s: 60 } }));
+        expect(text(r.root)).toContain('1 min · 100 m');
+        await ReactTestRenderer.act(async () => first.resolve(ROUTE));
+        expect(text(r.root)).toContain('1 min · 100 m');
+        expect(text(r.root)).not.toContain('8 min · 2.3 km');
+    });
+
+    it('un lugar sin longitud o latitud no se dibuja en el mapa; el cero de verdad sí vale', async () => {
+        const at = (...coordinates) => pointOf({ location: { type: 'Point', coordinates } });
+        for (const missing of [null, undefined, '', ' ', false, true, [], 'x', NaN]) {
+            expect(at(missing, 36)).toBeNull();
+            expect(at(3, missing)).toBeNull();
+        }
+        expect(at(3)).toBeNull();
+        expect(at(0, 36)).toEqual({ latitude: 36, longitude: 0 });
+        expect(at(3, 0)).toEqual({ latitude: 0, longitude: 3 });
+        expect(at('3.05', '36.7')).toEqual({ latitude: 36.7, longitude: 3.05 });
+
+        mockState.location = null;
+        mockState.nearby = [mockOrder('order_a', { 'payload.pickup': place('A', 36, null), 'payload.dropoff': place('B', '', 3) })];
+        const r = await mount();
+        expect(text(r.root)).toContain('Trip nearby');
+        expect(r.root.findAll((n) => n.props.testID === 'native-map')).toHaveLength(0);
     });
 
     it('con el mapa en grande siguen la cuenta atrás, la ganancia y los botones', async () => {

@@ -24,7 +24,8 @@ const attr = (place: any, key: string) => (typeof place?.getAttribute === 'funct
 export function pointOf(place: any): MapPoint | null {
     const coordinates = attr(place, 'location')?.coordinates;
     if (!Array.isArray(coordinates)) return null;
-    const [longitude, latitude] = coordinates.map(Number);
+    // Un dato que falta (null, '', false) no es un cero: `Number` lo convertiría en uno.
+    const [longitude, latitude] = coordinates.map((c) => (typeof c === 'number' || (typeof c === 'string' && c.trim() !== '') ? Number(c) : NaN));
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || (latitude === 0 && longitude === 0)) return null;
     return { latitude, longitude };
 }

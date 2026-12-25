@@ -77,6 +77,8 @@ const OfferAlertHost = () => {
     const handled = useRef<Set<string>>(new Set());
     /** La última ruta pedida: oferta y si se sabía dónde está el conductor. */
     const routeAsked = useRef<string | null>(null);
+    /** Número de la última petición de ruta: una respuesta de otra anterior ya no vale, aunque sea de la misma oferta. */
+    const routeRequest = useRef(0);
 
     const openOrders = useMemo(() => (Array.isArray(nearbyOrders) ? nearbyOrders : []), [nearbyOrders]);
 
@@ -175,6 +177,7 @@ const OfferAlertHost = () => {
         setRoute(undefined);
         setOrigin(null);
         routeAsked.current = null;
+        routeRequest.current += 1;
     }, [offer?.key]);
 
     // La ruta, una vez por oferta. Si al llegar aún no se sabía dónde está el
@@ -188,7 +191,8 @@ const OfferAlertHost = () => {
         const wanted = `${offer.key}:${position ? 'located' : 'unknown'}`;
         if (routeAsked.current === wanted || routeAsked.current === `${offer.key}:located`) return;
         routeAsked.current = wanted;
-        const current = () => routeAsked.current === wanted;
+        const request = ++routeRequest.current;
+        const current = () => routeRequest.current === request;
         smayta
             .rutaOferta(offer.orderId, position)
             .then((r) => current() && setRoute((shown) => r ?? shown ?? null))
