@@ -302,6 +302,19 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(mockApi.rutaOferta.mock.calls).toEqual([['order_a', { latitude: 39.986, longitude: -0.051 }]]);
     });
 
+    it('si el viaje lo vende el conductor, descuenta también la TVA de la comisión y el IFU', async () => {
+        mockState.nearby = [mockOrder('order_a')];
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', fare: 800, taxes: 0, price: 800, commission_rate: 10, commission: 80, fee_tax: 15, ifu: 35, net: 670 });
+        mockApi.rutaOferta.mockResolvedValue(ROUTE);
+        const r = await mount();
+        const shown = text(r.root);
+        expect(shown).toContain('Trip fare 800 DZD');
+        expect(shown).toContain('VAT on the commission −15 DZD');
+        expect(shown).toContain('IFU tax, paid to the tax office by Smayta −35 DZD');
+        expect(shown).toContain('Estimated earnings 670 DZD');
+        expect(has(r, 'offer-taxes')).toBe(false);
+    });
+
     it('si la posición llega después de la oferta, pide otra vez la ruta, ya con el tramo a la recogida', async () => {
         mockState.location = null;
         mockState.nearby = [mockOrder('order_a')];

@@ -142,7 +142,7 @@ const Line = ({ label, amount, testID }: { label: string; amount: string; testID
     );
 };
 
-/** Las cuentas del viaje: tarifa, impuestos, comisión y lo que queda, que es una estimación y se dice. */
+/** Las cuentas del viaje: tarifa, impuestos, comisión (con su TVA y el IFU si el viaje lo vende el conductor) y lo que queda, que es una estimación y se dice. */
 const Earnings = ({ earnings, compact }: { earnings: OfferEarnings; compact?: boolean }) => {
     const theme = useTheme();
     const money = (amount: number) => formatMoney(amount, earnings.currency_code.toUpperCase());
@@ -162,9 +162,15 @@ const Earnings = ({ earnings, compact }: { earnings: OfferEarnings; compact?: bo
     }
     return (
         <YStack testID='offer-earnings' space='$1'>
-            <Line label={translate(earnings.taxes > 0 ? 'Smayta.offer.fare' : 'Smayta.offer.fareNoTax')} amount={money(earnings.fare)} testID='offer-fare' />
+            <Line
+                label={translate(earnings.taxes > 0 || earnings.fee_tax !== undefined ? 'Smayta.offer.fare' : 'Smayta.offer.fareNoTax')}
+                amount={money(earnings.fare)}
+                testID='offer-fare'
+            />
             {earnings.taxes > 0 && <Line label={translate('Smayta.offer.taxes')} amount={minus(earnings.taxes)} testID='offer-taxes' />}
             <Line label={translate('Smayta.offer.commission', { rate: formatNumber(earnings.commission_rate, 2) })} amount={minus(earnings.commission)} testID='offer-commission' />
+            {!!earnings.fee_tax && <Line label={translate('Smayta.offer.feeTax')} amount={minus(earnings.fee_tax)} testID='offer-fee-tax' />}
+            {!!earnings.ifu && <Line label={translate('Smayta.offer.ifu')} amount={minus(earnings.ifu)} testID='offer-ifu' />}
             <XStack
                 justifyContent='space-between'
                 alignItems='baseline'

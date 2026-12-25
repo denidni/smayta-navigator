@@ -278,9 +278,10 @@ export type MyOffer = { id: string; order_id: string; expires_at: string; second
 /**
  * Las cuentas de un viaje que se le ofrece (`estimateTrip` del repo de Smayta):
  * `fare` (tarifa) menos `taxes` (impuestos) y `commission` es `net`, que es una
- * estimación: el importe definitivo es el de la liquidación.
+ * estimación: el importe definitivo es el de la liquidación. Si el viaje lo vende
+ * el conductor (Argelia), se restan además `fee_tax` (TVA de la comisión) e `ifu`.
  */
-export type OfferEarnings = { currency_code: string; fare: number; taxes: number; price: number; commission_rate: number; commission: number; net: number };
+export type OfferEarnings = { currency_code: string; fare: number; taxes: number; price: number; commission_rate: number; commission: number; fee_tax?: number; ifu?: number; net: number };
 
 export const smayta = {
     async login(email: string, password: string): Promise<void> {

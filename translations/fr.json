@@ -842,6 +842,8 @@
             "fareNoTax": "Tarif de la course, hors taxes",
             "taxes": "Taxes",
             "commission": "Commission Smayta ({{rate}} %)",
+            "feeTax": "TVA sur la commission",
+            "ifu": "Impôt IFU, versé par Smayta",
             "estimateNote": "C'est une estimation : le montant définitif figure dans votre décompte. Vos frais ne sont pas déduits.",
             "paidOnline": "Paiement via Smayta : vous n'encaissez pas la course auprès du client",
             "cashNoAmount": "Paiement en espèces à la livraison",

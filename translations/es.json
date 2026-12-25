@@ -842,6 +842,8 @@
             "fareNoTax": "Tarifa del viaje, sin impuestos",
             "taxes": "Impuestos",
             "commission": "Comisión de Smayta ({{rate}} %)",
+            "feeTax": "TVA de la comisión",
+            "ifu": "Impuesto IFU, lo ingresa Smayta",
             "estimateNote": "Es una estimación: el importe definitivo sale en tu liquidación. No descuenta tus gastos.",
             "paidOnline": "Pago a través de Smayta: no cobras el transporte al cliente",
             "cashNoAmount": "Pago en efectivo al entregar",

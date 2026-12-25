@@ -842,6 +842,8 @@
             "fareNoTax": "Trip fare, before tax",
             "taxes": "Taxes",
             "commission": "Smayta commission ({{rate}}%)",
+            "feeTax": "VAT on the commission",
+            "ifu": "IFU tax, paid to the tax office by Smayta",
             "estimateNote": "This is an estimate: the final amount is in your settlement. Your own expenses are not deducted.",
             "paidOnline": "Paid through Smayta: you don't charge the customer for the trip",
             "cashNoAmount": "Cash payment on delivery",
