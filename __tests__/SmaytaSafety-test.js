@@ -263,6 +263,33 @@ describe('este viaje', () => {
         expect(mockNavigation.navigate).toHaveBeenCalledWith('SmaytaAccount', { goal: 'safety' });
     });
 
+    it.each(['es', 'dz'])('%s: sin viaje no hay nada que compartir y la ayuda es general', async (country) => {
+        mockCountry = country;
+        mockOrders = [];
+        // El servidor no elige un viaje por su cuenta: sin pedido, contesta sin viaje.
+        smayta.seguridad.mockResolvedValue({ trip: null, help: [] });
+        const tree = await render(<SmaytaSafetyScreen />);
+        expect(smayta.seguridad).toHaveBeenCalledWith(null);
+        expect(textOf(tree)).toContain('No tienes ningún viaje en curso.');
+        expect(textOf(tree)).not.toContain('SGO-');
+        for (const id of ['Compartir viaje', 'Dejar de compartir', 'Ayuda con este viaje']) expect(byId(tree, id)).toBeUndefined();
+        await press(tree, 'Pedir ayuda');
+        expect(mockNavigation.navigate).toHaveBeenCalledWith('SmaytaHelp', { order: null, reference: null });
+    });
+
+    it.each(['es', 'dz'])('%s: abierta desde un viaje, funciona aunque la lista de viajes esté vacía', async (country) => {
+        mockCountry = country;
+        mockOrders = [];
+        jest.spyOn(Share, 'share').mockResolvedValue({});
+        smayta.compartirViaje.mockResolvedValue({ url: 'https://smayta.es/viaje/abc', expires_at: '2026-12-25T09:00:00Z' });
+        const tree = await render(<SmaytaSafetyScreen route={{ params: { order: 'order_9' } }} />);
+        expect(smayta.seguridad).toHaveBeenCalledWith('order_9');
+        await press(tree, 'Compartir viaje');
+        expect(smayta.compartirViaje).toHaveBeenCalledWith('order_9');
+        await press(tree, 'Ayuda con este viaje');
+        expect(mockNavigation.navigate).toHaveBeenCalledWith('SmaytaHelp', { order: 'order_9', reference: 'SGO-000123' });
+    });
+
     it('si cambia de viaje mientras se comparte el otro, se queda el elegido', async () => {
         jest.spyOn(Share, 'share').mockResolvedValue({});
         mockOrders = [order('order_1'), order('order_2')];
