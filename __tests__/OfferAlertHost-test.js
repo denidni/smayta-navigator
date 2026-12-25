@@ -382,6 +382,26 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(r.root.findAll((n) => n.props.testID === 'native-map')).toHaveLength(0);
     });
 
+    it('un viaje solo con paradas dice de dónde a dónde va y cuánto mide; sin entrega, la distancia sigue a la vista', async () => {
+        const none = { 'payload.pickup': null, 'payload.dropoff': null };
+        const waypoints = [place('Puerto 3, Castelló', 39.97, 0.01), place('Parada intermedia', 39.98, 0), place('Estación 1, Castelló', 39.99, -0.04)];
+        mockState.nearby = [mockOrder('order_a', { ...none, 'payload.waypoints': waypoints })];
+        let r = await mount();
+        expect(text(r.root)).toMatch(/Pickup Puerto 3, Castelló.*5\.2 km trip Delivery Estación 1, Castelló/);
+        expect(text(r.root)).not.toContain('Parada intermedia');
+        expect(r.root.findAll((n) => n.props.testID === 'native-map').length).toBeGreaterThan(0);
+
+        // Sin lugares conocidos: ni dirección ni mapa inventados, pero sí la distancia.
+        for (const extra of [none, { ...none, 'payload.waypoints': [] }, { 'payload.dropoff': null }]) {
+            await ReactTestRenderer.act(async () => r.unmount());
+            mockState.nearby = [mockOrder('order_a', extra)];
+            r = await mount();
+            expect(text(r.root)).toContain('5.2 km trip');
+            expect(text(r.root)).not.toContain('Delivery ');
+            expect(byTestID(r.root, 'offer-accept')).toBeTruthy();
+        }
+    });
+
     it('con el mapa en grande siguen la cuenta atrás, la ganancia y los botones', async () => {
         mockState.nearby = [mockOrder('order_a')];
         mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', fare: 1683, taxes: 283, price: 1400, commission_rate: 10, commission: 140, net: 1260 });

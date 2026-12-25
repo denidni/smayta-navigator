@@ -211,7 +211,10 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
     const dropoff = pointOf(details?.dropoff);
     const hasMap = !!(pickup || dropoff);
     const big = expanded && hasMap;
+    const tripFallback = details?.tripDistance ? translate('Smayta.offer.trip', { distance: formatDistance(details.tripDistance) }) : null;
     const times = [route?.to_pickup, route?.trip].map((leg) => (leg ? `${formatTripTime(leg.duration_s)} · ${formatDistance(leg.distance_m)}` : null));
+    // Sin entrega conocida, lo que mide el viaje se dice igual.
+    const tripReach = times[1] ?? tripFallback;
 
     return (
         <Modal visible animationType='slide' presentationStyle='fullScreen' onRequestClose={big ? () => setExpanded(false) : onDecline} statusBarTranslucent>
@@ -288,15 +291,21 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
                                         testID='offer-to-pickup'
                                     />
                                 )}
-                                {details.dropoff && (
+                                {details.dropoff ? (
                                     <Stop
                                         icon={faHouseFlag}
                                         title={translate('Smayta.offer.dropoff')}
                                         place={details.dropoff}
                                         leg={route?.trip ?? null}
-                                        fallback={details.tripDistance ? translate('Smayta.offer.trip', { distance: formatDistance(details.tripDistance) }) : null}
+                                        fallback={tripFallback}
                                         testID='offer-trip'
                                     />
+                                ) : (
+                                    tripReach && (
+                                        <Text color={theme.textPrimary?.val} fontSize={17} fontWeight='bold' testID='offer-trip'>
+                                            {tripReach}
+                                        </Text>
+                                    )
                                 )}
                                 {routeLoading && (
                                     <Text color={theme.textSecondary?.val} fontSize={14}>

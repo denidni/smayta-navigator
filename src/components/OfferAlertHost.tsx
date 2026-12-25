@@ -21,7 +21,14 @@ import OfferAlert, { type OfferDetails } from './OfferAlert';
 /** Cada cuánto se pregunta por ofertas nuevas mientras está conectado (además de con cada aviso de un viaje). */
 export const OFFER_POLL_MS = 15000;
 
-const placeOf = (order: any, key: string) => order?.getAttribute?.(`payload.${key}`) ?? null;
+/** La recogida o la entrega. Un viaje solo con paradas (`waypoints`) empieza en la primera y acaba en la última, como en `stopKind`. */
+function placeOf(order: any, key: 'pickup' | 'dropoff'): any {
+    const place = (k: string) => order?.getAttribute?.(`payload.${k}`) ?? null;
+    if (place('pickup') || place('dropoff')) return place(key);
+    const waypoints = place('waypoints');
+    if (!Array.isArray(waypoints) || waypoints.length < 2) return null;
+    return (key === 'pickup' ? waypoints[0] : waypoints[waypoints.length - 1]) ?? null;
+}
 
 function positionOf(location: any): MapPoint | null {
     const latitude = Number(location?.coords?.latitude ?? NaN);
