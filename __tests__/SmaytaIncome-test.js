@@ -252,6 +252,50 @@ describe('inicio del conductor', () => {
         expect(text).not.toMatch(/Latitud|Longitud|Rumbo|Altitud|missing/);
     });
 
+    it.each([
+        ['ES', 'es', 'eur'],
+        ['DZ', 'fr', 'dzd'],
+        ['DZ', 'ar', 'dzd'],
+    ])('%s (%s): cargando, con viajes, sin viajes, error y recuperado', async (country, lang, currency_code) => {
+        mockLang = lang;
+        const { common, DriverDashboardScreen: texts } = require(`../translations/${lang}.json`);
+        const amount = (n) => `${n} ${currency_code.toUpperCase()}`;
+        let arrive;
+        smayta.ingresos.mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)));
+        const tree = await render(<DriverDashboardScreen />);
+        const again = () => ReactTestRenderer.act(async () => AppState.addEventListener.mock.calls.at(-1)[1]('active'));
+        // Cargando: lo dice y no enseña importes.
+        expect(textOf(tree)).toContain(common.loading);
+        expect(textOf(tree)).not.toContain(currency_code.toUpperCase());
+        // Con viajes.
+        await ReactTestRenderer.act(async () => arrive(income({ country, currency_code })));
+        expect(textOf(tree)).toContain(amount(18));
+        expect(textOf(tree)).not.toContain(common.loading);
+        // Sin viajes.
+        smayta.ingresos.mockResolvedValueOnce(income({ ...none, country, currency_code }));
+        await again();
+        expect(textOf(tree)).toContain(amount(0));
+        expect(textOf(tree)).not.toContain(amount(18));
+        // Error: se dice y no quedan importes.
+        smayta.ingresos.mockRejectedValueOnce(new SmaytaApiError(500));
+        await again();
+        expect(textOf(tree)).toContain(texts.incomeError);
+        expect(textOf(tree)).not.toContain(currency_code.toUpperCase());
+        // Recuperado.
+        smayta.ingresos.mockResolvedValueOnce(income({ country, currency_code }));
+        await again();
+        expect(textOf(tree)).toContain(amount(18));
+        expect(textOf(tree)).not.toContain(texts.incomeError);
+        expect(textOf(tree)).not.toMatch(/missing|undefined/);
+    });
+
+    it('un servidor sin ingresos no se queda cargando', async () => {
+        smayta.ingresos.mockRejectedValue(new SmaytaApiError(404));
+        const text = textOf(await render(<DriverDashboardScreen />));
+        expect(text).not.toContain('Cargando');
+        expect(text).not.toContain('No se han podido cargar');
+    });
+
     it('avisa cuando la ubicación no se envía y cuando no está disponible', async () => {
         mockDriver = { isOnline: true, isTracking: false };
         expect(textOf(await render(<DriverDashboardScreen />))).toContain('Tu ubicación no se está enviando');

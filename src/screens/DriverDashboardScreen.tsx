@@ -43,6 +43,7 @@ const DriverDashboardScreen = () => {
     /** Lo de otra cuenta que entró antes no se enseña. */
     const today = loaded && loaded.session === getSmaytaToken() ? loaded.income : null;
     const [failed, setFailed] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     const asked = useRef(0);
 
@@ -53,17 +54,21 @@ const DriverDashboardScreen = () => {
         if (!session) {
             setLoaded(null);
             setFailed(false);
+            setLoading(false);
             return;
         }
+        setLoading(true);
         smayta
             .ingresos('day')
             .then((income) => {
                 if (turn !== asked.current) return;
+                setLoading(false);
                 setLoaded({ session, income });
                 setFailed(false);
             })
             .catch((err) => {
                 if (turn !== asked.current) return;
+                setLoading(false);
                 setSignedIn(!!getSmaytaToken());
                 // Las cifras de antes pueden ser de ayer: mejor decir que no se han podido cargar.
                 setLoaded(null);
@@ -129,7 +134,12 @@ const DriverDashboardScreen = () => {
                             <Row label={translate('Smayta.income.time')} value={minutesText(today.minutes.total)} />
                         </>
                     )}
-                    {failed && (
+                    {loading && !today && (
+                        <Text color='$textSecondary' fontSize='$4' accessibilityLiveRegion='polite' testID='today-loading'>
+                            {translate('common.loading')}
+                        </Text>
+                    )}
+                    {failed && !loading && (
                         <Text color='$textPrimary' fontSize='$4'>
                             {t('incomeError')}
                         </Text>
