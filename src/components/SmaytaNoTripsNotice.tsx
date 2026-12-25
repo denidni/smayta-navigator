@@ -23,15 +23,24 @@ const SmaytaNoTripsNotice = () => {
     useFocusEffect(
         useCallback(() => {
             let alive = true;
+            let sent = 0;
+            let shown = 0;
             const load = async () => {
-                const hasAccount = !!getSmaytaToken();
-                setSignedIn(hasAccount);
-                if (!hasAccount) return setCash(null);
+                const token = getSmaytaToken();
+                setSignedIn(!!token);
+                if (!token) return setCash(null);
+                const order = ++sent;
                 try {
                     const next = await smayta.efectivo();
-                    if (alive) setCash(next);
+                    // Una respuesta que llega tarde no tapa a otra más reciente, ni la de otra cuenta a la de ahora.
+                    if (!alive || order < shown || token !== getSmaytaToken()) return;
+                    shown = order;
+                    setCash(next);
                 } catch {
-                    // Sin red: se queda lo último que se supo.
+                    // Sin red: se queda lo último que se supo. Si la sesión caducó, se pide abrirla otra vez.
+                    if (!alive || getSmaytaToken()) return;
+                    setSignedIn(false);
+                    setCash(null);
                 }
             };
             load();

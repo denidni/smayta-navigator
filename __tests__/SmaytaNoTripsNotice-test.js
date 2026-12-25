@@ -29,8 +29,15 @@ async function render(cash) {
     await ReactTestRenderer.act(async () => {
         tree = ReactTestRenderer.create(<SmaytaNoTripsNotice />);
     });
-    return tree.root.findAllByType(NativeText).map((node) => [node.props.children].flat().join('')).join('\n');
+    return texts();
 }
+const texts = () => tree.root.findAllByType(NativeText).map((node) => [node.props.children].flat().join('')).join('\n');
+const act = (run) => ReactTestRenderer.act(async () => run());
+const deferred = () => {
+    let settle;
+    const promise = new Promise((resolve, reject) => (settle = { resolve, reject }));
+    return { promise, ...settle };
+};
 const cash = (prepaid, deposits = [], blocked = false) => ({ blocked, deposits, accounts: {}, prepaid });
 const dzd = (balance) => ({ currency_code: 'dzd', balance, min_balance: 100, blocked: balance < 100 });
 
@@ -65,5 +72,67 @@ describe('aviso de que no llegan viajes', () => {
         expect(smayta.efectivo).not.toHaveBeenCalled();
         tree.root.findAllByProps({ accessibilityRole: 'button' })[0].props.onPress();
         expect(mockNavigation.navigate).toHaveBeenCalledWith('SmaytaAccount');
+    });
+
+    describe('con las consultas de cada minuto', () => {
+        beforeEach(() => jest.useFakeTimers());
+        afterEach(() => jest.useRealTimers());
+        const nextMinute = () => act(() => jest.advanceTimersByTime(60 * 1000));
+        const expired = () => {
+            mockToken = null;
+            return Promise.reject(new Error('HTTP 401'));
+        };
+
+        it.each([
+            ['bloqueado', dzd(250), dzd(58), ''],
+            ['con saldo', dzd(58), dzd(250), 'Recarga al menos 42 DZD'],
+        ])('la respuesta vieja (%s) que llega tarde no tapa a la nueva', async (_, recent, old, expected) => {
+            const [a, b] = [deferred(), deferred()];
+            await render(cash(dzd(250)));
+            smayta.efectivo.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+            await nextMinute();
+            await nextMinute();
+            await act(() => b.resolve(cash(recent)));
+            await act(() => a.resolve(cash(old)));
+            if (expected) expect(texts()).toContain(expected);
+            else expect(texts()).toBe('');
+        });
+        it('si la nueva falla por la red, vale la anterior aunque llegue después', async () => {
+            const [a, b] = [deferred(), deferred()];
+            await render(cash(dzd(250)));
+            smayta.efectivo.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+            await nextMinute();
+            await nextMinute();
+            await act(() => b.reject(new Error('network')));
+            await act(() => a.resolve(cash(dzd(58))));
+            expect(texts()).toContain('Recarga al menos 42 DZD');
+        });
+        it('sin red se queda lo último que se supo', async () => {
+            await render(cash(dzd(58)));
+            smayta.efectivo.mockRejectedValueOnce(new Error('network'));
+            await nextMinute();
+            expect(texts()).toContain('Recarga al menos 42 DZD');
+        });
+        it('si la sesión ha caducado pide abrir la cuenta, sin esperar otro minuto', async () => {
+            smayta.efectivo.mockImplementationOnce(expired);
+            expect(await render(cash(dzd(58)))).toContain('Abre tu cuenta de Smayta');
+            tree.root.findAllByProps({ accessibilityRole: 'button' })[0].props.onPress();
+            expect(mockNavigation.navigate).toHaveBeenLastCalledWith('SmaytaAccount');
+            await act(() => tree.unmount());
+
+            mockToken = 'token';
+            expect(await render(cash(dzd(58)))).toContain('Recarga al menos 42 DZD');
+            smayta.efectivo.mockImplementationOnce(expired);
+            await nextMinute();
+            expect(texts()).toContain('Abre tu cuenta de Smayta');
+            tree.root.findAllByProps({ accessibilityRole: 'button' })[0].props.onPress();
+            expect(mockNavigation.navigate).toHaveBeenLastCalledWith('SmaytaAccount');
+        });
+        it('al salir de la pantalla no vuelve a preguntar', async () => {
+            await render(cash(dzd(58)));
+            await act(() => tree.unmount());
+            await nextMinute();
+            expect(smayta.efectivo).toHaveBeenCalledTimes(1);
+        });
     });
 });
