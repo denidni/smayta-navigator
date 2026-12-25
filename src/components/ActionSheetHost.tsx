@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView } from 'react-native';
 import { Text, YStack } from 'tamagui';
+import useAppTheme from '../hooks/use-app-theme';
 import { onActionSheet, type ActionSheetRequest } from '../utils/action-sheet';
 
 /**
@@ -8,6 +9,7 @@ import { onActionSheet, type ActionSheetRequest } from '../utils/action-sheet';
  * con cuatro idiomas se perdían el último y «Cancelar».
  */
 const ActionSheetHost = () => {
+    const { isDarkMode } = useAppTheme();
     const [request, setRequest] = useState<ActionSheetRequest | null>(null);
 
     useEffect(() => onActionSheet(setRequest), []);
@@ -20,6 +22,11 @@ const ActionSheetHost = () => {
         if (index !== undefined) onSelect?.(index);
     };
     const cancel = () => choose(cancelButtonIndex);
+    // `$errorText` es un rosa pálido para fondos rojos: en claro no se leería.
+    const colorOf = (index: number) => {
+        if (index === destructiveButtonIndex) return isDarkMode ? '$errorText' : '$error';
+        return index === cancelButtonIndex ? '$textSecondary' : '$textPrimary';
+    };
 
     return (
         <Modal visible transparent animationType='fade' onRequestClose={cancel} statusBarTranslucent>
@@ -50,7 +57,7 @@ const ActionSheetHost = () => {
                                     onPress={() => choose(index)}
                                     style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', paddingHorizontal: 18, opacity: pressed ? 0.5 : 1 })}
                                 >
-                                    <Text color={index === destructiveButtonIndex ? '$errorText' : index === cancelButtonIndex ? '$textSecondary' : '$textPrimary'} fontSize={17}>
+                                    <Text color={colorOf(index)} fontSize={17}>
                                         {option}
                                     </Text>
                                 </Pressable>
