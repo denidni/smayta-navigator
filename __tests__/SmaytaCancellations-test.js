@@ -3,11 +3,12 @@ import ReactTestRenderer from 'react-test-renderer';
 import { Text as NativeText } from 'react-native';
 
 const mockApi = { misCancelaciones: jest.fn() };
+const mockFocus = { on: true };
 const mockNavigation = { navigate: jest.fn() };
 
 jest.mock('@react-navigation/native', () => {
     const { useEffect } = require('react');
-    return { useNavigation: () => mockNavigation, useFocusEffect: (fn) => useEffect(fn, [fn]) };
+    return { useNavigation: () => mockNavigation, useFocusEffect: (fn) => useEffect(() => (mockFocus.on ? fn() : undefined), [fn, mockFocus.on]) };
 });
 jest.mock('../src/utils/smayta-api', () => ({ smayta: mockApi, getSmaytaToken: () => 'tok' }));
 jest.mock('../src/utils/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
@@ -35,6 +36,8 @@ jest.mock('tamagui', () => {
 
 const Cancellations = require('../src/screens/SmaytaCancellationsScreen').default;
 
+const { isBusy, startBusy } = require('../src/utils/smayta-busy');
+
 const EMPTY = 'You have no cancelled trips';
 const UNAVAILABLE = 'We cannot show your cancellations right now';
 const text = (r) =>
@@ -43,17 +46,20 @@ const text = (r) =>
         .map((n) => n.props.children)
         .flat(Infinity)
         .join(' ');
+const mounted = [];
 const render = async () => {
     let r;
     await ReactTestRenderer.act(async () => {
         r = ReactTestRenderer.create(<Cancellations />);
     });
+    mounted.push(r);
     return r;
 };
 const none = { cancelaciones: [], stats: { caused: 0, delivered: 5, rate: 0 } };
 
 describe('mis cancelaciones', () => {
     beforeEach(() => jest.resetAllMocks());
+    afterEach(() => ReactTestRenderer.act(async () => mounted.splice(0).forEach((r) => r.unmount())));
 
     it('sin cancelaciones lo dice, con las cifras del servidor', async () => {
         mockApi.misCancelaciones.mockResolvedValue(none);
@@ -76,5 +82,26 @@ describe('mis cancelaciones', () => {
         await ReactTestRenderer.act(async () => r.root.findAll((n) => n.props.testID === 'Retry' && n.props.onPress)[0].props.onPress());
         expect(text(r)).toContain(EMPTY);
         expect(text(r)).not.toContain(UNAVAILABLE);
+    });
+
+    it('mientras está delante un viaje nuevo no la tapa; al salir se libera solo lo suyo', async () => {
+        mockApi.misCancelaciones.mockResolvedValue(none);
+        const focus = (r, on) =>
+            ReactTestRenderer.act(async () => {
+                mockFocus.on = on;
+                r.update(<Cancellations />);
+            });
+        expect(isBusy()).toBe(false);
+        const r = await render();
+        expect(isBusy()).toBe(true);
+        await focus(r, false);
+        expect(isBusy()).toBe(false);
+        await focus(r, true);
+        expect(isBusy()).toBe(true);
+        const other = startBusy('proof');
+        await ReactTestRenderer.act(async () => r.unmount());
+        expect(isBusy()).toBe(true);
+        other();
+        expect(isBusy()).toBe(false);
     });
 });

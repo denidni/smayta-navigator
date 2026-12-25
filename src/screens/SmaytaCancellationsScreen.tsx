@@ -5,6 +5,7 @@ import { Text, YStack } from 'tamagui';
 import { translate } from '../utils/localize';
 import { toast } from '../utils/toast';
 import { getSmaytaToken, smayta, type CancelCase, type MyCancellations } from '../utils/smayta-api';
+import { useBusyScreen } from '../utils/smayta-busy';
 import { BigButton, Field, smaytaErrorMessage } from '../components/SmaytaUi';
 import CancelQuestions, { when } from '../components/CancelQuestions';
 
@@ -40,6 +41,8 @@ const SmaytaCancellationsScreen = () => {
     const [loading, setLoading] = useState(false);
     // El servidor no lo tiene o ha fallado: no es lo mismo que no tener cancelaciones.
     const [unavailable, setUnavailable] = useState(false);
+    // Contesta o reclama aquí: un viaje nuevo sale como aviso pequeño.
+    useBusyScreen('cancellations');
 
     const load = useCallback(async () => {
         if (!getSmaytaToken()) return navigation.navigate('SmaytaAccount');

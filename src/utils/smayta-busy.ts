@@ -3,7 +3,7 @@
  *
  * Mientras lo está, un viaje nuevo no le tapa la pantalla: sale un aviso pequeño
  * con la cuenta atrás (`OfferBanner`) y suena igual. Las pantallas que no se
- * deben tapar (prueba de entrega, resumen del viaje, cancelar) lo dicen con
+ * deben tapar (prueba de entrega, resumen del viaje, cancelar, mis cancelaciones) lo dicen con
  * `useBusyScreen`; con el teclado abierto se sabe solo.
  */
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
