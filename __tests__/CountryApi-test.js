@@ -6,7 +6,7 @@ describe('Cuenta del conductor ligada al país de la app', () => {
         const own = configuration(country), other = configuration(country === 'es' ? 'dz' : 'es');
         expect(apiForCountry(get(own))).toBe(own.SMAYTA_API_URL);
         expect(() => apiForCountry(get({...own, SMAYTA_API_URL:other.SMAYTA_API_URL}))).toThrow('network');
-        expect(() => apiForCountry(get({...own, APP_IDENTIFIER:other.APP_IDENTIFIER}))).toThrow('network');
+        expect(() => apiForCountry(get({...own, APP_IDENTIFIER:'com.smayta.transporte.dz'}))).toThrow('network');
         expect(() => apiForCountry(get({...own, SMAYTA_API_URL:undefined}))).toThrow('network');
     });
     it('no cae en España si falta configuración ni admite credenciales, queries o hosts ajenos en la URL', () => {
