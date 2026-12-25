@@ -6,11 +6,12 @@ import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
+import { MASK, useHiddenAmounts } from '../utils/smayta-privacy';
+import AmountsToggle from '../components/AmountsToggle';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
 const day = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[getLocale()] ?? 'es-ES', { dateStyle: 'medium' }).format(new Date(iso));
-const money = (amount: number, currency: string) => formatMoney(amount, currency.toUpperCase());
 
 /**
  * «Mi saldo»: la cartera de la cuenta de Smayta (la misma que en la web, para
@@ -27,6 +28,8 @@ const SmaytaWalletScreen = () => {
     const [redeeming, setRedeeming] = useState(false);
     const [uploading, setUploading] = useState<string | null>(null);
     const [opening, setOpening] = useState(false);
+    const hidden = useHiddenAmounts();
+    const money = (amount: number, currency: string) => (hidden ? MASK : formatMoney(amount, currency.toUpperCase()));
 
     const load = useCallback(async () => {
         if (!getSmaytaToken()) {
@@ -51,8 +54,9 @@ const SmaytaWalletScreen = () => {
         }, [load])
     );
 
+    // Al confirmar un movimiento de dinero, el importe se ve siempre.
     const moveAll = (available: number, currency: string) =>
-        Alert.alert(translate('Smayta.wallet.moveTitle'), translate('Smayta.wallet.moveText', { amount: money(available, currency) }), [
+        Alert.alert(translate('Smayta.wallet.moveTitle'), translate('Smayta.wallet.moveText', { amount: formatMoney(available, currency.toUpperCase()) }), [
             { text: translate('common.cancel'), style: 'cancel' },
             {
                 text: translate('Smayta.wallet.moveConfirm'),
@@ -136,6 +140,9 @@ const SmaytaWalletScreen = () => {
     return (
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps='handled' refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
             <YStack p='$4' space='$4'>
+                <XStack justifyContent='flex-end'>
+                    <AmountsToggle />
+                </XStack>
                 {prepaid && (
                     <Card tone={noTrips ? 'error' : 'success'}>
                         <Text color={noTrips ? '$errorText' : '$successText'} fontWeight='bold'>

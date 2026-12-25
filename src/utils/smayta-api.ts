@@ -263,6 +263,63 @@ export type MaintenanceInput = {
     next_km?: number | null;
 };
 
+// Ingresos del conductor (docs/transporte.md del repo de Smayta, «Ingresos del conductor»).
+export type IncomePeriod = 'day' | 'week' | 'month';
+export type TripIncome = {
+    customer_total: number | null;
+    taxes: number | null;
+    price: number;
+    commission_rate: number;
+    commission: number;
+    withheld: number;
+    charge: number;
+    net: number;
+    adjusted: boolean;
+};
+export type IncomeTrip = {
+    id: string;
+    reference: string;
+    day: string;
+    accepted_at: string | null;
+    started_at: string | null;
+    delivered_at: string;
+    from: string | null;
+    to: string | null;
+    payment: 'cash' | 'smayta';
+    cash_collected: number | null;
+    km: number | null;
+    minutes: number | null;
+    company: boolean;
+    earnings: TripIncome | null;
+    status: 'pending' | 'estimated' | 'paid';
+};
+export type IncomeTransaction = {
+    id: string;
+    at: string;
+    kind: 'commission' | 'commission_refund' | 'gift' | 'topup' | 'to_wallet' | 'payout' | 'incident';
+    amount: number;
+};
+export type MyIncome = {
+    period: IncomePeriod;
+    from: string;
+    to: string;
+    previous: string;
+    next: string | null;
+    country: string;
+    currency_code: string;
+    company: boolean;
+    trips_count: number;
+    pending_count: number;
+    estimated_count: number;
+    totals: { price: number; commission: number; withheld: number; charge: number; net: number; taxes: number };
+    km: { total: number; missing: number };
+    minutes: { total: number; missing: number };
+    days: { day: string; trips: number; net: number }[];
+    trips: IncomeTrip[];
+    trips_more: boolean;
+    transactions: IncomeTransaction[];
+};
+
 export type PhotoFile = { uri: string; name: string; type: string };
 
 /** Oferta en exclusiva (packages/api/src/workflows/transporte/prioridad.ts, `myPendingOffer`). */
@@ -447,6 +504,12 @@ export const smayta = {
     async moveToWallet(amount: number | null = null): Promise<MyEarnings> {
         const { saldo } = await request<{ saldo: MyEarnings }>('/store/transporte/transportista/saldo', { method: 'POST', body: amount ? { amount } : {} });
         return saldo;
+    },
+
+    /** Ingresos del día, la semana o el mes que contiene `date` (hoy, si no se dice); null si no es conductor. */
+    async ingresos(period: IncomePeriod, date?: string | null): Promise<MyIncome | null> {
+        const { ingresos } = await request<{ ingresos: MyIncome | null }>(`/store/transporte/transportista/ingresos?period=${period}${date ? `&date=${encodeURIComponent(date)}` : ''}`);
+        return ingresos;
     },
 
     async efectivo(): Promise<MyCash | null> {

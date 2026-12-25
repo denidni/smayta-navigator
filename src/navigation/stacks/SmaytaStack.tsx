@@ -1,6 +1,8 @@
 import SmaytaAccountScreen from '../../screens/SmaytaAccountScreen';
 import SmaytaDriverScreen from '../../screens/SmaytaDriverScreen';
 import SmaytaIdentityScreen from '../../screens/SmaytaIdentityScreen';
+import SmaytaIncomeScreen from '../../screens/SmaytaIncomeScreen';
+import SmaytaReceiptScreen from '../../screens/SmaytaReceiptScreen';
 import SmaytaMessagesScreen from '../../screens/SmaytaMessagesScreen';
 import SmaytaWalletScreen from '../../screens/SmaytaWalletScreen';
 import SmaytaVehicleScreen from '../../screens/SmaytaVehicleScreen';
@@ -25,8 +27,10 @@ export const SmaytaAccount = { screen: SmaytaAccountScreen, options: options('Sm
 export const SmaytaDriver = { screen: SmaytaDriverScreen, options: options('Smayta.titles.driver') };
 export const SmaytaIdentity = { screen: SmaytaIdentityScreen, options: options('Smayta.titles.identity') };
 export const SmaytaWallet = { screen: SmaytaWalletScreen, options: options('Smayta.titles.wallet') };
+export const SmaytaIncome = { screen: SmaytaIncomeScreen, options: options('Smayta.titles.income') };
+export const SmaytaReceipt = { screen: SmaytaReceiptScreen, options: options('Smayta.titles.receipt') };
 export const SmaytaMessages = { screen: SmaytaMessagesScreen, options: options('Smayta.titles.messages') };
 
 export const SmaytaVehicle = { screen: SmaytaVehicleScreen, options: options('Smayta.titles.vehicle') };
 
-export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet, SmaytaMessages, SmaytaVehicle };
+export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet, SmaytaIncome, SmaytaReceipt, SmaytaMessages, SmaytaVehicle };

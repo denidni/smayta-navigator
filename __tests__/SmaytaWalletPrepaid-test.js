@@ -9,6 +9,9 @@ jest.mock('@react-navigation/native', () => ({
     useNavigation: () => mockNavigation,
     useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
 }));
+const mockStore = {};
+jest.mock('../src/utils/storage', () => ({ getBool: (key) => mockStore[key], setBool: (key, value) => (mockStore[key] = value) }));
+jest.mock('@fortawesome/react-native-fontawesome', () => ({ FontAwesomeIcon: () => null }));
 jest.mock('../src/utils/toast', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 jest.mock('../src/utils/localize', () => ({
     getLocale: () => 'es',
@@ -42,7 +45,7 @@ jest.mock('../src/components/SmaytaUi', () => {
 });
 jest.mock('tamagui', () => {
     const { Text, View } = require('react-native');
-    return { Separator: View, Spinner: View, Text, XStack: View, YStack: View };
+    return { Separator: View, Spinner: View, Text, XStack: View, YStack: View, useTheme: () => ({}) };
 });
 
 const wallet = (movements = []) => ({ wallet: { enabled: true, balance: 0, currency_code: 'dzd', movements }, driver: null });
@@ -71,6 +74,14 @@ describe('saldo para la comisión por adelantado', () => {
         expect(text).toContain('250 DZD');
         expect(text).toContain('Puedes recibir viajes. El saldo mínimo es 100 DZD.');
         expect(text).not.toContain('missing');
+    });
+
+    it('con los importes ocultos no enseña ninguno', async () => {
+        mockStore._smayta_hide_amounts = true;
+        const { text } = await render(wallet(), cash({ currency_code: 'dzd', balance: 250, min_balance: 100, blocked: false }, [deposit]));
+        delete mockStore._smayta_hide_amounts;
+        expect(text).toContain('Mostrar importes');
+        expect(text).not.toMatch(/\d DZD/);
     });
 
     it('sin saldo dice cuánto recargar y abre la recarga en la web', async () => {
