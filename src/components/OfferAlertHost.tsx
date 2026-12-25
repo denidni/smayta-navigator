@@ -77,11 +77,16 @@ const OfferAlertHost = () => {
     const [loaded, setLoaded] = useState<{ key: string; order: any } | null>(null);
     /** El viaje de esta oferta: al cambiar de oferta, el de la anterior deja de valer en el acto. */
     const order = offer && loaded?.key === offer.key ? loaded.order : null;
-    const [earnings, setEarnings] = useState<OfferEarnings | null>(null);
+    const [earned, setEarned] = useState<{ key: string; value: OfferEarnings | null } | null>(null);
+    const [routed, setRouted] = useState<{ key: string; value: OfferRoute | null } | null>(null);
+    const [placed, setPlaced] = useState<{ key: string; value: MapPoint } | null>(null);
+    /** Igual que el viaje: lo de otra oferta no se enseña ni un instante. */
+    const mine = <T,>(saved: { key: string; value: T } | null): T | undefined => (offer && saved?.key === offer.key ? saved.value : undefined);
+    const earnings = mine(earned) ?? null;
     /** undefined: calculándose. */
-    const [route, setRoute] = useState<OfferRoute | null | undefined>(undefined);
+    const route = mine(routed);
     /** Dónde estaba al llegar la oferta: la ruta sale de ahí y no se vuelve a pedir al moverse. */
-    const [origin, setOrigin] = useState<MapPoint | null>(null);
+    const origin = mine(placed) ?? null;
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
     /** La oferta que el conductor ha silenciado: se calla, pero sigue a la vista y con su tiempo. */
@@ -183,12 +188,13 @@ const OfferAlertHost = () => {
 
     // Lo que gana, una vez por oferta. Si falla, la oferta sale igual, sin ello.
     useEffect(() => {
-        setEarnings(null);
+        setEarned(null);
         if (!offer) return;
+        const { key } = offer;
         let alive = true;
         smayta
             .gananciaOferta(offer.orderId)
-            .then((e) => alive && setEarnings(e))
+            .then((e) => alive && setEarned({ key, value: e }))
             .catch((error: unknown) => console.warn('[Oferta] Sin ganancia:', error));
         return () => {
             alive = false;
@@ -197,8 +203,8 @@ const OfferAlertHost = () => {
 
     // Otra oferta: ruta desde cero.
     useEffect(() => {
-        setRoute(undefined);
-        setOrigin(null);
+        setRouted(null);
+        setPlaced(null);
         routeAsked.current = null;
         routeRequest.current += 1;
     }, [offer?.key]);
@@ -209,19 +215,23 @@ const OfferAlertHost = () => {
     useEffect(() => {
         if (!offer) return;
         const position = positionOf(location);
-        if (position) setOrigin((current) => current ?? position);
+        if (position) setPlaced((saved) => (saved?.key === offer.key ? saved : { key: offer.key, value: position }));
         // Si el GPS se pierde a mitad, vale la que ya se pidió.
         const wanted = `${offer.key}:${position ? 'located' : 'unknown'}`;
         if (routeAsked.current === wanted || routeAsked.current === `${offer.key}:located`) return;
         routeAsked.current = wanted;
         const request = ++routeRequest.current;
-        const current = () => routeRequest.current === request;
+        const { key } = offer;
+        // Si falla o no hay ruta nueva, se queda la que ya se veía de esta oferta.
+        const show = (r: OfferRoute | null) => {
+            if (routeRequest.current === request) setRouted((saved) => ({ key, value: r ?? (saved?.key === key ? saved.value : null) }));
+        };
         smayta
             .rutaOferta(offer.orderId, position)
-            .then((r) => current() && setRoute((shown) => r ?? shown ?? null))
+            .then(show)
             .catch((error: unknown) => {
                 console.warn('[Oferta] Sin ruta:', error);
-                if (current()) setRoute((shown) => shown ?? null);
+                show(null);
             });
     }, [offer?.key, located]);
 
@@ -352,6 +362,7 @@ const OfferAlertHost = () => {
             accepting={accepting}
             declining={declining}
             muted={muted}
+            hideAmounts={hideAmounts}
             onToggleMute={() => setMutedKey(muted ? null : offer.key)}
             onAccept={handleAccept}
             onDecline={handleDecline}

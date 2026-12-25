@@ -71,7 +71,18 @@ jest.mock('../src/utils/smayta-order', () => ({
 }));
 const mockVoice = { speak: jest.fn(), stopSpeaking: jest.fn() };
 jest.mock('../src/utils/smayta-voice', () => mockVoice);
-jest.mock('../src/utils/smayta-privacy', () => ({ useHiddenAmounts: () => mockState.hidden }));
+jest.mock('../src/utils/smayta-privacy', () => ({ useHiddenAmounts: () => mockState.hidden, toggleAmounts: () => (mockState.hidden = !mockState.hidden), MASK: '•••••' }));
+// La pantalla de verdad, apuntando lo que recibe en cada pintado.
+const mockShown = [];
+jest.mock('../src/components/OfferAlert', () => {
+    const actual = jest.requireActual('../src/components/OfferAlert');
+    const Real = actual.default;
+    const Spy = (props) => {
+        mockShown.push(props);
+        return <Real {...props} />;
+    };
+    return { ...actual, __esModule: true, default: Spy };
+});
 jest.mock('../src/components/SmaytaUi', () => ({ smaytaErrorMessage: () => 'error' }));
 jest.mock('react-native-notifications', () => ({
     Notifications: { setNotificationChannel: jest.fn(), postLocalNotification: jest.fn(), cancelLocalNotification: jest.fn(), ios: { removeDeliveredNotifications: jest.fn() } },
@@ -580,6 +591,59 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(has(r, 'offer-map-legend')).toBe(false);
         expect(await padding(320)).toMatchObject({ top: 64, bottom: 32 });
         expect(has(r, 'offer-map-legend')).toBe(true);
+    });
+
+    it('al cambiar de oferta no pinta ni una vez la ganancia, la ruta o el sitio de la anterior', async () => {
+        for (const currency_code of ['eur', 'dzd']) {
+            AppState.currentState = 'active';
+            mockState.nearby = [mockOrder('order_a')];
+            mockState.location = HERE;
+            mockApi.gananciaOferta.mockResolvedValue({ currency_code, fare: 1683, taxes: 283, price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+            mockApi.rutaOferta.mockResolvedValue(ROUTE);
+            const r = await mount();
+            expect(mockShown.at(-1)).toMatchObject({ earnings: { net: 1260 }, route: ROUTE, driver: { latitude: 39.986 } });
+
+            // La exclusiva llega con todo lo suyo aún pendiente y el conductor en otro sitio.
+            mockShown.length = 0;
+            const late = [];
+            const pending = () => new Promise((resolve) => late.push(resolve));
+            mockApi.gananciaOferta.mockImplementation(pending);
+            mockApi.rutaOferta.mockImplementation(pending);
+            mockFindRecord.mockImplementation(pending);
+            mockState.location = null;
+            mockApi.miOferta.mockResolvedValueOnce({ id: `trof_${currency_code}`, order_id: 'order_x', seconds_left: 60, seconds_total: 120 });
+            await ReactTestRenderer.act(async () => {
+                jest.advanceTimersByTime(OFFER_POLL_MS);
+            });
+            const next = mockShown.filter((p) => p.offer.orderId === 'order_x');
+            expect(next.length).toBeGreaterThan(0);
+            for (const p of next) expect(p).toMatchObject({ earnings: null, route: null, routeLoading: true, driver: null, details: null });
+            await ReactTestRenderer.act(async () => r.unmount());
+            mockApi.miOferta.mockResolvedValue(null);
+        }
+    });
+
+    it('con los importes ocultos tapa la ganancia, también al lector de pantalla y con el mapa en grande, y deja enseñarla', async () => {
+        mockState.hidden = true;
+        mockState.nearby = [mockOrder('order_a', { meta: { smayta_payment: 'paid' } })];
+        mockApi.gananciaOferta.mockResolvedValue({ currency_code: 'dzd', fare: 1683, taxes: 283, price: 1400, commission_rate: 10, commission: 140, net: 1260 });
+        mockApi.rutaOferta.mockResolvedValue(ROUTE);
+        const r = await mount();
+        const all = () => `${text(r.root)} ${r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string').map((n) => n.props.accessibilityLabel)}`;
+        const amounts = /1683|283|1260|140 DZD/;
+        expect(all()).not.toMatch(amounts);
+        expect(all()).toContain('Estimated earnings: Amount hidden');
+        const toggleMap = () => ReactTestRenderer.act(async () => void byTestID(r.root, 'offer-map-toggle').props.onPress());
+        await toggleMap();
+        expect(all()).toContain('Estimated earnings: Amount hidden');
+        expect(all()).not.toMatch(amounts);
+        await toggleMap();
+        await ReactTestRenderer.act(async () => {
+            byTestID(r.root, 'amounts-toggle').props.onPress();
+            jest.advanceTimersByTime(500);
+        });
+        expect(all()).toContain('Estimated earnings: 1260 DZD');
+        expect(has(r, 'amounts-toggle')).toBe(false);
     });
 
     it('sin coordenadas no hay mapa (ni uno inventado)', async () => {
