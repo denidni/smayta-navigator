@@ -41,8 +41,12 @@ const SmaytaHelpScreen = ({ route }: { route?: { params?: { order?: string | nul
                 location: withPosition && position ? { lat: position.lat, lng: position.lng } : null,
             });
             toast.success(t('helpSent'));
-            // Si ya ha salido mientras se enviaba, volver cerraría otra pantalla.
-            if (navigation.isFocused()) navigation.goBack();
+            if (navigation.isFocused()) return navigation.goBack();
+            // Ya ha salido: volver cerraría otra pantalla. Queda vacía, para no enviar lo mismo dos veces.
+            setKind(null);
+            setDetail('');
+            setWithPosition(false);
+            setSending(false);
         } catch (err) {
             toast.error(smaytaErrorMessage(err));
             setSending(false);

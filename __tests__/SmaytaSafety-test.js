@@ -450,16 +450,29 @@ describe('ayuda de Smayta', () => {
         expect(smayta.pedirAyuda).toHaveBeenLastCalledWith({ order: null, kind: 'accident', detail: null, location: { lat: 36.7538, lng: 3.0588 } });
     });
 
-    it('si sale mientras se envía, no cierra la pantalla en la que está', async () => {
+    it.each(['es', 'dz'])('%s: si sale mientras se envía, no cierra otra pantalla y al volver está vacía y lista', async (country) => {
+        mockCountry = country;
         let finish;
         smayta.pedirAyuda.mockReturnValue(new Promise((resolve) => (finish = resolve)));
         const tree = await render(<SmaytaHelpScreen />);
         await press(tree, 'kind-other');
+        await type(tree, 'help-detail', 'Pinchazo');
         await ReactTestRenderer.act(async () => void byId(tree, 'Enviar a Smayta').props.onPress());
         mockFocused = false;
         await ReactTestRenderer.act(async () => finish({}));
         expect(mockToast.success).toHaveBeenCalled();
         expect(mockNavigation.goBack).not.toHaveBeenCalled();
+
+        mockFocused = true;
+        await ReactTestRenderer.act(async () => tree.update(<SmaytaHelpScreen />));
+        expect(byId(tree, 'help-detail').props.value).toBe('');
+        // Sin elegir otro motivo no se puede volver a enviar la misma ayuda.
+        expect(byId(tree, 'Enviar a Smayta').props.disabled).toBe(true);
+        await press(tree, 'kind-vehicle');
+        smayta.pedirAyuda.mockResolvedValue({});
+        await press(tree, 'Enviar a Smayta');
+        expect(smayta.pedirAyuda).toHaveBeenCalledTimes(2);
+        expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
     });
 
     it('un fallo al enviar no pierde lo escrito, y la respuesta se lee en Seguridad', async () => {
