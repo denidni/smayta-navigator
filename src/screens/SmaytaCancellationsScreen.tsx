@@ -38,13 +38,18 @@ const SmaytaCancellationsScreen = () => {
     const navigation = useNavigation<any>();
     const [data, setData] = useState<MyCancellations | null>(null);
     const [loading, setLoading] = useState(false);
+    // El servidor no lo tiene o ha fallado: no es lo mismo que no tener cancelaciones.
+    const [unavailable, setUnavailable] = useState(false);
 
     const load = useCallback(async () => {
         if (!getSmaytaToken()) return navigation.navigate('SmaytaAccount');
         setLoading(true);
         try {
-            setData((await smayta.misCancelaciones()) ?? { cancelaciones: [], stats: { caused: 0, delivered: 0, rate: null } });
+            const mine = await smayta.misCancelaciones();
+            setData(mine);
+            setUnavailable(!mine);
         } catch (err) {
+            setUnavailable(true);
             toast.error(smaytaErrorMessage(err));
         } finally {
             setLoading(false);
@@ -62,6 +67,12 @@ const SmaytaCancellationsScreen = () => {
     return (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
             <ScrollView keyboardShouldPersistTaps='handled' contentContainerStyle={{ padding: 16, gap: 16 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
+                {unavailable && !data && (
+                    <YStack space='$3'>
+                        <Text color='$textPrimary'>{translate('Smayta.cancel.unavailable')}</Text>
+                        <BigButton tone='info' title={translate('common.retry')} onPress={load} loading={loading} />
+                    </YStack>
+                )}
                 {data && (
                     <YStack space='$1'>
                         {rate !== null && rate !== undefined && (

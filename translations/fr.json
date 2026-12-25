@@ -893,6 +893,7 @@
             "rate": "Vous annulez {{percent}} % de vos courses",
             "rateHint": "Sur les 6 derniers mois : {{caused}} annulées par vous et {{delivered}} livrées.",
             "empty": "Vous n’avez aucune course annulée.",
+            "unavailable": "Impossible d’afficher vos annulations pour le moment. Réessayez.",
             "byDriver": "Vous l’avez annulée",
             "byCustomer": "Le client l’a annulée",
             "status": {

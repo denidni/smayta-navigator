@@ -893,6 +893,7 @@
             "rate": "Cancelas el {{percent}} % de tus viajes",
             "rateHint": "En los últimos 6 meses: {{caused}} cancelados por ti y {{delivered}} entregados.",
             "empty": "No tienes viajes cancelados.",
+            "unavailable": "Ahora no podemos mostrar tus cancelaciones. Vuelve a intentarlo.",
             "byDriver": "Lo cancelaste tú",
             "byCustomer": "Lo canceló el cliente",
             "status": {

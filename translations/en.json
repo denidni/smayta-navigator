@@ -893,6 +893,7 @@
             "rate": "You cancel {{percent}}% of your trips",
             "rateHint": "In the last 6 months: {{caused}} cancelled by you and {{delivered}} delivered.",
             "empty": "You have no cancelled trips.",
+            "unavailable": "We cannot show your cancellations right now. Please try again.",
             "byDriver": "You cancelled it",
             "byCustomer": "The customer cancelled it",
             "status": {
