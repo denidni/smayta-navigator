@@ -12,7 +12,8 @@ import { cleanPhone, getContacts, isDriving, saveContacts, validPhone } from '..
 import { alertPref, setAlertPref, store } from '../src/utils/smayta-local';
 import { speak, stopSpeaking } from '../src/utils/smayta-voice';
 
-const mockNavigation = { navigate: jest.fn(), goBack: jest.fn() };
+let mockFocused = true;
+const mockNavigation = { navigate: jest.fn(), goBack: jest.fn(), isFocused: () => mockFocused };
 let mockLang = 'es';
 let mockCountry = 'es';
 let mockLocation = {};
@@ -37,8 +38,8 @@ jest.mock('react-native-permissions', () => ({
 }));
 jest.mock('@react-navigation/native', () => ({
     useNavigation: () => mockNavigation,
-    useIsFocused: () => true,
-    useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
+    useIsFocused: () => mockFocused,
+    useFocusEffect: (effect) => require('react').useEffect(() => (mockFocused ? effect() : undefined), [effect, mockFocused]),
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 jest.mock('@fortawesome/react-native-fontawesome', () => ({ FontAwesomeIcon: () => null }));
@@ -124,6 +125,7 @@ beforeEach(() => {
     Object.keys(mockPermissions).forEach((key) => delete mockPermissions[key]);
     mockLang = 'es';
     mockCountry = 'es';
+    mockFocused = true;
     mockLocation = at();
     mockOrders = [order('order_1')];
     getSmaytaToken.mockReturnValue('token');
@@ -290,6 +292,67 @@ describe('este viaje', () => {
         expect(mockNavigation.navigate).toHaveBeenCalledWith('SmaytaHelp', { order: 'order_9', reference: 'SGO-000123' });
     });
 
+    const focus = (tree, on) => {
+        mockFocused = on;
+        return ReactTestRenderer.act(async () => tree.update(<SmaytaSafetyScreen />));
+    };
+
+    it.each(['es', 'dz'])('%s: al volver con otra cuenta no quedan las ayudas de la anterior, ni mientras carga ni si falla', async (country) => {
+        mockCountry = country;
+        mockOrders = [];
+        const help = { id: 'a1', kind: 'other', detail: 'Detalle privado', status: 'closed', answer: 'Respuesta privada', created_at: '2026-12-24T09:00:00Z', closed_at: null };
+        smayta.seguridad.mockResolvedValue({ trip: null, help: [help] });
+        const tree = await render(<SmaytaSafetyScreen />);
+        expect(textOf(tree)).toContain('Detalle privado');
+        await focus(tree, false);
+        getSmaytaToken.mockReturnValue('otra');
+        let fail;
+        smayta.seguridad.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
+        await focus(tree, true);
+        expect(textOf(tree)).not.toContain('privad');
+        await ReactTestRenderer.act(async () => fail(new SmaytaApiError(0)));
+        expect(textOf(tree)).toContain('Sin conexión');
+        expect(textOf(tree)).not.toContain('privad');
+    });
+
+    it.each([
+        ['es', 'https://smayta.es/viaje/abc'],
+        ['dz', 'https://smayta.dz/viaje/abc'],
+    ])('%s: si sale de Seguridad mientras se crea el enlace, no se abre nada después', async (country, url) => {
+        mockCountry = country;
+        const share = jest.spyOn(Share, 'share').mockResolvedValue({});
+        let finish;
+        smayta.compartirViaje.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+        const tree = await render(<SmaytaSafetyScreen />);
+        await ReactTestRenderer.act(async () => void byId(tree, 'Compartir viaje').props.onPress());
+        await focus(tree, false);
+        smayta.seguridad.mockClear();
+        await ReactTestRenderer.act(async () => finish({ url }));
+        expect(share).not.toHaveBeenCalled();
+        expect(smayta.seguridad).not.toHaveBeenCalled();
+        // Al volver, el botón funciona otra vez.
+        await focus(tree, true);
+        smayta.compartirViaje.mockResolvedValue({ url });
+        await press(tree, 'Compartir viaje');
+        expect(share).toHaveBeenCalledTimes(1);
+    });
+
+    it('si sale mientras deja de compartir, no avisa después', async () => {
+        smayta.seguridad.mockResolvedValue(safety({ shared_until: '2026-12-25T09:00:00Z' }));
+        const results = [];
+        smayta.dejarDeCompartir.mockImplementation(() => new Promise((resolve, reject) => results.push({ resolve, reject })));
+        const tree = await render(<SmaytaSafetyScreen />);
+        for (const end of ['resolve', 'reject']) {
+            await ReactTestRenderer.act(async () => void byId(tree, 'Dejar de compartir').props.onPress());
+            await focus(tree, false);
+            await ReactTestRenderer.act(async () => results.pop()[end]());
+            await focus(tree, true);
+        }
+        expect(smayta.dejarDeCompartir).toHaveBeenCalledTimes(2);
+        expect(mockToast.success).not.toHaveBeenCalled();
+        expect(mockToast.error).not.toHaveBeenCalled();
+    });
+
     it('si cambia de viaje mientras se comparte el otro, se queda el elegido', async () => {
         jest.spyOn(Share, 'share').mockResolvedValue({});
         mockOrders = [order('order_1'), order('order_2')];
@@ -341,6 +404,18 @@ describe('ayuda de Smayta', () => {
         await press(other, 'send-position');
         await press(other, 'Enviar a Smayta');
         expect(smayta.pedirAyuda).toHaveBeenLastCalledWith({ order: null, kind: 'accident', detail: null, location: { lat: 36.7538, lng: 3.0588 } });
+    });
+
+    it('si sale mientras se envía, no cierra la pantalla en la que está', async () => {
+        let finish;
+        smayta.pedirAyuda.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+        const tree = await render(<SmaytaHelpScreen />);
+        await press(tree, 'kind-other');
+        await ReactTestRenderer.act(async () => void byId(tree, 'Enviar a Smayta').props.onPress());
+        mockFocused = false;
+        await ReactTestRenderer.act(async () => finish({}));
+        expect(mockToast.success).toHaveBeenCalled();
+        expect(mockNavigation.goBack).not.toHaveBeenCalled();
     });
 
     it('un fallo al enviar no pierde lo escrito, y la respuesta se lee en Seguridad', async () => {

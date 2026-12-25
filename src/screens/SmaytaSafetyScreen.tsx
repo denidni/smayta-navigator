@@ -74,9 +74,9 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
     const [picked, setPicked] = useState<string | null>(route?.params?.order ?? null);
     const orderId: string | null = picked ?? active[0]?.id ?? null;
 
-    const [loaded, setLoaded] = useState<{ order: string | null; safety: MySafety } | null>(null);
-    /** Solo lo del viaje elegido: lo que llega de otro no se enseña. */
-    const safety = loaded && loaded.order === orderId ? loaded.safety : null;
+    const [loaded, setLoaded] = useState<{ session: string; order: string | null; safety: MySafety } | null>(null);
+    /** Solo lo de esta cuenta y del viaje elegido: lo de otra cuenta que entró antes o de otro viaje no se enseña. */
+    const safety = loaded && loaded.session === getSmaytaToken() && loaded.order === orderId ? loaded.safety : null;
     const [error, setError] = useState<unknown>(null);
     const [signedIn, setSignedIn] = useState(!!getSmaytaToken());
     const [loading, setLoading] = useState(false);
@@ -85,14 +85,14 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
 
     const load = useCallback(async () => {
         const turn = ++asked.current;
-        const token = !!getSmaytaToken();
-        setSignedIn(token);
-        if (!token) return setLoaded(null);
+        const session = getSmaytaToken();
+        setSignedIn(!!session);
+        if (!session) return setLoaded(null);
         setLoading(true);
         try {
             const next = await smayta.seguridad(orderId);
             if (turn !== asked.current) return;
-            setLoaded({ order: orderId, safety: next });
+            setLoaded({ session, order: orderId, safety: next });
             setError(null);
         } catch (err) {
             if (turn !== asked.current) return;
@@ -115,6 +115,16 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
         }, [load])
     );
     useRefreshOnReturn(load);
+    /** Cambia al salir de la pantalla: lo que se pulsó antes ya no abre ni avisa de nada. */
+    const visit = useRef(0);
+    useFocusEffect(
+        useCallback(
+            () => () => {
+                visit.current++;
+            },
+            []
+        )
+    );
 
     const pick = (id: string) => {
         setLoaded(null);
@@ -124,29 +134,32 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
 
     const share = async () => {
         if (!orderId || sharing) return;
+        const mine = visit.current;
         setSharing(true);
         try {
             const { url } = await smayta.compartirViaje(orderId);
+            if (mine !== visit.current) return;
             await Share.share({ message: t('shareMessage', { url }) });
         } catch (err) {
-            toast.error(smaytaErrorMessage(err));
+            if (mine === visit.current) toast.error(smaytaErrorMessage(err));
         } finally {
             setSharing(false);
-            reload.current();
+            if (mine === visit.current) reload.current();
         }
     };
 
     const stop = async () => {
         if (!orderId || sharing) return;
+        const mine = visit.current;
         setSharing(true);
         try {
             await smayta.dejarDeCompartir(orderId);
-            toast.success(t('shareStopped'));
+            if (mine === visit.current) toast.success(t('shareStopped'));
         } catch (err) {
-            toast.error(smaytaErrorMessage(err));
+            if (mine === visit.current) toast.error(smaytaErrorMessage(err));
         } finally {
             setSharing(false);
-            reload.current();
+            if (mine === visit.current) reload.current();
         }
     };
 
