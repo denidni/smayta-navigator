@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useCallback, useContext, useMemo } from 'react';
+import React, { createContext, useState, useEffect, useCallback, useContext, useMemo, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 // SmaytaGo: en Android es el GPS propio y libre; en iOS, el plugin de Transistorsoft (gratuito allí).
 import BackgroundGeolocation from '../utils/background-location';
@@ -58,9 +58,21 @@ export const LocationProvider = ({ children }) => {
         };
     }, []);
 
+    // Cada vez que se apaga el seguimiento o cambia el conductor empieza otra sesión: la traza se borra
+    // y una lectura del GPS que estaba pendiente ya no cuenta.
+    const session = useRef(0);
+    useEffect(
+        () => () => {
+            session.current += 1;
+            forgetPositions();
+        },
+        [canTrackLocation, driver?.id]
+    );
+
     // Manually track location
     const trackLocation = useCallback(async () => {
         if (!canTrackLocation) return;
+        const startedIn = session.current;
 
         try {
             const location = await BackgroundGeolocation.getCurrentPosition({
@@ -70,6 +82,7 @@ export const LocationProvider = ({ children }) => {
                     event: 'getCurrentPosition',
                 },
             });
+            if (startedIn !== session.current) return;
             setLocation(location);
             rememberPosition(location);
             trackDriver(location.coords);

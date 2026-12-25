@@ -4,11 +4,13 @@ import { Text as NativeText } from 'react-native';
 
 const mockPopToTop = jest.fn();
 const mockApi = { miViaje: jest.fn(), cancelarViaje: jest.fn(), contestarCancelacion: jest.fn() };
+const mockFix = () => ({ coords: { latitude: 36.75, longitude: 3.06, accuracy: 8 }, timestamp: Date.now() });
+const mockTrack = jest.fn();
 const mockSession = { token: 'tok' };
 const mockToast = { success: jest.fn(), error: jest.fn() };
 
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ popToTop: mockPopToTop }), useFocusEffect: () => {} }));
-jest.mock('../src/contexts/LocationContext', () => ({ useLocation: () => ({ location: { coords: { latitude: 36.75, longitude: 3.06, accuracy: 8 }, timestamp: Date.now() } }) }));
+jest.mock('../src/contexts/LocationContext', () => ({ useLocation: () => ({ location: mockFix(), trackLocation: () => mockTrack() }) }));
 jest.mock('../src/contexts/OrderManagerContext', () => ({ useOrderManager: () => ({}) }));
 jest.mock('../src/utils/smayta-api', () => ({
     smayta: mockApi,
@@ -52,6 +54,7 @@ jest.mock('tamagui', () => {
     return { Button, Spinner: View, Text, XStack: View, YStack: View };
 });
 
+const { forgetPositions, rememberPosition } = require('../src/utils/smayta-trip');
 const TripEnd = require('../src/screens/SmaytaTripEndScreen').default;
 const TripCancel = require('../src/screens/SmaytaTripCancelScreen').default;
 
@@ -145,7 +148,24 @@ describe('fin del viaje', () => {
 });
 
 describe('cancelar un viaje aceptado', () => {
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        forgetPositions();
+        // Como LocationContext con el seguimiento activo: lee el GPS y lo apunta.
+        mockTrack.mockImplementation(async () => {
+            rememberPosition(mockFix());
+            return mockFix();
+        });
+    });
+
+    it('con el seguimiento apagado cancela igual, sin enviar la última posición guardada', async () => {
+        mockTrack.mockResolvedValue(undefined);
+        mockApi.cancelarViaje.mockResolvedValue({ id: 'tcan_1', answer_until: null });
+        const r = await render(<TripCancel route={route} />);
+        await press(r.root, 'cancel-reason-other');
+        await press(r.root, 'Cancel the trip');
+        expect(mockApi.cancelarViaje).toHaveBeenCalledWith('order_1', { reason: 'other', note: null, positions: [] });
+    });
 
     it('envía el motivo y la posición, pregunta qué pasó y vuelve a la lista', async () => {
         const created = { id: 'tcan_1', cancelled_by: 'driver', answer_until: '2026-12-25T10:00:00.000Z', status: 'following' };

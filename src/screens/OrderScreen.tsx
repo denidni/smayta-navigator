@@ -48,7 +48,7 @@ import { SectionHeader, SectionInfoLine, ActionContainer } from '../components/C
 import SmaytaStopCard from '../components/SmaytaStopCard';
 import { getSmaytaToken, smayta } from '../utils/smayta-api';
 import { startBusy } from '../utils/smayta-busy';
-import { endOfTrip, endsTrip, farFrom, headingToDropoff, tripStops } from '../utils/smayta-trip';
+import { endOfTrip, endsTrip, farFrom, freshLocation, headingToDropoff, tripStops } from '../utils/smayta-trip';
 import { cashToCollect, formatMoney, stopKind, stopPhone, callPhone, navigateTo, scannedProof, consumeScan } from '../utils/smayta-order';
 
 import { translate } from '../utils/localize';
@@ -61,17 +61,6 @@ const getOrderDestination = (order, adapter) => {
     const destination = locations.find((place) => place?.id === currentWaypoint) ?? locations[0];
 
     return new Place(destination, adapter);
-};
-
-/** Una posición nueva en 4 segundos como mucho; si no, vale la última. */
-const freshLocation = async (trackLocation, last) => {
-    let timer;
-    const waited = new Promise((resolve) => {
-        timer = setTimeout(() => resolve(null), 4000);
-    });
-    const fresh = await Promise.race([Promise.resolve(trackLocation?.()).catch(() => null), waited]);
-    clearTimeout(timer);
-    return fresh ?? last;
 };
 
 /** Cuánto se espera para volver a preguntar si se puede cancelar un viaje recién aceptado (ms). */

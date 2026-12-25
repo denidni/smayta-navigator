@@ -60,6 +60,17 @@ function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: n
     return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** Una posición nueva en 4 segundos como mucho; si no, vale la última. */
+export const freshLocation = async (trackLocation: any, last: any): Promise<any> => {
+    let timer: ReturnType<typeof setTimeout>;
+    const waited = new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), 4000);
+    });
+    const fresh = await Promise.race([Promise.resolve(trackLocation?.()).catch(() => null), waited]);
+    clearTimeout(timer);
+    return fresh ?? last;
+};
+
 const attr = (place: any, key: string) => (typeof place?.getAttribute === 'function' ? place.getAttribute(key) : place?.[key]);
 
 /** Dónde acaba el viaje: la entrega o, si tiene varias paradas, la actual. */

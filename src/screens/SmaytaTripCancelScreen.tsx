@@ -7,7 +7,7 @@ import { useOrderManager } from '../contexts/OrderManagerContext';
 import { translate } from '../utils/localize';
 import { toast } from '../utils/toast';
 import { CANCEL_REASONS, smayta, type CancelCase, type CancelReason } from '../utils/smayta-api';
-import { recentPositions, rememberPosition } from '../utils/smayta-trip';
+import { freshLocation, recentPositions } from '../utils/smayta-trip';
 import { useBusyScreen } from '../utils/smayta-busy';
 import { BigButton, Field, smaytaErrorMessage } from '../components/SmaytaUi';
 import CancelQuestions from '../components/CancelQuestions';
@@ -20,7 +20,7 @@ import CancelQuestions from '../components/CancelQuestions';
 const SmaytaTripCancelScreen = ({ route }) => {
     const orderId: string = route.params?.orderId;
     const navigation = useNavigation<any>();
-    const { location } = useLocation();
+    const { trackLocation } = useLocation();
     const { reloadCurrentOrders, reloadActiveOrders } = useOrderManager();
     const [reason, setReason] = useState<CancelReason | null>(null);
     const [note, setNote] = useState('');
@@ -34,7 +34,8 @@ const SmaytaTripCancelScreen = ({ route }) => {
         if (!reason) return;
         setBusy(true);
         try {
-            rememberPosition(location);
+            // Apunta dónde está ahora solo si el seguimiento sigue activo; la última guardada puede ser de antes de apagarlo.
+            await freshLocation(trackLocation, null);
             const created = await smayta.cancelarViaje(orderId, { reason, note: note.trim() || null, positions: recentPositions() });
             reloadCurrentOrders?.();
             reloadActiveOrders?.();
