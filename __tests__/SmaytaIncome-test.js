@@ -283,3 +283,75 @@ describe('inicio del conductor', () => {
         expect(textOf(await render(<DriverDashboardScreen />))).toContain('Entra con tu cuenta de Smayta');
     });
 });
+
+describe('Ingresos abiertos cuando cambia el día', () => {
+    const until = async (now, minutes, check) => {
+        const previousState = AppState.currentState;
+        AppState.currentState = 'active';
+        jest.useFakeTimers({ now: new Date(now) });
+        try {
+            await check(() => ReactTestRenderer.act(async () => jest.advanceTimersByTime(minutes * 60_000)));
+        } finally {
+            await ReactTestRenderer.act(async () => trees.splice(0).forEach((tree) => tree.unmount()));
+            jest.useRealTimers();
+            AppState.currentState = previousState;
+        }
+    };
+
+    it.each([
+        ['ES', 'day', '2026-07-24T21:58:30Z', ['2026-07-24', '2026-07-24'], ['2026-07-25', '2026-07-25']],
+        ['DZ', 'day', '2026-07-24T22:58:30Z', ['2026-07-24', '2026-07-24'], ['2026-07-25', '2026-07-25']],
+        // La semana empieza el lunes en España y el sábado en Argelia.
+        ['ES', 'week', '2026-07-26T21:58:30Z', ['2026-07-20', '2026-07-26'], ['2026-07-27', '2026-08-02']],
+        ['DZ', 'week', '2026-07-24T22:58:30Z', ['2026-07-18', '2026-07-24'], ['2026-07-25', '2026-07-31']],
+        ['ES', 'month', '2026-07-31T21:58:30Z', ['2026-07-01', '2026-07-31'], ['2026-08-01', '2026-08-31']],
+        ['DZ', 'month', '2026-07-31T22:58:30Z', ['2026-07-01', '2026-07-31'], ['2026-08-01', '2026-08-31']],
+    ])('%s, %s: pasa al periodo nuevo a medianoche, una sola vez', async (country, period, start, [from, to], [newFrom, newTo]) => {
+        await until(start, 1, async (minute) => {
+            const base = { period, country, currency_code: country === 'DZ' ? 'dzd' : 'eur' };
+            smayta.ingresos.mockResolvedValue(income({ ...base, from, to }));
+            const tree = await render(<SmaytaIncomeScreen />);
+            if (period !== 'day') await press(tree, { testID: `period-${period}` });
+            smayta.ingresos.mockClear();
+            await minute();
+            expect(smayta.ingresos).not.toHaveBeenCalled();
+            smayta.ingresos.mockResolvedValue(income({ ...base, ...none, from: newFrom, to: newTo }));
+            await minute();
+            expect(smayta.ingresos).toHaveBeenCalledTimes(1);
+            expect(smayta.ingresos).toHaveBeenLastCalledWith(period, null);
+            await minute();
+            expect(smayta.ingresos).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it('dentro de la misma semana, un día nuevo no recarga', async () => {
+        await until('2026-07-22T21:58:30Z', 3, async (wait) => {
+            smayta.ingresos.mockResolvedValue(income({ period: 'week', from: '2026-07-20', to: '2026-07-26' }));
+            await render(<SmaytaIncomeScreen />);
+            await wait();
+            expect(smayta.ingresos).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it('un día pasado se queda como está', async () => {
+        await until('2026-07-24T21:58:30Z', 3, async (wait) => {
+            smayta.ingresos.mockResolvedValue(income({ from: '2026-07-20', to: '2026-07-20', next: '2026-07-21' }));
+            await render(<SmaytaIncomeScreen />);
+            await wait();
+            expect(smayta.ingresos).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it('un día elegido por fecha que era hoy sigue siendo ese día', async () => {
+        await until('2026-07-24T21:58:30Z', 2, async (wait) => {
+            smayta.ingresos.mockResolvedValue(income({ from: '2026-07-23', to: '2026-07-23', next: '2026-07-24' }));
+            const tree = await render(<SmaytaIncomeScreen />);
+            smayta.ingresos.mockResolvedValue(income({ from: '2026-07-24', to: '2026-07-24' }));
+            await press(tree, { accessibilityLabel: 'Periodo siguiente' });
+            smayta.ingresos.mockResolvedValue(income({ from: '2026-07-24', to: '2026-07-24', next: '2026-07-25' }));
+            await wait();
+            expect(smayta.ingresos).toHaveBeenCalledTimes(3);
+            expect(smayta.ingresos).toHaveBeenLastCalledWith('day', '2026-07-24');
+        });
+    });
+});

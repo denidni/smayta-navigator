@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { translate } from '../utils/localize';
 import { getSmaytaToken, smayta, SmaytaApiError, type IncomePeriod, type IncomeTrip, type MyIncome } from '../utils/smayta-api';
-import { dateTimeAt, emptyKey, incomeMoney, kmText, minutesText, periodTitle, routeText, shortDay, taxesLabel, timeAt } from '../utils/smayta-income';
+import { dateTimeAt, emptyKey, incomeMoney, kmText, minutesText, periodTitle, routeText, shortDay, taxesLabel, timeAt, todayIn } from '../utils/smayta-income';
 import { useRefreshOnReturn } from '../hooks/use-refresh-on-return';
 import { BigButton, smaytaErrorMessage } from '../components/SmaytaUi';
 import Amount from '../components/Amount';
@@ -102,7 +102,8 @@ const SmaytaIncomeScreen = () => {
         }, [load])
     );
 
-    useRefreshOnReturn(load);
+    // Ha terminado el periodo que se veía como el último: el actual pasa al nuevo y uno elegido por fecha solo gana la flecha «siguiente».
+    useRefreshOnReturn(load, () => !!income && income.next === null && todayIn(income.country) > income.to);
 
     // Lo de antes no se deja debajo de otro periodo: serían cifras de otra fecha.
     const go = (period: IncomePeriod, date: string | null) => {
