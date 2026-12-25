@@ -21,15 +21,14 @@ shot() { # escena espera archivo [argumentos]
     if ! kill -0 "$pid" 2>/dev/null; then
         echo "::error::$name-$file: la app se cerró sola"
         xcrun simctl spawn "$udid" log show --last 2m --style compact --predicate 'process == "NavigatorApp" AND (messageType == error OR messageType == fault OR subsystem CONTAINS "react")' | tail -25 | cut -c1-1500
-        ls -t ~/Library/Logs/DiagnosticReports/NavigatorApp* 2>/dev/null | head -1 | xargs -I{} python3 pruebas/iphone-virtual/cierre.py {}
+        ls -t ~/Library/Logs/DiagnosticReports/NavigatorApp* 2>/dev/null | head -1 | xargs -I{} python3 pruebas/iphone-virtual/cierre.py {} || true
         failed=1; [ "$file" = es-pagado ] && exit 1
         return
     fi
     xcrun simctl io "$udid" screenshot "$out/$name-$file.png"
 }
-# La primera es la app normal, recién instalada; las demás, la oferta.
-shot '' 25 app-normal
-shot es-pagado 20 es-pagado
+# Sin la app normal: el perfil de pruebas va sin clave de Fleetbase y, sin ella, se cierra.
+shot es-pagado 40 es-pagado
 shot es-efectivo-abierta 9 es-efectivo
 shot fr-dz-efectivo 9 fr-dz-efectivo
 shot ar-dz-efectivo 9 ar-dz-efectivo

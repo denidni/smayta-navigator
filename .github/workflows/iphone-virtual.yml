@@ -67,7 +67,7 @@ jobs:
               run: |
                   xcrun simctl list devicetypes | grep iPhone | tail -12
                   APP=$PWD/app-simulador/NavigatorApp.app
-                  pick() { xcrun simctl list devicetypes | grep -E "$1" | tail -1 | grep -oE 'com\.apple\.[A-Za-z0-9.-]+'; }
+                  pick() { xcrun simctl list devicetypes | grep -E "$1" | head -1 | grep -oE 'com\.apple\.[A-Za-z0-9.-]+'; }
                   pruebas/iphone-virtual/capturas.sh grande "$(pick 'iPhone [0-9]+ Pro \(')" "$APP" capturas
                   pruebas/iphone-virtual/capturas.sh pequeno "$(pick 'iPhone SE \(3rd')" "$APP" capturas || echo "::warning::Sin iPhone pequeño"
             - uses: actions/setup-java@v5
