@@ -245,4 +245,19 @@ describe('terminar un viaje', () => {
         await ReactTestRenderer.act(async () => buttons(r)[0].props.onPress());
         expect(mockNavigate).toHaveBeenCalledWith('SmaytaTripCancel', { orderId: 'order_1' });
     });
+
+    it('recién aceptado, vuelve a preguntar hasta que Smayta sabe que el viaje es suyo', async () => {
+        const buttons = (r) => r.root.findAll((n) => n.props.testID === 'trip-cancel' && typeof n.props.onPress === 'function');
+        const later = (ms) => ReactTestRenderer.act(async () => jest.advanceTimersByTime(ms));
+        mockScreen.miViaje.mockResolvedValueOnce(null).mockResolvedValueOnce({ state: 'offered', can_cancel: false }).mockResolvedValue({ state: 'assigned', can_cancel: true });
+        const r = await render('place_a');
+        expect(buttons(r)).toHaveLength(0);
+        await later(2000);
+        expect(buttons(r)).toHaveLength(0);
+        await later(4000);
+        expect(buttons(r).length).toBeGreaterThan(0);
+        // Ya lo sabe: no sigue preguntando.
+        await later(60000);
+        expect(mockScreen.miViaje).toHaveBeenCalledTimes(3);
+    });
 });

@@ -74,6 +74,9 @@ const freshLocation = async (trackLocation, last) => {
     return fresh ?? last;
 };
 
+/** Cuánto se espera para volver a preguntar si se puede cancelar un viaje recién aceptado (ms). */
+const CAN_CANCEL_RETRY_MS = [2000, 4000, 8000, 15000, 30000];
+
 const isOldAndroid = Platform.OS === 'android' && Platform.Version <= 31;
 const OrderScreen = ({ route }) => {
     const params = route.params || {};
@@ -197,12 +200,19 @@ const OrderScreen = ({ route }) => {
                 setCanCancel(false);
                 return;
             }
-            smayta
-                .miViaje(order.id)
-                .then((trip) => alive && setCanCancel(trip?.can_cancel === true))
-                .catch(() => {});
+            // Recién aceptado, Smayta aún no sabe que es suyo (se lo dice Fleetbase): se vuelve a preguntar.
+            let timer;
+            const ask = async (n) => {
+                const trip = await smayta.miViaje(order.id).catch(() => null);
+                if (!alive) return;
+                setCanCancel(trip?.can_cancel === true);
+                const known = trip && !['creating', 'offered'].includes(trip.state);
+                if (!known && n < CAN_CANCEL_RETRY_MS.length) timer = setTimeout(() => ask(n + 1), CAN_CANCEL_RETRY_MS[n]);
+            };
+            ask(0);
             return () => {
                 alive = false;
+                clearTimeout(timer);
             };
         }, [order.id, status, isIncomingAdhoc])
     );
