@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, I18nManager, ScrollView, useWindowDimensions } from 'react-native';
-import { Button, Spinner, Text, XStack, YStack, useTheme } from 'tamagui';
+import { Button, Spinner, Text, XStack, YStack, getTokenValue, useTheme } from 'tamagui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBoxOpen, faHouseFlag, faMoneyBillWave } from '@fortawesome/free-solid-svg-icons';
@@ -15,6 +16,13 @@ const RING = 76;
 const STROKE = 7;
 const RADIUS = (RING - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+/**
+ * Con la letra del móvil muy grande, lo que va en un hueco fijo (cuenta atrás,
+ * botones, cabecera) crece solo hasta aquí. Los datos del viaje crecen enteros:
+ * van en una lista que se desplaza.
+ */
+const MAX_FONT = 1.3;
 
 const attr = (place: any, key: string) => (typeof place?.getAttribute === 'function' ? place.getAttribute(key) : place?.[key]);
 const addressOf = (place: any) => attr(place, 'address') || [attr(place, 'street1'), attr(place, 'city')].filter(Boolean).join(', ');
@@ -84,7 +92,7 @@ export const CountdownRing = ({ seconds, fraction }: { seconds: number; fraction
                     strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
                 />
             </Svg>
-            <Text color={hurry ? color : theme.textPrimary?.val} fontSize={20} fontWeight='bold' style={{ fontVariant: ['tabular-nums'] }}>
+            <Text color={hurry ? color : theme.textPrimary?.val} fontSize={20} fontWeight='bold' maxFontSizeMultiplier={1.15} style={{ fontVariant: ['tabular-nums'] }}>
                 {formatCountdown(seconds)}
             </Text>
         </YStack>
@@ -160,7 +168,8 @@ const Earnings = ({ earnings, compact }: { earnings: OfferEarnings; compact?: bo
             <XStack
                 justifyContent='space-between'
                 alignItems='baseline'
-                space='$3'
+                flexWrap='wrap'
+                columnGap='$3'
                 pt='$2'
                 mt='$1'
                 borderTopWidth={1}
@@ -169,7 +178,7 @@ const Earnings = ({ earnings, compact }: { earnings: OfferEarnings; compact?: bo
                 accessibilityLabel={`${translate('Smayta.offer.earn')}: ${estimate}`}
                 testID='offer-estimate'
             >
-                <Text color={theme.textPrimary?.val} fontSize={16} fontWeight='bold' flexShrink={1}>
+                <Text color={theme.textPrimary?.val} fontSize={16} fontWeight='bold'>
                     {translate('Smayta.offer.earn')}
                 </Text>
                 <Text color={theme.textPrimary?.val} fontSize={26} fontWeight='bold' style={{ fontVariant: ['tabular-nums'] }}>
@@ -194,6 +203,8 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
     const [expanded, setExpanded] = useState(false);
     // En un móvil bajo cede el mapa (se puede ampliar), no los datos del viaje.
     const short = useWindowDimensions().height < 700;
+    // Bajo la cámara y sobre la barra de inicio del iPhone.
+    const insets = useSafeAreaInsets();
     const busy = accepting || declining;
     const exclusive = offer.kind === 'exclusive';
     const pickup = pointOf(details?.pickup);
@@ -204,18 +215,24 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
 
     return (
         <Modal visible animationType='slide' presentationStyle='fullScreen' onRequestClose={big ? () => setExpanded(false) : onDecline} statusBarTranslucent>
-            <YStack flex={1} bg={theme.background?.val} pt={short ? '$6' : '$8'} pb={short ? '$3' : '$5'} testID='offer-alert'>
+            <YStack
+                flex={1}
+                bg={theme.background?.val}
+                pt={Math.max(short ? getTokenValue('$6', 'space') : getTokenValue('$8', 'space'), insets.top + 10)}
+                pb={Math.max(short ? getTokenValue('$3', 'space') : getTokenValue('$5', 'space'), insets.bottom)}
+                testID='offer-alert'
+            >
                 <XStack alignItems='center' px='$4' pb='$3' space='$3'>
                     <YStack flex={1}>
                         {big && earnings ? (
                             <Earnings earnings={earnings} compact />
                         ) : (
                             <>
-                                <Text color={theme.textPrimary?.val} fontSize={22} fontWeight='bold'>
+                                <Text color={theme.textPrimary?.val} fontSize={22} fontWeight='bold' maxFontSizeMultiplier={MAX_FONT}>
                                     {translate(exclusive ? 'Smayta.offer.titleExclusive' : 'Smayta.offer.titleOpen')}
                                 </Text>
                                 {!big && (
-                                    <Text color={theme.textSecondary?.val} fontSize={14}>
+                                    <Text color={theme.textSecondary?.val} fontSize={14} maxFontSizeMultiplier={MAX_FONT}>
                                         {translate(exclusive ? 'Smayta.offer.hintExclusive' : 'Smayta.offer.hintOpen')}
                                     </Text>
                                 )}
@@ -311,7 +328,7 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
                                     <Spinner color={theme.textSecondary?.val} />
                                 </Button.Icon>
                             )}
-                            <Button.Text color={theme.textSecondary?.val} fontSize={17}>
+                            <Button.Text color={theme.textSecondary?.val} fontSize={17} maxFontSizeMultiplier={1.1}>
                                 {translate('Smayta.offer.decline')}
                             </Button.Text>
                         </Button>
@@ -321,13 +338,13 @@ const OfferAlert = ({ offer, details, earnings, route, routeLoading, driver, sec
                                     <Spinner color={theme.successText?.val} />
                                 </Button.Icon>
                             )}
-                            <Button.Text color={theme.successText?.val} fontSize={22} fontWeight='bold'>
+                            <Button.Text color={theme.successText?.val} fontSize={22} fontWeight='bold' maxFontSizeMultiplier={MAX_FONT}>
                                 {translate('Smayta.offer.accept')}
                             </Button.Text>
                         </Button>
                     </XStack>
                     {exclusive && !big && (
-                        <Text color={theme.textSecondary?.val} fontSize={13} textAlign='center'>
+                        <Text color={theme.textSecondary?.val} fontSize={13} textAlign='center' maxFontSizeMultiplier={MAX_FONT}>
                             {translate('Smayta.offer.declineCounts')}
                         </Text>
                     )}

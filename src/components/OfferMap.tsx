@@ -61,6 +61,7 @@ const OfferMap = ({ route, expanded, onToggle, ...places }: Props) => {
     const { isDarkMode } = useAppTheme();
     const map = useRef<MapView>(null);
     const ready = useRef(false);
+    const height = useRef(0);
     // La cuenta atrás repinta varias veces por segundo: con los mismos puntos no se vuelve a encuadrar (se perdería el zoom del conductor).
     const placesKey = JSON.stringify([places.driver, places.pickup, places.dropoff]);
     const [driver, pickup, dropoff] = useMemo(() => JSON.parse(placesKey) as (MapPoint | null)[], [placesKey]);
@@ -77,7 +78,9 @@ const OfferMap = ({ route, expanded, onToggle, ...places }: Props) => {
     const fit = useCallback(() => {
         const points = [driver, pickup, dropoff, ...routePoints(route)].filter(Boolean) as MapPoint[];
         if (!ready.current || !points.length) return;
-        map.current?.fitToCoordinates(points, { edgePadding: { top: 64, right: 56, bottom: 32, left: 40 }, animated: true });
+        // En un mapa bajo, los márgenes normales no dejan sitio y la ruta saldría diminuta.
+        const low = height.current > 0 && height.current < 200;
+        map.current?.fitToCoordinates(points, { edgePadding: { top: low ? 36 : 64, right: 56, bottom: low ? 18 : 32, left: 40 }, animated: true });
     }, [driver, pickup, dropoff, route]);
     const latestFit = useRef(fit);
     latestFit.current = fit;
@@ -102,7 +105,10 @@ const OfferMap = ({ route, expanded, onToggle, ...places }: Props) => {
                     latestFit.current();
                 }}
                 // Al cambiar de tamaño (grande o pequeño) se vuelve a ver la ruta entera.
-                onLayout={() => latestFit.current()}
+                onLayout={(event) => {
+                    height.current = event.nativeEvent.layout.height;
+                    latestFit.current();
+                }}
             >
                 {legs.map((leg, n) =>
                     leg.segments.map((s, i) => (
@@ -141,13 +147,13 @@ const OfferMap = ({ route, expanded, onToggle, ...places }: Props) => {
                         LEGEND.map(({ speed, label }) => (
                             <XStack key={speed} alignItems='center' space='$1.5'>
                                 <YStack width={14} height={5} borderRadius={3} bg={TRAFFIC_COLORS[speed]} />
-                                <Text color={theme.textPrimary?.val} fontSize={12}>
+                                <Text color={theme.textPrimary?.val} fontSize={12} maxFontSizeMultiplier={1.2}>
                                     {translate(label)}
                                 </Text>
                             </XStack>
                         ))
                     ) : (
-                        <Text color={theme.textPrimary?.val} fontSize={12}>
+                        <Text color={theme.textPrimary?.val} fontSize={12} maxFontSizeMultiplier={1.2}>
                             {translate('Smayta.offer.noTraffic')}
                         </Text>
                     )}

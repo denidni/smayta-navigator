@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Settings, Text, View } from 'react-native';
 import BootSplash from 'react-native-bootsplash';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TamaguiProvider, Theme } from 'tamagui';
 import OfferAlert from './src/components/OfferAlert';
 import { ThemeProvider } from './src/contexts/ThemeContext';
@@ -89,7 +90,9 @@ export default () => (
     <ThemeProvider>
         <TamaguiProvider config={config} theme={`${scheme}Smayta`}>
             <Theme name={`${scheme}Smayta`}>
-                <Offer />
+                <SafeAreaProvider>
+                    <Offer />
+                </SafeAreaProvider>
             </Theme>
         </TamaguiProvider>
     </ThemeProvider>

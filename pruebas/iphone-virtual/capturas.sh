@@ -28,7 +28,7 @@ shot() { # escena espera archivo [argumentos]
     xcrun simctl io "$udid" screenshot "$out/$name-$file.png"
 }
 # Sin la app normal: el perfil de pruebas va sin clave de Fleetbase y, sin ella, se cierra.
-shot es-pagado 40 es-pagado
+shot es-pagado 25 es-pagado
 shot es-efectivo-abierta 9 es-efectivo
 shot fr-dz-efectivo 9 fr-dz-efectivo
 shot ar-dz-efectivo 9 ar-dz-efectivo

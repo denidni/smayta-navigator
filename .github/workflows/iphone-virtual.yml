@@ -69,7 +69,6 @@ jobs:
                   APP=$PWD/app-simulador/NavigatorApp.app
                   pick() { xcrun simctl list devicetypes | grep -E "$1" | head -1 | grep -oE 'com\.apple\.[A-Za-z0-9.-]+'; }
                   pruebas/iphone-virtual/capturas.sh grande "$(pick 'iPhone [0-9]+ Pro \(')" "$APP" capturas
-                  pruebas/iphone-virtual/capturas.sh pequeno "$(pick 'iPhone SE \(3rd')" "$APP" capturas || echo "::warning::Sin iPhone pequeño"
             - uses: actions/setup-java@v5
               with:
                   distribution: temurin
@@ -77,11 +76,17 @@ jobs:
             - name: Tocar los botones y el mapa
               env:
                   MAESTRO_CLI_NO_ANALYTICS: '1'
+                  MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
                   GH_TOKEN: ${{ github.token }}
               run: |
                   gh release download --repo mobile-dev-inc/maestro --pattern maestro.zip --dir /tmp/m && unzip -q /tmp/m/maestro.zip -d /tmp/m
                   cd capturas
                   /tmp/m/maestro/bin/maestro --device "$(cat grande.udid)" test ../pruebas/iphone-virtual/tocar.yaml
+            - name: Capturas en iPhone pequeño
+              if: always()
+              run: |
+                  xcrun simctl shutdown all
+                  pruebas/iphone-virtual/capturas.sh pequeno com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$PWD/app-simulador/NavigatorApp.app" capturas
             - uses: actions/upload-artifact@v6
               if: always()
               with:
