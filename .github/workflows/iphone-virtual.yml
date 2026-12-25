@@ -36,6 +36,7 @@ jobs:
                   echo "ENVFILE=.env.pruebas-es" >> "$GITHUB_ENV"
                   echo "NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
                   cp pruebas/iphone-virtual/index.tsx index.native.tsx
+                  cp pruebas/iphone-virtual/escenas.tsx escenas.tsx
             - uses: actions/cache/restore@v5
               id: app
               with:
