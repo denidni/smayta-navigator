@@ -80,6 +80,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).
 export type VehicleKind = 'bicycle' | 'scooter' | 'motorbike' | 'car' | 'van' | 'truck';
+export const VEHICLE_COLORS = ['white', 'black', 'grey', 'silver', 'red', 'blue', 'green', 'yellow', 'orange', 'brown', 'beige', 'other'] as const;
+export type VehicleColor = (typeof VEHICLE_COLORS)[number];
 export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance';
 export type IdentityState = 'approved' | 'pending' | 'rejected' | 'expired' | 'missing';
 
@@ -101,6 +103,9 @@ export type MiTransportista = {
     country: string;
     vehicle_kind: VehicleKind | null;
     vehicle_plate: string | null;
+    /** Marca y modelo, y color: salen en el recibo del cliente. Los servidores antiguos no los mandan ni los aceptan. */
+    vehicle_model?: string | null;
+    vehicle_color?: VehicleColor | null;
     legal_name: string | null;
     tax_id: string | null;
     address_line: string | null;
@@ -142,6 +147,8 @@ export type TransportistaInput = Partial<{
     country: 'ES' | 'DZ';
     vehicle_kind: VehicleKind;
     vehicle_plate: string | null;
+    vehicle_model: string | null;
+    vehicle_color: VehicleColor | null;
     legal_name: string | null;
     tax_id: string | null;
     address_line: string | null;
@@ -271,9 +278,10 @@ export type MyOffer = { id: string; order_id: string; expires_at: string; second
 /**
  * Las cuentas de un viaje que se le ofrece (`estimateTrip` del repo de Smayta):
  * `fare` (tarifa) menos `taxes` (impuestos) y `commission` es `net`, que es una
- * estimación: el importe definitivo es el de la liquidación.
+ * estimación: el importe definitivo es el de la liquidación. Si el viaje lo vende
+ * el conductor (Argelia), se restan además `fee_tax` (TVA de la comisión) e `ifu`.
  */
-export type OfferEarnings = { currency_code: string; fare: number; taxes: number; price: number; commission_rate: number; commission: number; net: number };
+export type OfferEarnings = { currency_code: string; fare: number; taxes: number; price: number; commission_rate: number; commission: number; fee_tax?: number; ifu?: number; net: number };
 
 export const smayta = {
     async login(email: string, password: string): Promise<void> {

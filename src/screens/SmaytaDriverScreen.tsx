@@ -8,7 +8,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { config } from '../utils';
 import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebSignedInUrl, type DocumentKind, type MiTransportista, type VehicleKind } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, smaytaWebSignedInUrl, VEHICLE_COLORS, type DocumentKind, type MiTransportista, type VehicleColor, type VehicleKind } from '../utils/smayta-api';
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
@@ -290,16 +290,27 @@ const MAX_VEHICLE_PHOTOS = 4;
 const VehicleData = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiTransportista) => void }) => {
     const [vehicle, setVehicle] = useState<VehicleKind | null>(me.vehicle_kind);
     const [plate, setPlate] = useState(me.vehicle_plate ?? '');
+    const [model, setModel] = useState(me.vehicle_model ?? '');
+    const [color, setColor] = useState<VehicleColor | null>(me.vehicle_color ?? null);
+    // Un servidor antiguo no manda estos datos y rechazaría el guardado si se los enviamos.
+    const hasDetails = me.vehicle_model !== undefined;
     const [busy, setBusy] = useState(false);
     const [adding, setAdding] = useState(false);
     const photos = me.vehicle_photos ?? [];
-    const changed = vehicle !== me.vehicle_kind || plate.trim() !== (me.vehicle_plate ?? '');
+    const changed =
+        vehicle !== me.vehicle_kind || plate.trim() !== (me.vehicle_plate ?? '') || (hasDetails && (model.trim() !== (me.vehicle_model ?? '') || color !== (me.vehicle_color ?? null)));
     const needsPlate = vehicle && vehicle !== 'bicycle' && vehicle !== 'scooter';
 
     const save = async () => {
         setBusy(true);
         try {
-            onChange(await smayta.saveTransportista({ ...(vehicle ? { vehicle_kind: vehicle } : {}), vehicle_plate: plate.trim().toUpperCase() || null }));
+            onChange(
+                await smayta.saveTransportista({
+                    ...(vehicle ? { vehicle_kind: vehicle } : {}),
+                    vehicle_plate: plate.trim().toUpperCase() || null,
+                    ...(hasDetails ? { vehicle_model: model.trim() || null, vehicle_color: color } : {}),
+                })
+            );
             toast.success(translate('Smayta.driver.saved'));
         } catch (err) {
             toast.error(smaytaErrorMessage(err));
@@ -347,6 +358,22 @@ const VehicleData = ({ me, onChange }: { me: MiTransportista; onChange: (me: MiT
             </Text>
             <Chips options={VEHICLES.map((v) => ({ value: v, label: translate(`Smayta.vehicles.${v}`) }))} value={vehicle} onChange={setVehicle} />
             {needsPlate && <Field label={translate('Smayta.driver.plate')} value={plate} onChangeText={setPlate} autoCapitalize='characters' />}
+            {hasDetails && (
+                <>
+                    <Field
+                        label={translate('Smayta.vehicle.model')}
+                        hint={translate('Smayta.vehicle.modelHint')}
+                        value={model}
+                        onChangeText={setModel}
+                        placeholder='Renault Symbol'
+                        maxLength={60}
+                    />
+                    <Text color='$textSecondary' fontSize='$3' fontWeight='bold'>
+                        {translate('Smayta.vehicle.color')}
+                    </Text>
+                    <Chips options={VEHICLE_COLORS.map((c) => ({ value: c, label: translate(`Smayta.vehicle.colors.${c}`) }))} value={color} onChange={setColor} />
+                </>
+            )}
             {changed && <BigButton title={translate('Smayta.driver.save')} onPress={save} loading={busy} />}
             {vehicle !== me.vehicle_kind && (
                 <Text color='$warningText' fontSize='$3'>

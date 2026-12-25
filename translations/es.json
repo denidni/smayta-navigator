@@ -677,7 +677,24 @@
             "mainPhoto": "La que ve el cliente",
             "removeTitle": "¿Quitar esta foto?",
             "remove": "Quitar",
-            "kindChangeHint": "Si cambias de vehículo, Smayta vuelve a revisar tu alta y puede pedirte otros documentos."
+            "kindChangeHint": "Si cambias de vehículo, Smayta vuelve a revisar tu alta y puede pedirte otros documentos.",
+            "model": "Marca y modelo",
+            "modelHint": "En Argelia, el cliente ve estos datos en el recibo de su viaje.",
+            "color": "Color",
+            "colors": {
+                "white": "Blanco",
+                "black": "Negro",
+                "grey": "Gris",
+                "silver": "Plata",
+                "red": "Rojo",
+                "blue": "Azul",
+                "green": "Verde",
+                "yellow": "Amarillo",
+                "orange": "Naranja",
+                "brown": "Marrón",
+                "beige": "Beis",
+                "other": "Otro"
+            }
         },
         "score": {
             "title": "Mis puntos",
@@ -825,6 +842,8 @@
             "fareNoTax": "Tarifa del viaje, sin impuestos",
             "taxes": "Impuestos",
             "commission": "Comisión de Smayta ({{rate}} %)",
+            "feeTax": "TVA de la comisión",
+            "ifu": "Impuesto IFU, lo ingresa Smayta",
             "estimateNote": "Es una estimación: el importe definitivo sale en tu liquidación. No descuenta tus gastos.",
             "paidOnline": "Pago a través de Smayta: no cobras el transporte al cliente",
             "cashNoAmount": "Pago en efectivo al entregar",

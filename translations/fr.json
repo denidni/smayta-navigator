@@ -677,7 +677,24 @@
             "mainPhoto": "Celle que voit le client",
             "removeTitle": "Supprimer cette photo ?",
             "remove": "Supprimer",
-            "kindChangeHint": "Si vous changez de véhicule, Smayta revérifie votre inscription et peut demander d’autres documents."
+            "kindChangeHint": "Si vous changez de véhicule, Smayta revérifie votre inscription et peut demander d’autres documents.",
+            "model": "Marque et modèle",
+            "modelHint": "En Algérie, le client voit ces informations sur le reçu de sa course.",
+            "color": "Couleur",
+            "colors": {
+                "white": "Blanc",
+                "black": "Noir",
+                "grey": "Gris",
+                "silver": "Argent",
+                "red": "Rouge",
+                "blue": "Bleu",
+                "green": "Vert",
+                "yellow": "Jaune",
+                "orange": "Orange",
+                "brown": "Marron",
+                "beige": "Beige",
+                "other": "Autre"
+            }
         },
         "score": {
             "title": "Mes points",
@@ -825,6 +842,8 @@
             "fareNoTax": "Tarif de la course, hors taxes",
             "taxes": "Taxes",
             "commission": "Commission Smayta ({{rate}} %)",
+            "feeTax": "TVA sur la commission",
+            "ifu": "Impôt IFU, versé par Smayta",
             "estimateNote": "C'est une estimation : le montant définitif figure dans votre décompte. Vos frais ne sont pas déduits.",
             "paidOnline": "Paiement via Smayta : vous n'encaissez pas la course auprès du client",
             "cashNoAmount": "Paiement en espèces à la livraison",

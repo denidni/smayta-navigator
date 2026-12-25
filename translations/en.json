@@ -677,7 +677,24 @@
             "mainPhoto": "The one the customer sees",
             "removeTitle": "Remove this photo?",
             "remove": "Remove",
-            "kindChangeHint": "If you change vehicle, Smayta reviews your sign-up again and may ask for other documents."
+            "kindChangeHint": "If you change vehicle, Smayta reviews your sign-up again and may ask for other documents.",
+            "model": "Make and model",
+            "modelHint": "In Algeria, the customer sees these details on their trip receipt.",
+            "color": "Colour",
+            "colors": {
+                "white": "White",
+                "black": "Black",
+                "grey": "Grey",
+                "silver": "Silver",
+                "red": "Red",
+                "blue": "Blue",
+                "green": "Green",
+                "yellow": "Yellow",
+                "orange": "Orange",
+                "brown": "Brown",
+                "beige": "Beige",
+                "other": "Other"
+            }
         },
         "score": {
             "title": "My points",
@@ -825,6 +842,8 @@
             "fareNoTax": "Trip fare, before tax",
             "taxes": "Taxes",
             "commission": "Smayta commission ({{rate}}%)",
+            "feeTax": "VAT on the commission",
+            "ifu": "IFU tax, paid to the tax office by Smayta",
             "estimateNote": "This is an estimate: the final amount is in your settlement. Your own expenses are not deducted.",
             "paidOnline": "Paid through Smayta: you don't charge the customer for the trip",
             "cashNoAmount": "Cash payment on delivery",
