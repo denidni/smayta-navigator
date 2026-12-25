@@ -79,21 +79,23 @@ export function endOfTrip(order: any, destination: any): any {
     return waypoints.length ? destination : (order?.getAttribute?.('payload.dropoff') ?? destination);
 }
 
-/** ¿Su parada actual es esta (recogida o entrega)? Si no se sabe cuál es, no. */
-function currentStopIs(order: any, stop: 'pickup' | 'dropoff'): boolean {
+/** ¿Su parada actual es la última (la entrega o, si solo hay paradas, la última)? null si no se sabe. */
+function atLastStop(order: any): boolean | null {
     const current = order?.getAttribute?.('payload.current_waypoint');
+    const waypoints = order?.getAttribute?.('payload.waypoints') ?? [];
     const id = typeof current === 'string' ? current : attr(current, 'id');
-    return !!id && id === attr(order?.getAttribute?.(`payload.${stop}`), 'id');
+    const last = attr(order?.getAttribute?.('payload.dropoff') ?? waypoints[waypoints.length - 1], 'id');
+    return id && last ? id === last : null;
 }
 
 /** La carga ya está recogida: su parada actual es la entrega. */
-export const headingToDropoff = (order: any): boolean => currentStopIs(order, 'dropoff');
+export const headingToDropoff = (order: any): boolean => atLastStop(order) === true;
 
 /**
- * ¿Este paso cierra el viaje? Completar la recogida solo cierra esa parada; si en
- * la recogida elige «completed», cierra el viaje entero y sí cuenta.
+ * ¿Este paso cierra el viaje? Completar la recogida o una parada intermedia solo
+ * cierra esa parada; si ahí elige «completed», cierra el viaje entero y sí cuenta.
  */
-export const endsTrip = (order: any, activity: any): boolean => !!activity?.complete && (activity.code === 'completed' || !currentStopIs(order, 'pickup'));
+export const endsTrip = (order: any, activity: any): boolean => !!activity?.complete && (activity.code === 'completed' || atLastStop(order) !== false);
 
 const addressOf = (place: any): string | null => {
     const parts = ['street1', 'city'].map((key) => attr(place, key)).filter(Boolean);

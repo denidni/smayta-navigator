@@ -38,7 +38,7 @@ jest.mock('@fleetbase/sdk', () => {
         }
         updateActivity(input) {
             global.mockUpdateActivity(input);
-            return Promise.resolve(new Resource({ ...this.attrs, status: 'completed' }));
+            return Promise.resolve(new Resource({ ...this.attrs, status: input.activity.code === 'picked_up' ? 'started' : 'completed' }));
         }
     }
     return { Order: Resource, Place: Resource };
@@ -139,10 +139,10 @@ const params = {
 const gps = (latitude, longitude) => ({ coords: { latitude, longitude, accuracy: 10 }, timestamp: new Date().toISOString() });
 const finish = { code: 'completed', complete: true, status: 'Entregado' };
 const mounted = [];
-const render = async (current_waypoint = 'place_b') => {
+const render = async (current_waypoint = 'place_b', payload = {}) => {
     let r;
     await ReactTestRenderer.act(async () => {
-        r = ReactTestRenderer.create(<OrderScreen route={{ params: { order: { ...params.order, payload: { ...params.order.payload, current_waypoint } } } }} />);
+        r = ReactTestRenderer.create(<OrderScreen route={{ params: { order: { ...params.order, payload: { ...params.order.payload, ...payload, current_waypoint } } } }} />);
     });
     mounted.push(r);
     return r;
@@ -187,15 +187,29 @@ describe('terminar un viaje', () => {
         expect(mockNavigate).toHaveBeenCalledWith('SmaytaTripEnd', { orderId: 'order_1', pickup: 'Rue A, Oran', dropoff: 'Rue B, Oran' });
     });
 
-    it('completar la recogida no pregunta por el destino ni por el efectivo; cerrar el viaje desde ahí, sí', async () => {
-        mockState.fresh = gps(36.7, 3.05);
-        await render('place_a');
+    const [pickup, dropoff] = [params.order.payload.pickup, params.order.payload.dropoff];
+    const middle = { id: 'place_m', location: point(36.73, 3.05) };
+    it.each([
+        ['la recogida', 'place_a', {}],
+        ['la recogida, si solo hay paradas', 'place_a', { pickup: undefined, dropoff: undefined, waypoints: [pickup, dropoff] }],
+        ['una parada intermedia', 'place_m', { pickup: undefined, dropoff: undefined, waypoints: [pickup, middle, dropoff] }],
+    ])('completar %s no pregunta por el destino ni por el efectivo; cerrar el viaje desde ahí, sí', async (_, stop, payload) => {
+        mockState.fresh = gps(36.6, 3.05);
+        await render(stop, payload);
         await choose({ code: 'picked_up', complete: true, status: 'Recogido' });
         expect(Alert.alert).not.toHaveBeenCalled();
         expect(global.mockUpdateActivity).toHaveBeenCalledTimes(1);
-        await render('place_a');
+        expect(mockNavigate).not.toHaveBeenCalledWith('SmaytaTripEnd', expect.anything());
+        await render(stop, payload);
         await choose(finish);
         expect(Alert.alert.mock.calls[0][0]).toBe('Smayta.farTitle');
+    });
+
+    it('en la última parada sí pregunta, aunque el pedido solo tenga paradas', async () => {
+        mockState.fresh = gps(36.76, 3.06);
+        await render('place_b', { pickup: undefined, dropoff: undefined, waypoints: [pickup, dropoff] });
+        await choose({ code: 'dropped_off', complete: true, status: 'Entregado' });
+        expect(Alert.alert.mock.calls[0][0]).toBe('Smayta.cashConfirmTitle');
     });
 
     it('un doble toque abre un solo aviso y, tras «aún no», se puede volver a cerrar', async () => {
