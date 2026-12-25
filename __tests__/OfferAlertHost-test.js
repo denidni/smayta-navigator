@@ -269,6 +269,46 @@ describe('oferta de viaje a pantalla completa', () => {
         expect(mockVoice.speak.mock.calls[1][0]).toContain('C/ Nueva 9');
     });
 
+    it('al aceptar mientras se carga el viaje, no se lee ni vuelve a sonar', async () => {
+        const waiting = [];
+        mockFindRecord.mockImplementation(() => new Promise((resolve) => waiting.push(resolve)));
+        mockApi.miOferta.mockResolvedValue({ id: 'trof_7', order_id: 'order_x', seconds_left: 60, seconds_total: 120 });
+        const r = await mount();
+        const order = mockOrder('order_x', { adhoc: false });
+        // Sin esperar: la respuesta sigue en marcha.
+        await ReactTestRenderer.act(async () => void byTestID(r.root, 'offer-accept').props.onPress());
+        expect(waiting).toHaveLength(2);
+        Vibration.vibrate.mockClear();
+        Notifications.postLocalNotification.mockClear();
+        await ReactTestRenderer.act(async () => waiting[0](order));
+        await ReactTestRenderer.act(async () => jest.advanceTimersByTime(12_000));
+        expect(mockVoice.speak).not.toHaveBeenCalled();
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+        expect(Notifications.postLocalNotification).not.toHaveBeenCalled();
+        await ReactTestRenderer.act(async () => waiting[1](order));
+        expect(order.start).toHaveBeenCalled();
+        expect(mockVoice.speak).not.toHaveBeenCalled();
+    });
+
+    it('al rechazar se calla en el acto, sin esperar al servidor, y no vuelve a sonar', async () => {
+        mockFindRecord.mockResolvedValue(mockOrder('order_x', { adhoc: false }));
+        mockApi.miOferta.mockResolvedValueOnce({ id: 'trof_8', order_id: 'order_x', seconds_left: 60, seconds_total: 120 }).mockResolvedValue(null);
+        let answer;
+        mockApi.rechazarOferta.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        const r = await mount();
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+        for (const fn of [mockVoice.stopSpeaking, Vibration.vibrate, Vibration.cancel, Notifications.postLocalNotification]) fn.mockClear();
+        await ReactTestRenderer.act(async () => void byTestID(r.root, 'offer-decline').props.onPress());
+        expect(mockVoice.stopSpeaking).toHaveBeenCalled();
+        expect(Vibration.cancel).toHaveBeenCalled();
+        await ReactTestRenderer.act(async () => jest.advanceTimersByTime(12_000));
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+        expect(Notifications.postLocalNotification).not.toHaveBeenCalled();
+        await ReactTestRenderer.act(async () => answer());
+        expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
+        expect(mockVoice.speak).toHaveBeenCalledTimes(1);
+    });
+
     it('con los importes ocultos no lee en voz alta lo que cobra', async () => {
         mockState.hidden = true;
         mockState.nearby = [mockOrder('order_h')];
