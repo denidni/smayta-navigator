@@ -381,6 +381,25 @@ describe('este viaje', () => {
         expect(mockToast.error).not.toHaveBeenCalled();
     });
 
+    it('si el viaje elegido termina y queda otro, se puede elegir el que queda', async () => {
+        mockOrders = [order('order_1'), order('order_2')];
+        smayta.seguridad.mockImplementation(async (id) => safety({ reference: id === 'order_2' ? 'SGO-DOS' : 'SGO-UNO' }));
+        for (const props of [{}, { route: { params: { order: 'order_1' } } }]) {
+            mockOrders = [order('order_1'), order('order_2')];
+            const tree = await render(<SmaytaSafetyScreen {...props} />);
+            // Tocar el que ya está elegido no borra lo cargado.
+            await press(tree, 'trip-order_1');
+            expect(textOf(tree)).toContain('SGO-UNO');
+            mockOrders = [order('order_2')];
+            await ReactTestRenderer.act(async () => tree.update(<SmaytaSafetyScreen {...props} />));
+            // No cambia de viaje por su cuenta.
+            expect(textOf(tree)).toContain('SGO-UNO');
+            await press(tree, 'trip-order_2');
+            expect(textOf(tree)).toContain('SGO-DOS');
+            expect(byId(tree, 'trip-order_2')).toBeUndefined();
+        }
+    });
+
     it('si sale mientras deja de compartir, no avisa después', async () => {
         smayta.seguridad.mockResolvedValue(safety({ shared_until: '2026-12-25T09:00:00Z' }));
         const results = [];

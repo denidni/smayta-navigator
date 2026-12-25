@@ -128,9 +128,11 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
     );
 
     const pick = (id: string) => {
+        setPicked(id);
+        // Tocar el que ya estaba no pide nada nuevo: lo cargado sigue valiendo.
+        if (id === orderId) return;
         setLoaded(null);
         setError(null);
-        setPicked(id);
     };
 
     /** `valid` dice, tras esperar al servidor, si sigue en la pantalla y con la misma cuenta. */
@@ -260,7 +262,8 @@ const SmaytaSafetyScreen = ({ route }: { route?: { params?: { order?: string } }
 
                     <YStack gap='$3'>
                         <Heading>{t('trip')}</Heading>
-                        {active.length > 1 && (
+                        {/* También si el elegido ya terminó y queda uno: no se cambia solo, pero se puede elegir. */}
+                        {active.some((order) => order.id !== orderId) && (
                             <XStack flexWrap='wrap' gap='$2' accessibilityRole='radiogroup'>
                                 {active.map((order) => {
                                     const selected = order.id === orderId;
