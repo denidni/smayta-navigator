@@ -1,36 +1,39 @@
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
 import Fleetbase from '@fleetbase/sdk';
 import { useConfig } from '../contexts/ConfigContext';
 import useStorage from './use-storage';
+import { appKey } from '../utils/fleetbase-key';
+
+// Sin clave el SDK falla al crearse: la app se cerraba antes de enseñar el aviso
+// de configuración de BootScreen.
+const createFleetbase = (key: unknown, host: string) => (typeof key === 'string' && key !== '' ? new Fleetbase(key, { host }) : null);
 
 const useFleetbase = () => {
     const { resolveConnectionConfig } = useConfig();
-    const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_KEY');
+    const FLEETBASE_KEY = appKey(resolveConnectionConfig('FLEETBASE_KEY'));
     const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
 
-    const [error, setError] = useState<Error | null>(null);
     const [authToken] = useStorage('_driver_token');
-    const [fleetbase, setFleetbase] = useState<Fleetbase | null>(new Fleetbase(authToken ?? FLEETBASE_KEY, { host: FLEETBASE_HOST }));
+
+    // El cliente cambia en el mismo render que la credencial. Si cambiase después, lo primero que se pide al entrar
+    // saldría todavía con la clave de la app, que solo vale para la entrada y el alta, y daría 401.
+    const [fleetbase, error] = useMemo((): [Fleetbase | null, Error | null] => {
+        try {
+            return [createFleetbase(authToken || FLEETBASE_KEY, FLEETBASE_HOST), null];
+        } catch (initializationError) {
+            return [null, initializationError as Error];
+        }
+    }, [authToken, FLEETBASE_KEY, FLEETBASE_HOST]);
+
+    // Para el conductor que acaba de entrar: su sesión aún no está en el almacén cuando se crea.
+    const adapterFor = useCallback((token: string) => createFleetbase(token, FLEETBASE_HOST)?.getAdapter() ?? null, [FLEETBASE_HOST]);
 
     const hasFleetbaseConfig = useCallback(() => {
-        const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_KEY');
+        // Vale la misma credencial con la que se crea el cliente: la sesión guardada o la clave.
+        const credential = authToken || appKey(resolveConnectionConfig('FLEETBASE_KEY'));
         const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
 
-        return typeof FLEETBASE_KEY === 'string' && typeof FLEETBASE_HOST === 'string';
-    }, [resolveConnectionConfig]);
-
-    useEffect(() => {
-        const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
-        const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_KEY');
-
-        try {
-            // If authToken is present, initialize a new Fleetbase instance with it,
-            // otherwise fall back to the default configuration.
-            const fleetbase = authToken ? new Fleetbase(authToken, { host: FLEETBASE_HOST }) : new Fleetbase(FLEETBASE_KEY, { host: FLEETBASE_HOST });
-            setFleetbase(fleetbase);
-        } catch (initializationError) {
-            setError(initializationError as Error);
-        }
+        return typeof credential === 'string' && credential !== '' && typeof FLEETBASE_HOST === 'string' && FLEETBASE_HOST !== '';
     }, [authToken, resolveConnectionConfig]);
 
     // Memoize the adapter so that its reference only changes when the fleetbase instance updates.
@@ -46,8 +49,9 @@ const useFleetbase = () => {
             adapter,
             error,
             hasFleetbaseConfig,
+            adapterFor,
         }),
-        [fleetbase, adapter, error, authToken, hasFleetbaseConfig]
+        [fleetbase, adapter, error, authToken, hasFleetbaseConfig, adapterFor]
     );
 
     return api;

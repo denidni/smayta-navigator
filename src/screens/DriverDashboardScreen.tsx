@@ -4,6 +4,7 @@ import { useLocation } from '../contexts/LocationContext';
 import { useOrderManager } from '../contexts/OrderManagerContext';
 import { get } from '../utils';
 import OdometerNumber from '../components/OdometerNumber';
+import SmaytaNoTripsNotice from '../components/SmaytaNoTripsNotice';
 import useAppTheme from '../hooks/use-app-theme';
 
 import { translate } from '../utils/localize';
@@ -25,6 +26,7 @@ const DriverDashboardScreen = () => {
     return (
         <YStack flex={1} bg='$background'>
             <YStack flex={1} padding='$4' gap='$4'>
+                <SmaytaNoTripsNotice />
                 <YStack space='$4'>
                     <WidgetContainer>
                         <XStack>

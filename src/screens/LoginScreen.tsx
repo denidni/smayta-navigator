@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView, Image, StyleSheet, Dimensions } from 'react-native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import { SafeAreaView, Image, StatusBar, StyleSheet, Dimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spinner, Stack, Text, YStack, XStack, useTheme, Button } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -17,6 +17,7 @@ import DeviceInfo from 'react-native-device-info';
 
 const LoginScreen = () => {
     const navigation = useNavigation();
+    const isFocused = useIsFocused();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
     const windowHeight = Dimensions.get('window').height;
@@ -56,6 +57,8 @@ const LoginScreen = () => {
 
     return (
         <YStack flex={1} height='100%' width='100%' bg={navigatorConfig('colors.loginBackground')} position='relative'>
+            {/* Fondo siempre oscuro; las pantallas siguientes usan el color del tema. */}
+            {isFocused && <StatusBar barStyle='light-content' />}
             <LinearGradient colors={['rgba(0, 0, 0, 0.0)', 'rgba(0, 0, 0, 0.4)', 'rgba(0, 0, 0, 0.8)']} style={StyleSheet.absoluteFillObject} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} />
             <YStack justifyContent='center' alignItems='center' paddingTop={insets.top} marginTop={windowHeight / 3}>
                 <Image source={require('../../assets/navigator-icon-transparent.png')} style={{ width: 88, height: 88 }} />

@@ -2,15 +2,24 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Linking, RefreshControl, ScrollView } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Separator, Spinner, Text, XStack, YStack } from 'tamagui';
-import { translate, getLocale } from '../utils/localize';
+import { translate } from '../utils/localize';
+import { formatDay } from '../utils/smayta-date';
 import { toast } from '../utils/toast';
-import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash } from '../utils/smayta-api';
+import { smayta, getSmaytaToken, smaytaWebPageUrl, smaytaWebSignedInUrl, type Cartera, type MyCash, type WalletMovement } from '../utils/smayta-api';
 import { formatMoney } from '../utils/smayta-order';
+import { cashBlockKey, prepaidStatus } from '../utils/smayta-prepaid';
 import { BigButton, Card, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
 
-const INTL_LOCALE = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
-const day = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[getLocale()] ?? 'es-ES', { dateStyle: 'medium' }).format(new Date(iso));
+const day = (iso: string) => formatDay(new Date(iso), { dateStyle: 'medium' });
 const money = (amount: number, currency: string) => formatMoney(amount, currency.toUpperCase());
+
+/** Texto de un movimiento del saldo: la comisión que vuelve (viaje anulado) no se llama igual que la cobrada. */
+const movementLabel = (m: WalletMovement) => {
+    if (m.detail === 'driver_commission' && m.amount > 0) return 'driver_commission_back';
+    if (m.detail || m.source) return m.detail ?? m.source;
+    if (m.type === 'adjust') return 'adjust';
+    return m.amount < 0 ? 'purchase' : 'other';
+};
 
 /**
  * «Mi saldo»: la cartera de la cuenta de Smayta (la misma que en la web, para
@@ -122,11 +131,7 @@ const SmaytaWalletScreen = () => {
     const earnings = data.driver;
     // Lo que falta en el saldo para volver a recibir viajes: la comisión de los viajes ya
     // entregados que no cubrió (se cobra sola al recargar) y el mínimo.
-    const prepaid = cash?.prepaid ?? null;
-    const owed = prepaid
-        ? (cash?.deposits ?? []).filter((d) => d.status === 'pending' && d.currency_code === prepaid.currency_code).reduce((sum, d) => sum + (d.settle?.commission ?? 0), 0)
-        : 0;
-    const noTrips = !!prepaid && (prepaid.blocked || owed > 0);
+    const { prepaid, owed, noTrips, missing } = prepaidStatus(cash);
     // Recargar para la comisión o ingresar todo el efectivo: basta con una de las dos.
     const either = (d: { status: string; settle?: unknown }) => !!prepaid && d.status === 'pending' && !!d.settle;
     const openDeposits = (cash?.deposits ?? []).filter((d) => d.status === 'pending' || d.status === 'review');
@@ -148,7 +153,7 @@ const SmaytaWalletScreen = () => {
                             {noTrips
                                 ? translate(owed > 0 ? 'Smayta.prepaid.owed' : 'Smayta.prepaid.blocked', {
                                       owed: money(owed, prepaid.currency_code),
-                                      missing: money(Math.max(0, owed + prepaid.min_balance - prepaid.balance), prepaid.currency_code),
+                                      missing: money(missing, prepaid.currency_code),
                                   })
                                 : translate(cash?.blocked ? 'Smayta.prepaid.enough' : 'Smayta.prepaid.ok', { min: money(prepaid.min_balance, prepaid.currency_code) })}
                         </Text>
@@ -165,7 +170,7 @@ const SmaytaWalletScreen = () => {
                 {cash?.blocked && (!(prepaid && owed > 0) || others) && (
                     <Card tone='error'>
                         <Text color='$errorText' fontWeight='bold'>
-                            {translate(prepaid && owed > 0 ? 'Smayta.cash.blockedAlso' : 'Smayta.cash.blocked')}
+                            {translate(prepaid && owed > 0 ? 'Smayta.cash.blockedAlso' : cashBlockKey(cash))}
                         </Text>
                     </Card>
                 )}
@@ -185,11 +190,11 @@ const SmaytaWalletScreen = () => {
                             {translate('Smayta.wallet.spendHint')}
                         </Text>
                         {(wallet.movements ?? []).slice(0, 5).map((m) => (
-                            <XStack key={m.id} justifyContent='space-between'>
+                            <XStack key={m.id} justifyContent='space-between' space='$3'>
                                 <Text color='$textSecondary' fontSize='$3' flex={1} numberOfLines={1}>
-                                    {day(m.created_at)} · {translate(`Smayta.wallet.source.${m.detail ?? m.source ?? (m.amount < 0 ? 'purchase' : 'other')}`)}
+                                    {day(m.created_at)} · {translate(`Smayta.wallet.source.${movementLabel(m)}`)}
                                 </Text>
-                                <Text color={m.amount < 0 ? '$errorText' : '$successText'} fontSize='$3' fontWeight='bold'>
+                                <Text color='$textPrimary' fontSize='$3' fontWeight='bold'>
                                     {money(m.amount, wallet.currency_code)}
                                 </Text>
                             </XStack>

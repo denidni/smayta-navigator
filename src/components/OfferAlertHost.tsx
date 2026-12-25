@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import { Order } from '@fleetbase/sdk';
 import { useAuth } from '../contexts/AuthContext';
 import { useLocation } from '../contexts/LocationContext';
@@ -14,6 +13,7 @@ import { smayta, type OfferEarnings } from '../utils/smayta-api';
 import type { MapPoint, OfferRoute } from '../utils/offer-route';
 import { cashToCollect } from '../utils/smayta-order';
 import { exclusiveOffer, nextOpenOffer, pickOffer, remainingFraction, secondsLeft, tripPayment, type IncomingOffer } from '../utils/smayta-offer';
+import { tripBlockReason } from '../utils/smayta-accept';
 import { ensureOfferChannel, startRinging, stopRinging, updateRinging } from '../utils/offer-ringer';
 import { smaytaErrorMessage } from './SmaytaUi';
 import OfferAlert, { type OfferDetails } from './OfferAlert';
@@ -59,10 +59,11 @@ function detailsOf(order: any, location: any): OfferDetails {
 /**
  * SmaytaGo: enseña la oferta de viaje a pantalla completa, con cuenta atrás,
  * sonido y vibración, esté donde esté el conductor dentro de la app (va en
- * `DriverLayout`). Solo con el conductor conectado.
+ * `DriverLayout`). Solo con el conductor conectado. `navigation` es la de las
+ * pestañas: la de `useNavigation()` aquí es la de fuera y no llega a ellas, así
+ * que al aceptar no se abría el viaje.
  */
-const OfferAlertHost = () => {
-    const navigation = useNavigation<any>();
+const OfferAlertHost = ({ navigation }: { navigation: any }) => {
     const { driver, isOnline } = useAuth();
     const { location } = useLocation();
     const { fleetbase, adapter } = useFleetbase();
@@ -80,6 +81,7 @@ const OfferAlertHost = () => {
     const [origin, setOrigin] = useState<MapPoint | null>(null);
     const [accepting, setAccepting] = useState(false);
     const [declining, setDeclining] = useState(false);
+    const [checked, setChecked] = useState<{ orders: any[]; blocked: boolean } | null>(null);
     /** Ofertas que ya sonaron o se contestaron: no vuelven a salir. */
     const handled = useRef<Set<string>>(new Set());
     /** La última ruta pedida: oferta y si se sabía dónde está el conductor. */
@@ -88,6 +90,17 @@ const OfferAlertHost = () => {
     const routeRequest = useRef(0);
 
     const openOrders = useMemo(() => (Array.isArray(nearbyOrders) ? nearbyOrders : []), [nearbyOrders]);
+
+    // Bloqueado (sin saldo o con efectivo pendiente), una oferta abierta no sale ni suena. Se pregunta con cada lista
+    // nueva: hasta saberlo no sale ninguna más, y la que ya estaba solo se quita si está bloqueado.
+    useEffect(() => {
+        if (!isOnline || !openOrders.length) return;
+        let alive = true;
+        tripBlockReason().then((reason) => alive && setChecked({ orders: openOrders, blocked: !!reason }));
+        return () => {
+            alive = false;
+        };
+    }, [isOnline, openOrders]);
 
     const checkExclusive = useCallback(async () => {
         try {
@@ -135,9 +148,13 @@ const OfferAlertHost = () => {
     // Qué oferta se enseña.
     useEffect(() => {
         const t = Date.now();
-        const open = isOnline ? nextOpenOffer(openOrders, handled.current, dismissedOrders ?? [], t) : null;
-        setOffer((current) => (isOnline ? pickOffer(current, exclusive, open, t) : null));
-    }, [exclusive, openOrders, dismissedOrders, isOnline, now]);
+        const known = checked?.orders === openOrders ? checked : null;
+        const open = isOnline && known && !known.blocked ? nextOpenOffer(openOrders, handled.current, dismissedOrders ?? [], t) : null;
+        setOffer((current) => {
+            if (!isOnline) return null;
+            return pickOffer(known?.blocked && current?.kind === 'open' ? null : current, exclusive, open, t);
+        });
+    }, [exclusive, openOrders, dismissedOrders, isOnline, checked, now]);
 
     // Reloj de la cuenta atrás (solo con una oferta abierta).
     useEffect(() => {
@@ -254,6 +271,12 @@ const OfferAlertHost = () => {
         setAccepting(true);
         stopRinging();
         try {
+            const reason = current.kind === 'open' ? await tripBlockReason() : null;
+            if (reason) {
+                close(current);
+                toast.error(reason);
+                return;
+            }
             const target = order ?? (await fleetbase.orders.findRecord(current.orderId));
             // En exclusiva ya es suyo: empezarlo es aceptarlo. Abierta: se lo asigna al empezar.
             const started = current.kind === 'exclusive' ? await target.start() : await target.start({ assign: driver.id });
@@ -261,7 +284,8 @@ const OfferAlertHost = () => {
             reloadNearbyOrders?.();
             reloadCurrentOrders?.();
             reloadActiveOrders?.();
-            navigation.navigate('DriverTaskTab', { screen: 'Order', params: { order: (started ?? target).serialize() } });
+            // `initial: false`: con la lista debajo, para poder volver a ella.
+            navigation.navigate('DriverTaskTab', { screen: 'Order', initial: false, params: { order: (started ?? target).serialize() } });
         } catch (error: any) {
             console.warn('[Oferta] No se pudo aceptar:', error);
             close(current);

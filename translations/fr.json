@@ -53,6 +53,10 @@
         "signOut": "Se déconnecter",
         "signedOut": "Déconnecté.",
         "cacheCleared": "Cache vidé.",
+        "schemes": {
+            "light": "Clair",
+            "dark": "Sombre"
+        },
         "schemeChanged": "Mode {{selectedScheme}} activé.",
         "languageChanged": "Langue : {{selectedLanguage}}.",
         "photoChanged": "Photo de profil modifiée.",
@@ -413,6 +417,7 @@
         "invalidPhoneNumberProvided": "Numéro de téléphone invalide."
     },
     "PhoneLoginVerifyScreen": {
+        "codeSentTo": "Code envoyé au {{phone}}",
         "verifyCode": "Vérifier le code",
         "retry": "Réessayer",
         "unableToSendSms": "Impossible d'envoyer le SMS.",
@@ -433,6 +438,52 @@
         "destinationChanged": "Arrêt terminé à {{previous}}. Votre destination est maintenant {{current}}. Vous pouvez la changer à tout moment avec le bouton « Destination actuelle ».",
         "notDispatchedContinue": "Ce trajet n’est pas encore attribué. Voulez-vous vraiment continuer ?",
         "acceptAdhocText": "En l’acceptant, le trajet vous est attribué et commence tout de suite.",
+        "status": {
+            "created": "Créé",
+            "pending": "En attente",
+            "preparing": "En préparation",
+            "assigned": "Attribué",
+            "dispatched": "Publié",
+            "started": "Commencé",
+            "driver_enroute_to_pickup": "En route vers le retrait",
+            "pickup_ready": "Prêt à retirer",
+            "driver_enroute": "En route vers la livraison",
+            "enroute": "En route",
+            "completed": "Terminé",
+            "canceled": "Annulé",
+            "failed": "Échoué",
+            "in_progress": "En cours",
+            "in_review": "En vérification",
+            "pending_review": "À vérifier",
+            "resolved": "Résolu",
+            "closed": "Fermé",
+            "low": "Basse",
+            "medium": "Moyenne",
+            "high": "Haute",
+            "critical": "Critique"
+        },
+        "tripCard": {
+            "customer": "Client",
+            "customers": "Clients",
+            "scheduled": "Prévu",
+            "proof": "Preuve de livraison",
+            "published": "Publié",
+            "eta": "Arrivée",
+            "end": "Fin prévue",
+            "photo": "Photo",
+            "signature": "Signature",
+            "scan": "Code"
+        },
+        "tripList": {
+            "dayTitle": "Trajets du {{day}}",
+            "trips": "Trajets : {{count}}",
+            "stops": "Arrêts restants : {{count}}",
+            "active": "Trajets en cours : {{count}}",
+            "none": "Aucun trajet le {{day}}",
+            "nearby": "Trajet à proximité : {{distance}}",
+            "away": "À {{distance}} de vous",
+            "dismissText": "Il n’apparaîtra plus dans votre liste de trajets."
+        },
         "dismissAdhocText": "Si vous le refusez, ce trajet ne vous sera plus proposé.",
         "cashConfirmTitle": "Avez-vous encaissé ?",
         "cashConfirmText": "Le client doit vous payer {{amount}} en espèces. Confirmez que vous l’avez encaissé avant de terminer la livraison.",
@@ -440,6 +491,8 @@
         "cashCollected": "Oui, encaissé",
         "updatingStatus": "Mise à jour : {{status}}",
         "statusUpdated": "Statut du trajet : {{status}}",
+        "pickupDone": "Enlèvement terminé. Allez maintenant à la livraison.",
+        "toDropoffFailed": "Impossible de passer à la livraison. Réessayez.",
         "nextStepPickup": "Enlèvement : étape suivante",
         "nextStepDropoff": "Livraison : étape suivante",
         "nextStep": "Étape suivante",
@@ -455,7 +508,11 @@
         "check": "Vérifier",
         "chooseProof": "Preuve de livraison",
         "chooseProofHint": "Choisissez comment prouver la livraison. Celle en vert est celle que demande ce trajet.",
+        "updatingActivityFor": "Mise à jour de l’étape pour",
         "pod": {
+            "signHere": "Signez ci-dessus",
+            "clear": "Effacer",
+            "confirm": "Confirmer",
             "signature": "Signature",
             "photo": "Photo",
             "scan": "Code QR",
@@ -492,7 +549,7 @@
             "driverTitle": "Chauffeur SmaytaGo",
             "driverNone": "Vous n’êtes pas encore inscrit comme chauffeur.",
             "driverPending": "Smayta examine votre inscription. Documents manquants : {{count}}.",
-            "driverActive": "Vous êtes actif : vous recevez des trajets dans cette application.",
+            "driverActive": "Votre inscription est validée. Les trajets arrivent dans cette application quand vous êtes disponible ; « Solde et portefeuille » indique si quelque chose les bloque.",
             "driverActiveNoApp": "Vous êtes actif. Dans quelques minutes, vous pourrez vous connecter comme chauffeur avec votre téléphone.",
             "driverSuspended": "Votre compte chauffeur est suspendu. Vérifiez vos documents ou les espèces en attente.",
             "openDriver": "Voir mon inscription et mes documents",
@@ -500,7 +557,7 @@
             "signOut": "Se déconnecter du compte Smayta",
             "loginTitle": "Connectez-vous avec votre compte Smayta",
             "registerTitle": "Créez votre compte Smayta",
-            "sameAccount": "C’est le même compte que sur smayta.es : il sert à vous inscrire, voir votre solde et acheter sur Smayta.",
+            "sameAccount": "C’est le même compte que sur le site de Smayta : il sert à vous inscrire, voir votre solde et acheter sur Smayta.",
             "firstName": "Prénom",
             "lastName": "Nom",
             "phone": "Téléphone",
@@ -590,7 +647,7 @@
             "upload": "Envoyer une photo",
             "uploadAgain": "En envoyer un autre",
             "askExpiry": "Quand expire : {{document}} ?",
-            "pdfHint": "Si votre document est un PDF (comme le certificat censal), envoyez-le depuis smayta.es → Mon compte → Chauffeur."
+            "pdfHint": "Si votre document est un PDF (comme le certificat censal), envoyez-le depuis le site de Smayta → Mon compte → Chauffeur."
         },
         "identity": {
             "title": "Vérifiez votre identité",
@@ -655,7 +712,9 @@
                 "purchase": "Achat sur Smayta",
                 "other": "Recharge ou carte cadeau",
                 "driver_commission": "Commission SmaytaGo",
-                "driver_gift": "Cadeau de bienvenue"
+                "driver_commission_back": "Remboursement de la commission",
+                "driver_gift": "Cadeau de bienvenue",
+                "adjust": "Ajustement de Smayta"
             }
         },
         "cash": {
@@ -663,6 +722,7 @@
             "blocked": "Vous ne recevez plus de trajets tant que les espèces encaissées ne sont pas versées.",
             "deposit": "{{trips}} trajets · référence {{reference}} (à mettre dans le libellé)",
             "uploadReceipt": "Envoyer le justificatif de versement",
+            "onTrip": "Vous avez un trajet en espèces en cours : vous recevrez de nouveaux trajets une fois celui-ci terminé.",
             "blockedAlso": "Vous avez aussi d'autres espèces à verser ou en cours de vérification : d'ici là, vous ne recevez pas de nouvelles courses.",
             "titleEither": "Autre option : verser toutes les espèces",
             "either": "Une seule des deux suffit : recharger votre solde pour payer la commission et garder les espèces, ou verser ici toutes les espèces.",
@@ -855,7 +915,10 @@
             "owed": "Vous devez {{owed}} de commission. Rechargez au moins {{missing}} pour recevoir de nouveau des courses : elle est prélevée automatiquement.",
             "hint": "Quand vous acceptez une course en espèces, seules la commission de Smayta et les taxes sont prélevées ici. Vous gardez les espèces.",
             "topup": "Recharger mon solde",
-            "places": "Où recharger en espèces"
+            "places": "Où recharger en espèces",
+            "open": "Voir mon solde",
+            "signIn": "Ouvrez votre compte Smayta pour voir votre solde et savoir si vous pouvez recevoir des trajets.",
+            "signInOpen": "Ouvrir mon compte"
         }
     }
 }

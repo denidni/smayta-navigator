@@ -1,4 +1,5 @@
 import React from 'react';
+import { StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { TamaguiProvider, Theme } from 'tamagui';
 import { Toasts } from '@backpackapp-io/react-native-toast';
@@ -10,6 +11,7 @@ import { SocketClusterProvider } from './src/contexts/SocketClusterContext';
 import { OrderManagerProvider } from './src/contexts/OrderManagerContext';
 import { LanguageProvider } from './src/contexts/LanguageContext';
 import { TempStoreProvider } from './src/contexts/TempStoreContext';
+import ActionSheetHost from './src/components/ActionSheetHost';
 import AppNavigator from './src/navigation/AppNavigator';
 import { ThemeProvider, useThemeContext } from './src/contexts/ThemeContext';
 import { NotificationProvider } from './src/contexts/NotificationContext';
@@ -24,6 +26,7 @@ function AppContent(): React.JSX.Element {
     return (
         <TamaguiProvider config={config} theme={appTheme}>
             <Theme name={appTheme}>
+                <StatusBar barStyle={appTheme.startsWith('dark') ? 'light-content' : 'dark-content'} />
                 <GestureHandlerRootView style={{ flex: 1 }}>
                     <SafeAreaProvider>
                         <BottomSheetModalProvider>
@@ -37,6 +40,7 @@ function AppContent(): React.JSX.Element {
                                                         <ChatProvider>
                                                             <OrderManagerProvider>
                                                                 <AppNavigator />
+                                                                <ActionSheetHost />
                                                                 <Toasts extraInsets={{ bottom: 80 }} />
                                                                 <PortalHost name='MainPortal' />
                                                                 <PortalHost name='BottomSheetPanelPortal' />

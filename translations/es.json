@@ -53,6 +53,10 @@
         "signOut": "Cerrar sesión",
         "signedOut": "Sesión cerrada.",
         "cacheCleared": "Caché borrada.",
+        "schemes": {
+            "light": "Claro",
+            "dark": "Oscuro"
+        },
         "schemeChanged": "Ahora en modo {{selectedScheme}}.",
         "languageChanged": "Ahora en {{selectedLanguage}}.",
         "photoChanged": "Foto de perfil cambiada.",
@@ -413,6 +417,7 @@
         "invalidPhoneNumberProvided": "El número de teléfono no es válido."
     },
     "PhoneLoginVerifyScreen": {
+        "codeSentTo": "Código enviado a {{phone}}",
         "verifyCode": "Comprobar código",
         "retry": "Reintentar",
         "unableToSendSms": "No se ha podido enviar el SMS.",
@@ -433,6 +438,52 @@
         "destinationChanged": "Parada terminada en {{previous}}. Tu destino ahora es {{current}}. Puedes cambiarlo cuando quieras con el botón «Destino actual».",
         "notDispatchedContinue": "Este viaje aún no está asignado. ¿Seguro que quieres continuar?",
         "acceptAdhocText": "Al aceptarlo, el viaje pasa a ser tuyo y empieza ahora mismo.",
+        "status": {
+            "created": "Creado",
+            "pending": "Pendiente",
+            "preparing": "En preparación",
+            "assigned": "Asignado",
+            "dispatched": "Publicado",
+            "started": "Empezado",
+            "driver_enroute_to_pickup": "De camino a la recogida",
+            "pickup_ready": "Listo para recoger",
+            "driver_enroute": "De camino a la entrega",
+            "enroute": "En camino",
+            "completed": "Terminado",
+            "canceled": "Anulado",
+            "failed": "Fallido",
+            "in_progress": "En curso",
+            "in_review": "En revisión",
+            "pending_review": "Pendiente de revisar",
+            "resolved": "Resuelto",
+            "closed": "Cerrado",
+            "low": "Baja",
+            "medium": "Media",
+            "high": "Alta",
+            "critical": "Crítica"
+        },
+        "tripCard": {
+            "customer": "Cliente",
+            "customers": "Clientes",
+            "scheduled": "Programado",
+            "proof": "Prueba de entrega",
+            "published": "Publicado",
+            "eta": "Llegada",
+            "end": "Fin previsto",
+            "photo": "Foto",
+            "signature": "Firma",
+            "scan": "Código"
+        },
+        "tripList": {
+            "dayTitle": "Viajes del {{day}}",
+            "trips": "Viajes: {{count}}",
+            "stops": "Paradas pendientes: {{count}}",
+            "active": "Viajes en marcha: {{count}}",
+            "none": "No tienes viajes el {{day}}",
+            "nearby": "Viaje cerca: {{distance}}",
+            "away": "A {{distance}} de ti",
+            "dismissText": "No volverá a salir en tu lista de viajes."
+        },
         "dismissAdhocText": "Si lo rechazas, este viaje dejará de aparecerte.",
         "cashConfirmTitle": "¿Has cobrado?",
         "cashConfirmText": "El cliente tiene que pagarte {{amount}} en efectivo. Confirma que lo has cobrado antes de terminar la entrega.",
@@ -440,6 +491,8 @@
         "cashCollected": "Sí, lo he cobrado",
         "updatingStatus": "Actualizando: {{status}}",
         "statusUpdated": "Estado del viaje: {{status}}",
+        "pickupDone": "Recogida hecha. Ahora ve a la entrega.",
+        "toDropoffFailed": "No se ha podido pasar a la entrega. Vuelve a intentarlo.",
         "nextStepPickup": "Recogida: siguiente paso",
         "nextStepDropoff": "Entrega: siguiente paso",
         "nextStep": "Siguiente paso",
@@ -455,7 +508,11 @@
         "check": "Comprobar",
         "chooseProof": "Prueba de entrega",
         "chooseProofHint": "Elige cómo quieres demostrar la entrega. La marcada en verde es la que pide este viaje.",
+        "updatingActivityFor": "Actualizando el paso de",
         "pod": {
+            "signHere": "Firma aquí arriba",
+            "clear": "Borrar",
+            "confirm": "Confirmar",
             "signature": "Firma",
             "photo": "Foto",
             "scan": "Código QR",
@@ -492,7 +549,7 @@
             "driverTitle": "Conductor de SmaytaGo",
             "driverNone": "Aún no te has dado de alta como conductor.",
             "driverPending": "Smayta está revisando tu alta. Documentos que faltan: {{count}}.",
-            "driverActive": "Estás activo: ya recibes viajes en esta app.",
+            "driverActive": "Tu alta está aprobada. Los viajes llegan a esta app cuando estás disponible; en «Saldo y cartera» ves si algo los frena.",
             "driverActiveNoApp": "Estás activo. En unos minutos podrás entrar como conductor con tu teléfono.",
             "driverSuspended": "Tu cuenta de conductor está suspendida. Revisa tus documentos o el efectivo pendiente.",
             "openDriver": "Ver mi alta y documentos",
@@ -500,7 +557,7 @@
             "signOut": "Salir de la cuenta Smayta",
             "loginTitle": "Entra con tu cuenta Smayta",
             "registerTitle": "Crea tu cuenta Smayta",
-            "sameAccount": "Es la misma cuenta que en smayta.es: con ella te das de alta, ves tu saldo y compras en Smayta.",
+            "sameAccount": "Es la misma cuenta que en la web de Smayta: con ella te das de alta, ves tu saldo y compras en Smayta.",
             "firstName": "Nombre",
             "lastName": "Apellidos",
             "phone": "Teléfono",
@@ -590,7 +647,7 @@
             "upload": "Subir foto",
             "uploadAgain": "Subir otra",
             "askExpiry": "¿Cuándo caduca: {{document}}?",
-            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista."
+            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde la web de Smayta → Mi cuenta → Transportista."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -655,7 +712,9 @@
                 "purchase": "Compra en Smayta",
                 "other": "Recarga o tarjeta regalo",
                 "driver_commission": "Comisión de SmaytaGo",
-                "driver_gift": "Regalo de bienvenida"
+                "driver_commission_back": "Devolución de la comisión",
+                "driver_gift": "Regalo de bienvenida",
+                "adjust": "Ajuste de Smayta"
             }
         },
         "cash": {
@@ -663,6 +722,7 @@
             "blocked": "No recibes viajes nuevos hasta que ingreses el efectivo cobrado.",
             "deposit": "{{trips}} viajes · referencia {{reference}} (ponla en el concepto)",
             "uploadReceipt": "Subir el justificante del ingreso",
+            "onTrip": "Llevas un viaje en efectivo: al terminarlo vuelves a recibir viajes.",
             "blockedAlso": "Además tienes otro efectivo por ingresar o por comprobar: hasta entonces no recibes viajes nuevos.",
             "titleEither": "Otra opción: ingresar todo el efectivo",
             "either": "Solo tienes que hacer una de las dos cosas: recargar tu saldo para pagar la comisión y quedarte el efectivo, o ingresar aquí todo el efectivo.",
@@ -855,7 +915,10 @@
             "owed": "Debes {{owed}} de comisión. Recarga al menos {{missing}} para volver a recibir viajes: se descuenta sola.",
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
             "topup": "Recargar mi saldo",
-            "places": "Dónde recargar en efectivo"
+            "places": "Dónde recargar en efectivo",
+            "open": "Ver mi saldo",
+            "signIn": "Abre tu cuenta de Smayta para ver tu saldo y saber si puedes recibir viajes.",
+            "signInOpen": "Abrir mi cuenta"
         }
     }
 }

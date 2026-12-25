@@ -17,6 +17,7 @@ import Badge from './Badge';
 import SafeSpinner from './SafeSpinner';
 
 import { translate } from '../utils/localize';
+import { activityLabel } from '../utils/smayta-status';
 const OrderActivitySelect = forwardRef(({ onChange, waypoint, activities = [], snapTo = '100%', isLoading = false, activityLoading, portalHost = 'MainPortal', ...props }, ref) => {
     const theme = useTheme();
     const navigation = useNavigation();
@@ -55,6 +56,7 @@ const OrderActivitySelect = forwardRef(({ onChange, waypoint, activities = [], s
         const backgroundColor = `$${statusColor}-${isDarkMode ? '900' : '600'}`;
         const borderColor = `$${statusColor}-${isDarkMode ? '600' : '700'}`;
         const fontColor = `$${statusColor}-100`;
+        const label = activityLabel(activity);
 
         return (
             <Pressable onPress={() => handleActivitySelect(activity)} style={{ marginBottom: 14 }}>
@@ -68,9 +70,9 @@ const OrderActivitySelect = forwardRef(({ onChange, waypoint, activities = [], s
                         <YStack flex={1} space='$1'>
                             <YStack space='$1'>
                                 <Text fontSize={16} color={fontColor} fontWeight='bold' numberOfLines={1}>
-                                    {activity._resolved_status ?? activity.status}
+                                    {label.title}
                                 </Text>
-                                <Text color={fontColor}>{activity._resolved_details ?? activity.details}</Text>
+                                {!!label.details && <Text color={fontColor}>{label.details}</Text>}
                             </YStack>
 
                             {activity.require_pod && (
@@ -123,7 +125,7 @@ const OrderActivitySelect = forwardRef(({ onChange, waypoint, activities = [], s
                             {waypoint && (
                                 <YStack px='$3' pt='$4' mb='$4' borderTopWidth={1} borderBottomWidth={1} borderColor='$infoBorder' bg='$info'>
                                     <Text color='$infoText' fontWeight={17} fontWeight='bold' mb='$2' textTransform='uppercase'>
-                                        Updating activity for:
+                                        {translate('Smayta.updatingActivityFor')}
                                     </Text>
                                     <WaypointItem
                                         waypoint={waypoint.serialize()}

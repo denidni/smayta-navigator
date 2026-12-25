@@ -10,6 +10,7 @@ const EntityScreen = ({ route }) => {
     const params = route.params ?? {};
     const entity = params.entity;
     const waypoint = params.waypoint;
+    const measures = [entity.length, entity.width, entity.height];
 
     return (
         <YStack flex={1} bg='$background'>
@@ -28,13 +29,16 @@ const EntityScreen = ({ route }) => {
                 <Separator />
                 <SectionInfoLine title={translate('EntityScreen.trackingNumber')} value={entity.tracking_number.tracking_number} />
                 <Separator />
-                <SectionInfoLine title={translate('EntityScreen.sku')} value={entity.sku ?? 'N/A'} />
+                <SectionInfoLine title={translate('EntityScreen.sku')} value={entity.sku ?? '—'} />
                 <Separator />
-                <SectionInfoLine title={translate('EntityScreen.type')} value={titleize(entity.type)} />
+                <SectionInfoLine title={translate('EntityScreen.type')} value={entity.type && entity.type !== 'entity' ? titleize(entity.type) : '—'} />
                 <Separator />
-                <SectionInfoLine title={translate('EntityScreen.dimensionsLXWXH')} value={`${entity.height ?? 0} x ${entity.width ?? 0} x ${entity.height ?? 0} ${entity.dimensions_unit}`} />
+                <SectionInfoLine
+                    title={translate('EntityScreen.dimensionsLXWXH')}
+                    value={measures.some(Number) ? `${measures.map((n) => n ?? 0).join(' x ')} ${entity.dimensions_unit ?? ''}`.trim() : '—'}
+                />
                 <Separator />
-                <SectionInfoLine title={translate('EntityScreen.weight')} value={`${entity.weight ?? 0} ${entity.weight_unit}`} />
+                <SectionInfoLine title={translate('EntityScreen.weight')} value={Number(entity.weight) ? `${entity.weight} ${entity.weight_unit ?? ''}`.trim() : '—'} />
             </YStack>
         </YStack>
     );

@@ -4,7 +4,7 @@ import { YStack, XStack, Text, Button, useTheme } from 'tamagui';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faFile, faDownload, faEye } from '@fortawesome/free-solid-svg-icons';
 import { SimpleGrid } from 'react-native-super-grid';
-import { format } from 'date-fns';
+import { formatDateTime } from '../utils/smayta-date';
 import { formatBytes } from '../utils/format';
 import { CameraRoll } from '@react-native-camera-roll/camera-roll';
 import FastImage from 'react-native-fast-image';
@@ -96,7 +96,7 @@ const OrderDocumentFiles = ({ order }) => {
                                 {file.original_filename}
                             </Text>
                             <Text color='$textSecondary' numberOfLines={1}>
-                                {format(file.created_at, 'PP HH:mm')}
+                                {formatDateTime(new Date(file.created_at))}
                             </Text>
                             <Text color='$textSecondary' numberOfLines={1}>
                                 {formatBytes(file.file_size)}

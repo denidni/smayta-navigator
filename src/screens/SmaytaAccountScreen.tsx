@@ -106,6 +106,7 @@ const SmaytaAccountScreen = ({ route }) => {
 
     const wallet = cartera?.wallet;
     const balances = cartera?.driver?.balances ?? [];
+    const driverTone = driver?.status === 'active' ? 'success' : driver ? 'warning' : 'info';
 
     return (
         <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
@@ -120,11 +121,11 @@ const SmaytaAccountScreen = ({ route }) => {
                     {me?.email && <Text color='$textSecondary'>{me.email}</Text>}
                 </YStack>
 
-                <Card tone={driver?.status === 'active' ? 'success' : driver ? 'warning' : 'info'}>
-                    <Text color='$textPrimary' fontSize='$5' fontWeight='bold'>
+                <Card tone={driverTone}>
+                    <Text color={`$${driverTone}Text`} fontSize='$5' fontWeight='bold'>
                         {translate('Smayta.account.driverTitle')}
                     </Text>
-                    <Text color='$textPrimary'>
+                    <Text color={`$${driverTone}Text`}>
                         {!driver
                             ? translate('Smayta.account.driverNone')
                             : driver.status === 'active'
@@ -173,7 +174,7 @@ const SmaytaAccountScreen = ({ route }) => {
                     bg='transparent'
                     onPress={signOut}
                 >
-                    <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
+                    <Button.Text color='$textPrimary'>{translate('Smayta.account.signOut')}</Button.Text>
                 </Button>
             </YStack>
         </ScrollView>
@@ -193,29 +194,30 @@ const ScoreCard = ({ score }: { score: DriverScore }) => {
         [translate('Smayta.score.acceptance'), percent(score.acceptance)],
         [translate('Smayta.score.delivered'), String(score.delivered)],
     ];
+    const tone = score.score >= 70 ? 'success' : score.score >= 50 ? 'info' : 'warning';
     return (
-        <Card tone={score.score >= 70 ? 'success' : score.score >= 50 ? 'info' : 'warning'}>
-            <Text color='$textPrimary' fontSize='$5' fontWeight='bold'>
+        <Card tone={tone}>
+            <Text color={`$${tone}Text`} fontSize='$5' fontWeight='bold'>
                 {translate('Smayta.score.title')}
             </Text>
-            <Text color='$textPrimary' fontSize='$8' fontWeight='bold'>
+            <Text color={`$${tone}Text`} fontSize='$8' fontWeight='bold'>
                 {translate('Smayta.score.value', { score: Math.round(score.score) })}
             </Text>
             {rows.map(([label, value]) => (
                 <XStack key={label} justifyContent='space-between' space='$2'>
-                    <Text color='$textSecondary' flexShrink={1}>
+                    <Text color={`$${tone}Text`} flexShrink={1}>
                         {label}
                     </Text>
-                    <Text color='$textPrimary' fontWeight='bold'>
+                    <Text color={`$${tone}Text`} fontWeight='bold'>
                         {value}
                     </Text>
                 </XStack>
             ))}
-            {score.is_new && <Text color='$textPrimary'>{translate('Smayta.score.newDriver')}</Text>}
-            <Text color='$textSecondary' fontSize='$3'>
+            {score.is_new && <Text color={`$${tone}Text`}>{translate('Smayta.score.newDriver')}</Text>}
+            <Text color={`$${tone}Text`} fontSize='$3'>
                 {translate('Smayta.score.hint')}
             </Text>
-            <Text color='$textSecondary' fontSize='$3'>
+            <Text color={`$${tone}Text`} fontSize='$3'>
                 {translate('Smayta.score.exclusive')}
             </Text>
         </Card>
@@ -262,7 +264,7 @@ const PrivacyNotice = ({ version, onAccepted, onSignOut }: { version: string; on
                 </XStack>
                 <BigButton title={translate('Smayta.account.privacyContinue')} onPress={aceptar} loading={busy} disabled={!marcada} />
                 <Button bg='transparent' onPress={onSignOut}>
-                    <Button.Text color='$errorText'>{translate('Smayta.account.signOut')}</Button.Text>
+                    <Button.Text color='$textPrimary'>{translate('Smayta.account.signOut')}</Button.Text>
                 </Button>
             </YStack>
         </ScrollView>

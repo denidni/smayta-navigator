@@ -11,8 +11,7 @@ function configuration(country) {
     const p = profiles[country];
     return {
         ...p, APP_THEME: 'smayta', SMAYTA_ENTORNO: 'pruebas',
-        FLEETBASE_HOST: 'https://api-transporte.178-104-19-215.sslip.io',
-        FLEETBASE_KEY: '', SOCKETCLUSTER_HOST: 'socket-transporte.178-104-19-215.sslip.io',
+        FLEETBASE_KEY: '',
         SOCKETCLUSTER_PORT: '443', SOCKETCLUSTER_SECURE: 'true',
         GOOGLE_MAPS_API_KEY: 'preview-placeholder-not-for-runtime-use',
         GOOGLE_CLIENT_ID: '', GOOGLE_IOS_CLIENT_ID: '',

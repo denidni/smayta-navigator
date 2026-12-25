@@ -5,13 +5,12 @@ import { AppState, Text as NativeText, Vibration } from 'react-native';
 const mockNavigate = jest.fn();
 const HERE = { coords: { latitude: 39.986, longitude: -0.051 } };
 const mockState = { online: true, nearby: [], dismissed: [], location: HERE };
-const mockApi = { miOferta: jest.fn(), rechazarOferta: jest.fn(), gananciaOferta: jest.fn(), rutaOferta: jest.fn() };
+const mockApi = { miOferta: jest.fn(), rechazarOferta: jest.fn(), gananciaOferta: jest.fn(), rutaOferta: jest.fn(), efectivo: jest.fn() };
 const mockFit = jest.fn();
 const mockFindRecord = jest.fn();
 const mockReload = { nearby: jest.fn(), current: jest.fn(), active: jest.fn() };
 const mockToast = { info: jest.fn(), error: jest.fn() };
 
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
 jest.mock('@fleetbase/sdk', () => ({ Order: class {} }));
 jest.mock('../src/contexts/AuthContext', () => ({ useAuth: () => ({ driver: { id: 'driver_1' }, isOnline: mockState.online }) }));
 jest.mock('../src/contexts/LocationContext', () => ({ useLocation: () => ({ location: mockState.location }) }));
@@ -27,7 +26,7 @@ jest.mock('../src/contexts/OrderManagerContext', () => ({
     }),
 }));
 jest.mock('../src/hooks/use-fleetbase', () => () => ({ fleetbase: { orders: { findRecord: mockFindRecord } }, adapter: {} }));
-jest.mock('../src/utils/smayta-api', () => ({ smayta: mockApi, SmaytaApiError: class extends Error {} }));
+jest.mock('../src/utils/smayta-api', () => ({ smayta: mockApi, getSmaytaToken: () => 'token', SmaytaApiError: class extends Error {} }));
 jest.mock('../src/utils/toast', () => ({ toast: mockToast }));
 jest.mock('../src/utils/localize', () => {
     const en = require('../translations/en.json');
@@ -110,6 +109,8 @@ const mockOrder = (id, extra = {}) => {
     return { id, getAttribute: (k) => attrs[k], start: jest.fn(async () => ({ serialize: () => ({ id }) })), serialize: () => ({ id }) };
 };
 
+const noBalance = { blocked: false, deposits: [], prepaid: { blocked: true, balance: 76, min_balance: 100, currency_code: 'dzd' } };
+
 const text = (root) =>
     root
         .findAllByType(NativeText)
@@ -127,6 +128,7 @@ describe('oferta de viaje a pantalla completa', () => {
         Object.assign(mockState, { online: true, nearby: [], dismissed: [], location: HERE });
         mockApi.miOferta.mockResolvedValue(null);
         mockApi.rechazarOferta.mockResolvedValue(undefined);
+        mockApi.efectivo.mockResolvedValue({ blocked: false, deposits: [], prepaid: null });
         mockApi.gananciaOferta.mockResolvedValue(null);
         mockApi.rutaOferta.mockResolvedValue(null);
     });
@@ -135,7 +137,7 @@ describe('oferta de viaje a pantalla completa', () => {
     const mount = async () => {
         let r;
         await ReactTestRenderer.act(async () => {
-            r = ReactTestRenderer.create(<OfferAlertHost />);
+            r = ReactTestRenderer.create(<OfferAlertHost navigation={{ navigate: mockNavigate }} />);
         });
         for (let i = 0; i < 3; i++) {
             await ReactTestRenderer.act(async () => {
@@ -186,7 +188,7 @@ describe('oferta de viaje a pantalla completa', () => {
             await byTestID(r.root, 'offer-accept').props.onPress();
         });
         expect(order.start).toHaveBeenCalledWith();
-        expect(mockNavigate).toHaveBeenCalledWith('DriverTaskTab', { screen: 'Order', params: { order: { id: 'order_x' } } });
+        expect(mockNavigate).toHaveBeenCalledWith('DriverTaskTab', { screen: 'Order', initial: false, params: { order: { id: 'order_x' } } });
         expect(r.root.findAll((n) => n.props.testID === 'offer-alert')).toHaveLength(0);
     });
 
@@ -212,13 +214,61 @@ describe('oferta de viaje a pantalla completa', () => {
         const b = mockOrder('order_b');
         mockState.nearby = [a, b];
         await ReactTestRenderer.act(async () => {
-            r.update(<OfferAlertHost />);
+            r.update(<OfferAlertHost navigation={{ navigate: mockNavigate }} />);
         });
         expect(text(r.root)).toContain('Trip nearby');
         await ReactTestRenderer.act(async () => {
             await byTestID(r.root, 'offer-accept').props.onPress();
         });
         expect(b.start).toHaveBeenCalledWith({ assign: 'driver_1' });
+    });
+
+    it('si se queda sin saldo con la oferta delante, no puede aceptarla y se le dice cuánto le falta', async () => {
+        const order = mockOrder('order_y');
+        mockState.nearby = [order];
+        const r = await mount();
+        mockApi.efectivo.mockResolvedValue(noBalance);
+        await ReactTestRenderer.act(async () => {
+            await byTestID(r.root, 'offer-accept').props.onPress();
+        });
+        expect(order.start).not.toHaveBeenCalled();
+        expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining('24 DZD'));
+    });
+
+    it('sin saldo, la oferta que ya tenía no sale ni suena', async () => {
+        mockState.nearby = [mockOrder('order_y')];
+        mockApi.efectivo.mockResolvedValue(noBalance);
+        const r = await mount();
+        expect(byTestID(r.root, 'offer-accept')).toBeUndefined();
+        expect(Vibration.vibrate).not.toHaveBeenCalled();
+    });
+
+    it('si se queda sin saldo y llega otra lista, la oferta que sonaba se quita y la nueva no sale', async () => {
+        mockState.nearby = [mockOrder('order_y')];
+        const r = await mount();
+        expect(byTestID(r.root, 'offer-accept')).toBeDefined();
+        mockApi.efectivo.mockResolvedValue(noBalance);
+        mockState.nearby = [mockOrder('order_y'), mockOrder('order_z')];
+        await ReactTestRenderer.act(async () => {
+            r.update(<OfferAlertHost navigation={{ navigate: mockNavigate }} />);
+        });
+        for (let i = 0; i < 3; i++) {
+            await ReactTestRenderer.act(async () => {
+                jest.advanceTimersByTime(300);
+            });
+        }
+        expect(byTestID(r.root, 'offer-accept')).toBeUndefined();
+    });
+
+    it('si no se puede preguntar a Smayta, el conductor puede aceptar', async () => {
+        const order = mockOrder('order_y');
+        mockState.nearby = [order];
+        mockApi.efectivo.mockRejectedValue(new Error('sin red'));
+        const r = await mount();
+        await ReactTestRenderer.act(async () => {
+            await byTestID(r.root, 'offer-accept').props.onPress();
+        });
+        expect(order.start).toHaveBeenCalledWith({ assign: 'driver_1' });
     });
 
     it('si se acaba el tiempo de la exclusiva, avisa de que pasó a otro conductor y deja de sonar', async () => {
