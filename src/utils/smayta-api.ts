@@ -21,6 +21,7 @@ import { apiForCountry } from './smayta-country';
 import { getString, setString, remove } from './storage';
 import { getLocale } from './localize';
 import type { TripPosition } from './smayta-trip';
+import type { OfferRoute } from './offer-route';
 
 const TOKEN_KEY = '_smayta_token';
 
@@ -188,7 +189,14 @@ export type MyPrepaid = { currency_code: string; balance: number; min_balance: n
 /** `prepaid` falta si el servidor aún no lo tiene; null si no le toca a este conductor. */
 export type MyCash = { blocked: boolean; blocked_at: string | null; deposits: CashDeposit[]; accounts: Record<string, CashAccount[]>; prepaid?: MyPrepaid | null };
 
-export type WalletMovement = { id: string; type: string; amount: number; created_at: string; source?: 'driver_earnings' | 'transport' | null; detail?: 'driver_commission' | 'driver_gift' | null };
+export type WalletMovement = {
+    id: string;
+    type: string;
+    amount: number;
+    created_at: string;
+    source?: 'driver_earnings' | 'transport' | null;
+    detail?: 'driver_commission' | 'driver_gift' | null;
+};
 export type Cartera = {
     wallet: {
         enabled: boolean;
@@ -269,7 +277,7 @@ export type MyTrip = {
     /** null: aún no se ha entregado (o el dinero lo cobra su empresa: `company`). */
     earnings: { price: number; commission: number; net: number } | null;
     company: boolean;
-    cash: { collected: number; smayta: number; prepaid: boolean } | null;    /** Lo que pagó el cliente y los impuestos que lleva. null: el precio se corrigió y no se puede separar. */
+    cash: { collected: number; smayta: number; prepaid: boolean } | null; /** Lo que pagó el cliente y los impuestos que lleva. null: el precio se corrigió y no se puede separar. */
     fare?: { total: number; taxes: number } | null;
     /** Quién paga el viaje: en efectivo, por Smayta o una tienda. */
     payment?: 'cash' | 'online' | 'store';
@@ -293,6 +301,13 @@ export type CancelCase = {
     claimed: boolean;
 };
 export type MyCancellations = { cancelaciones: CancelCase[]; stats: { caused: number; delivered: number; rate: number | null } };
+
+/**
+ * Las cuentas de un viaje que se le ofrece (`estimateTrip` del repo de Smayta):
+ * `fare` (tarifa) menos `taxes` (impuestos) y `commission` es `net`, que es una
+ * estimación: el importe definitivo es el de la liquidación.
+ */
+export type OfferEarnings = { currency_code: string; fare: number; taxes: number; price: number; commission_rate: number; commission: number; net: number };
 
 export const smayta = {
     async login(email: string, password: string): Promise<void> {
@@ -391,12 +406,35 @@ export const smayta = {
         }
     },
     async contestarCancelacion(id: string, answers: CancelAnswers): Promise<CancelCase> {
-        const { cancelacion } = await request<{ cancelacion: CancelCase }>(`/store/transporte/transportista/cancelaciones/${encodeURIComponent(id)}/respuestas`, { method: 'POST', body: answers });
+        const { cancelacion } = await request<{ cancelacion: CancelCase }>(`/store/transporte/transportista/cancelaciones/${encodeURIComponent(id)}/respuestas`, {
+            method: 'POST',
+            body: answers,
+        });
         return cancelacion;
     },
     async reclamarCancelacion(id: string, text: string): Promise<CancelCase> {
-        const { cancelacion } = await request<{ cancelacion: CancelCase }>(`/store/transporte/transportista/cancelaciones/${encodeURIComponent(id)}/reclamar`, { method: 'POST', body: { text } });
+        const { cancelacion } = await request<{ cancelacion: CancelCase }>(`/store/transporte/transportista/cancelaciones/${encodeURIComponent(id)}/reclamar`, {
+            method: 'POST',
+            body: { text },
+        });
         return cancelacion;
+    },
+
+    /** Tarifa, deducciones y ganancia estimada del viaje, o null si no se sabe (servidor antiguo, conductor de una empresa, sin cuenta de Smayta). */
+    async gananciaOferta(orderId: string): Promise<OfferEarnings | null> {
+        if (!getSmaytaToken()) return null;
+        const { ganancia } = await request<{ ganancia: OfferEarnings | null }>(`/store/transporte/transportista/oferta/viaje/${encodeURIComponent(orderId)}/ganancia`);
+        return ganancia ?? null;
+    },
+
+    /** La ruta en dos tramos con el tráfico. La calcula el servidor: la clave de Google de pago no va en la app. */
+    async rutaOferta(orderId: string, position: { latitude: number; longitude: number } | null): Promise<OfferRoute | null> {
+        if (!getSmaytaToken()) return null;
+        const { ruta } = await request<{ ruta: OfferRoute | null }>(`/store/transporte/transportista/oferta/viaje/${encodeURIComponent(orderId)}/ruta`, {
+            method: 'POST',
+            body: position ?? {},
+        });
+        return ruta ?? null;
     },
 
     logout() {
