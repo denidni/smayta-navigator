@@ -33,7 +33,10 @@ jest.mock('../tamagui.config', () => ({}));
 const App = require('../App').default;
 
 test('renders correctly', async () => {
+    let renderer;
     await ReactTestRenderer.act(() => {
-        ReactTestRenderer.create(<App />);
+        renderer = ReactTestRenderer.create(<App />);
     });
+    // La apertura deja un temporizador mientras está puesta: se desmonta para no pasar del final de la prueba.
+    await ReactTestRenderer.act(() => renderer.unmount());
 });
