@@ -10,6 +10,7 @@ import { SocketClusterProvider } from './src/contexts/SocketClusterContext';
 import { OrderManagerProvider } from './src/contexts/OrderManagerContext';
 import { LanguageProvider } from './src/contexts/LanguageContext';
 import { TempStoreProvider } from './src/contexts/TempStoreContext';
+import { Apertura } from './src/components/Apertura';
 import AppNavigator from './src/navigation/AppNavigator';
 import { ThemeProvider, useThemeContext } from './src/contexts/ThemeContext';
 import { NotificationProvider } from './src/contexts/NotificationContext';
@@ -64,6 +65,7 @@ function App(): React.JSX.Element {
             <ThemeProvider>
                 <AppContent />
             </ThemeProvider>
+            <Apertura />
         </PortalProvider>
     );
 }

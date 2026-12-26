@@ -26,13 +26,17 @@ jest.mock('../src/contexts/ThemeContext', () => ({
     ThemeProvider: mockProvider,
     useThemeContext: () => ({ appTheme: 'light' }),
 }));
+jest.mock('react-native-bootsplash', () => ({ __esModule: true, default: { hide: () => Promise.resolve() } }));
 jest.mock('../src/navigation/AppNavigator', () => () => null);
 jest.mock('../tamagui.config', () => ({}));
 
 const App = require('../App').default;
 
 test('renders correctly', async () => {
+    let renderer;
     await ReactTestRenderer.act(() => {
-        ReactTestRenderer.create(<App />);
+        renderer = ReactTestRenderer.create(<App />);
     });
+    // La apertura deja un temporizador mientras está puesta: se desmonta para no pasar del final de la prueba.
+    await ReactTestRenderer.act(() => renderer.unmount());
 });

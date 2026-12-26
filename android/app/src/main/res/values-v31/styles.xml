@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: la «S» gira en la pantalla de arranque del sistema (docs/apertura-apps.md del repositorio smayta). -->
+    <style name="BootTheme" parent="Theme.BootSplash">
+        <item name="bootSplashBackground">@color/bootsplash_background</item>
+        <item name="bootSplashLogo">@drawable/apertura_animada</item>
+        <item name="postBootSplashTheme">@style/AppTheme</item>
+        <item name="android:windowBackground">@color/bootsplash_background</item>
+        <item name="android:windowSplashScreenAnimationDuration">600</item>
+    </style>
+</resources>
