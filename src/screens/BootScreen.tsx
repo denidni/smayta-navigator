@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Platform } from 'react-native';
 import { check, PERMISSIONS, RESULTS } from 'react-native-permissions';
@@ -9,7 +9,7 @@ import { config, toArray, isArray, later } from '../utils';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import useFleetbase from '../hooks/use-fleetbase';
-import BootSplash from 'react-native-bootsplash';
+import { terminarApertura } from '../components/Apertura';
 import SetupWarningScreen from './SetupWarningScreen';
 
 const BootScreen = () => {
@@ -29,7 +29,7 @@ const BootScreen = () => {
                 if (result === RESULTS.GRANTED) {
                     initializeNavigator();
                 } else {
-                    later(() => BootSplash.hide(), 300);
+                    later(() => terminarApertura(), 300);
                     navigation.navigate('LocationPermission');
                 }
             };
@@ -55,13 +55,18 @@ const BootScreen = () => {
                 } catch (initializationError) {
                     setError(initializationError);
                 } finally {
-                    later(() => BootSplash.hide(), 300);
+                    later(() => terminarApertura(), 300);
                 }
             };
 
             checkLocationPermission();
         }, [navigation, isAuthenticated])
     );
+
+    // El aviso de configuración no puede quedarse debajo de la apertura.
+    useEffect(() => {
+        if (error) terminarApertura();
+    }, [error]);
 
     if (error) {
         return <SetupWarningScreen error={error} />;

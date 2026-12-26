@@ -26,6 +26,7 @@ jest.mock('../src/contexts/ThemeContext', () => ({
     ThemeProvider: mockProvider,
     useThemeContext: () => ({ appTheme: 'light' }),
 }));
+jest.mock('react-native-bootsplash', () => ({ __esModule: true, default: { hide: () => Promise.resolve() } }));
 jest.mock('../src/navigation/AppNavigator', () => () => null);
 jest.mock('../tamagui.config', () => ({}));
 
