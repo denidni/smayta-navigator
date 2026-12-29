@@ -107,7 +107,8 @@ const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) => {
                 <Text color='$infoText' fontWeight='bold'>
                     {translate('Smayta.driver.needTitle')}
                 </Text>
-                {['needTax', 'needGoods', 'needVehicle', 'needBank', 'needIdentity'].map((k) => (
+                {/* En Argelia se empieza sin tarjeta de autoempleo ni registro. */}
+                {['needTax', 'needGoods', 'needVehicle', 'needBank', 'needIdentity'].filter((k) => k !== 'needTax' || country !== 'DZ').map((k) => (
                     <Text key={k} color='$infoText'>
                         • {translate(`Smayta.driver.${k}`)}
                     </Text>

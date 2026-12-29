@@ -146,6 +146,16 @@ const SmaytaAccountScreen = ({ route }) => {
                     </Card>
                 )}
 
+                {driver?.professional?.verified && (
+                    <Card>
+                        <Text color='$textPrimary' fontSize='$5' fontWeight='bold'>
+                            {translate('Smayta.titles.invoices')}
+                        </Text>
+                        <Text color='$textSecondary'>{translate('Smayta.invoices.hint')}</Text>
+                        <BigButton tone='info' title={translate('Smayta.invoices.see')} onPress={() => navigation.navigate('SmaytaInvoices')} />
+                    </Card>
+                )}
+
                 {driver?.score && <ScoreCard score={driver.score} />}
 
                 <Card>

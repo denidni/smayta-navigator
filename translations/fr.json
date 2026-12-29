@@ -472,7 +472,8 @@
             "identity": "Vérifier l’identité",
             "wallet": "Mon solde",
             "messages": "Messages de Smayta",
-            "vehicle": "Mon véhicule"
+            "vehicle": "Mon véhicule",
+            "invoices": "Mes factures"
         },
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
@@ -875,6 +876,14 @@
             "hint": "Quand vous acceptez une course en espèces, seules la commission de Smayta et les taxes sont prélevées ici. Vous gardez les espèces.",
             "topup": "Recharger mon solde",
             "places": "Où recharger en espèces"
+        },
+        "invoices": {
+            "hint": "Avec le badge « Professionnel vérifié », quand vous livrez une course que vous avez vendue, votre facture est établie automatiquement et envoyée au client.",
+            "empty": "Vous n’avez pas encore de factures.",
+            "customer": "Client : {{name}}",
+            "open": "Ouvrir ou envoyer le PDF",
+            "more": "Voir plus",
+            "see": "Voir mes factures"
         }
     }
 }
