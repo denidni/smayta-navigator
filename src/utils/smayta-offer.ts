@@ -103,3 +103,19 @@ export function pickOffer(current: IncomingOffer | null, exclusive: IncomingOffe
 export function vibrationPattern(seconds: number): number[] {
     return seconds <= HURRY_SECONDS ? [0, 400, 200, 400, 200] : [0, 700, 600, 700, 1500];
 }
+
+/**
+ * Cómo se paga el viaje, según lo que dice el pedido, sin suponer nada:
+ * - `cash`: el cliente paga en efectivo (el importe, en `cashToCollect`, puede faltar).
+ * - `paid`: el cliente ya lo pagó a Smayta.
+ * - `store`: entrega de un pedido de una tienda; el viaje se lo paga Smayta al conductor.
+ * - `unknown`: no lo dice.
+ */
+export type TripPayment = 'cash' | 'paid' | 'store' | 'unknown';
+
+export function tripPayment(order: any): TripPayment {
+    const meta = order?.getAttribute?.('meta') ?? {};
+    if (meta?.smayta_payment === 'cash') return 'cash';
+    if (meta?.smayta_payment === 'paid') return 'paid';
+    return meta?.smayta_order_id ? 'store' : 'unknown';
+}
