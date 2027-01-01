@@ -560,7 +560,9 @@
             "saved": "Details saved.",
             "bankAccounts": "Bank accounts",
             "bankAccountsHint": "You add your bank account on the Smayta website: choose your bank, type the number, confirm a code from your email and Smayta reviews it.",
-            "bankAccountsSaved": "You get paid into the account ending in {{last}}. To add or change one, go to the Smayta website."
+            "bankAccountsSaved": "You get paid into the account ending in {{last}}. To add or change one, go to the Smayta website.",
+            "taxNoticeTitle": "Tax and your trip data",
+            "taxNotice": "What you earn from trips in Algeria is subject to tax under the tax law in force. Every year by 31 January, Smayta sends the Algerian tax administration (DGI) your name, NIF and NIN, how you are paid, the number of trips and the amount you received, including cash."
         },
         "vehicles": {
             "bicycle": "Bicycle",
