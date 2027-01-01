@@ -133,3 +133,19 @@ describe('saldo para la comisión por adelantado', () => {
         expect(text).toContain('Regalo de bienvenida');
     });
 });
+
+describe('aviso de la declaración a la DGI', () => {
+    const earnings = { balances: [], payouts: [], wallet_enabled: false, wallet_currency: 'dzd', empresa: null };
+    const of = (currency_code, driver) => ({ wallet: { ...wallet().wallet, currency_code }, driver });
+
+    it('lo ve el conductor de Argelia, con lo que se comunica', async () => {
+        const { text } = await render(of('dzd', earnings), cash());
+        expect(text).toContain('Impuestos y datos de tus viajes');
+        expect(text).toContain('tu nombre, NIF y NIN');
+    });
+
+    it('no sale en España ni a quien no es conductor', async () => {
+        expect((await render(of('eur', earnings), cash())).text).not.toContain('NIN');
+        expect((await render(of('dzd', null), cash())).text).not.toContain('NIN');
+    });
+});

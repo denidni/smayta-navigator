@@ -10,6 +10,7 @@ import { translate, getLocale } from '../utils/localize';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, smaytaWebSignedInUrl, type DocumentKind, type MiTransportista, type VehicleKind } from '../utils/smayta-api';
 import { BigButton, Card, Chips, Field, pickPhoto, smaytaErrorMessage } from '../components/SmaytaUi';
+import { DriverTaxNotice } from '../components/DriverTaxNotice';
 
 const VEHICLES: VehicleKind[] = ['bicycle', 'scooter', 'motorbike', 'car', 'van', 'truck'];
 const EXPIRES: Record<DocumentKind, boolean> = { alta_fiscal: false, driving_license: true, vehicle_insurance: true, goods_insurance: true };
@@ -140,6 +141,7 @@ const SignUp = ({ onDone }: { onDone: (me: MiTransportista) => void }) => {
             {vehicle && vehicle !== 'bicycle' && vehicle !== 'scooter' && (
                 <Field label={translate('Smayta.driver.plate')} value={plate} onChangeText={setPlate} autoCapitalize='characters' />
             )}
+            {country === 'DZ' && <DriverTaxNotice />}
             <XStack alignItems='center' space='$3'>
                 <Checkbox size='$5' checked={accept} onCheckedChange={(v) => setAccept(v === true)}>
                     <Checkbox.Indicator>
@@ -281,6 +283,8 @@ const DriverStatus = ({ me, onChange }: { me: MiTransportista; onChange: (me: Mi
             <VehicleData me={me} onChange={onChange} />
 
             <PayoutData me={me} onChange={onChange} />
+
+            {me.country === 'DZ' && <DriverTaxNotice />}
         </YStack>
     );
 };

@@ -560,7 +560,9 @@
             "saved": "Données enregistrées.",
             "bankAccounts": "Comptes bancaires",
             "bankAccountsHint": "Votre compte bancaire s’ajoute sur le site de Smayta : choisissez votre banque, saisissez le numéro, confirmez un code reçu par e-mail et Smayta le vérifie.",
-            "bankAccountsSaved": "Vous êtes payé sur le compte qui se termine par {{last}}. Pour en ajouter ou en changer, allez sur le site de Smayta."
+            "bankAccountsSaved": "Vous êtes payé sur le compte qui se termine par {{last}}. Pour en ajouter ou en changer, allez sur le site de Smayta.",
+            "taxNoticeTitle": "Fiscalité et données de vos courses",
+            "taxNotice": "Vos gains sur les courses réalisées en Algérie sont soumis à imposition en application de la législation fiscale en vigueur. Chaque année, au plus tard le 31 janvier, Smayta transmet à l’administration fiscale algérienne (DGI) vos nom, NIF et NIN, votre mode de paiement, le nombre de courses et ce que vous avez reçu, y compris en espèces."
         },
         "vehicles": {
             "bicycle": "Vélo",

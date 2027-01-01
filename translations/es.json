@@ -560,7 +560,9 @@
             "saved": "Datos guardados.",
             "bankAccounts": "Cuentas bancarias",
             "bankAccountsHint": "Tu cuenta bancaria se añade en la web de Smayta: eliges tu banco, escribes el número, confirmas un código del correo y Smayta la revisa.",
-            "bankAccountsSaved": "Cobras en la cuenta que termina en {{last}}. Para añadir otra o cambiarla, entra en la web de Smayta."
+            "bankAccountsSaved": "Cobras en la cuenta que termina en {{last}}. Para añadir otra o cambiarla, entra en la web de Smayta.",
+            "taxNoticeTitle": "Impuestos y datos de tus viajes",
+            "taxNotice": "Lo que ganas con tus viajes en Argelia paga impuestos según la ley fiscal en vigor. Cada año, antes del 31 de enero, Smayta comunica a la administración fiscal argelina (DGI) tu nombre, NIF y NIN, cómo cobras, el número de viajes y lo que has recibido, también en efectivo."
         },
         "vehicles": {
             "bicycle": "Bici",
