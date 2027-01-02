@@ -472,7 +472,8 @@
             "identity": "Verificar identidad",
             "wallet": "Mi saldo",
             "messages": "Mensajes de Smayta",
-            "vehicle": "Mi vehículo"
+            "vehicle": "Mi vehículo",
+            "rides": "Pasajeros"
         },
         "errors": {
             "network": "Sin conexión con Smayta. Revisa internet y vuelve a intentarlo.",
@@ -592,7 +593,9 @@
             "upload": "Subir foto",
             "uploadAgain": "Subir otra",
             "askExpiry": "¿Cuándo caduca: {{document}}?",
-            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista."
+            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista.",
+            "transport_license": "Licencia de taxi o de transporte",
+            "transport_licenseHint": "Foto de la licencia con la fecha de caducidad."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -858,6 +861,83 @@
             "hint": "Al aceptar un viaje en efectivo se descuentan de aquí solo la comisión de Smayta y los impuestos. El efectivo te lo quedas.",
             "topup": "Recargar mi saldo",
             "places": "Dónde recargar en efectivo"
-        }
+        },
+        "rides": {
+            "from": "Recogida: {{place}}",
+            "to": "Destino: {{place}}",
+            "trip": "{{km}} km, unos {{minutes}} min. Personas: {{people}}",
+            "note": "Nota: {{note}}",
+            "pickup": "A {{km}} km de ti, unos {{minutes}} min",
+            "offers": "Ofrece {{price}}",
+            "yourPrice": "Tu precio",
+            "yourPriceHelp": "Puedes aceptar lo que ofrece el pasajero o pedir más, hasta {{max}}. Él elige entre los conductores que contestan. Smayta cobra la comisión de tu saldo solo si te elige.",
+            "less": "Bajar el precio",
+            "more": "Subir el precio",
+            "accept": "Aceptar {{price}}",
+            "offer": "Pedir {{price}}",
+            "sent": "Le has ofrecido {{price}}. Espera a que elija.",
+            "changeOffer": "Cambiar mi oferta",
+            "withdraw": "Retirar mi oferta",
+            "cash": "Te paga en efectivo al llegar. Comisión de Smayta, ya cobrada de tu saldo: {{commission}}",
+            "navigate": "Cómo llegar",
+            "call": "Llamar a {{passenger}}",
+            "arrived": "He llegado",
+            "code": "Código del pasajero",
+            "codeHelp": "Pídele las 4 cifras que ve en su pantalla. Así los dos sabéis que es el viaje correcto. Tras 5 fallos hay que cancelar.",
+            "codeLabel": "4 cifras",
+            "start": "Empezar el viaje",
+            "finish": "Terminar y cobrar {{price}}",
+            "cancel": "Cancelar el viaje",
+            "cancelTitle": "¿Cancelar este viaje?",
+            "cancelText": "Avisamos al pasajero y te devolvemos la comisión.",
+            "cancelYes": "Sí, cancelar",
+            "keep": "No, seguir",
+            "retry": "Volver a intentarlo",
+            "closed": "Los viajes con pasajeros todavía no están abiertos.",
+            "missingTitle": "Para llevar pasajeros te falta:",
+            "openWallet": "Ir a mi saldo",
+            "openDriver": "Ir a alta y documentos",
+            "offlineTitle": "No estás conectado",
+            "offlineText": "Conéctate para ver a los pasajeros que están cerca.",
+            "onlineTitle": "Pasajeros cerca",
+            "onlineHelp": "Mientras estás conectado usamos tu posición para enseñarte solicitudes cercanas. Deja esta pantalla abierta: si la cierras, a los 2 minutos dejas de recibirlas. Quien te elige ve dónde estás hasta que termina el viaje.",
+            "connect": "Conectarme",
+            "disconnect": "Desconectarme",
+            "empty": "No hay pasajeros cerca ahora. Te avisamos con una vibración cuando salga uno.",
+            "noPosition": "No tenemos tu posición. Activa la ubicación del móvil y vuelve a probar.",
+            "legal": "Tú prestas el viaje, lo cobras y respondes de él. Smayta es la plataforma que te pone en contacto con el pasajero.",
+            "status": {
+                "acordado": "{{passenger}} te ha elegido. Ve a recogerle",
+                "llegado": "Esperando a {{passenger}}",
+                "en_curso": "En viaje con {{passenger}}"
+            },
+            "missing": {
+                "alta": "Darte de alta como transportista.",
+                "perfil": "Usar el perfil de taxi. Por ahora solo pueden llevar pasajeros los taxis con licencia.",
+                "cuenta": "Que Smayta active tu cuenta.",
+                "documentos": "Tus documentos aprobados y sin caducar, también la licencia de taxi.",
+                "matricula": "Poner la matrícula del coche.",
+                "saldo": "Saldo suficiente para la comisión."
+            },
+            "errors": {
+                "rides_unavailable": "Los viajes con pasajeros todavía no están abiertos.",
+                "ride_taken": "Este viaje ya no está libre.",
+                "ride_not_found": "Este viaje ya no está.",
+                "ride_price_low": "El pasajero ha subido su oferta. Revisa el precio.",
+                "ride_price_high": "Ese precio es demasiado alto para este viaje.",
+                "ride_step": "El viaje ha cambiado. Mira cómo está ahora.",
+                "ride_code": "El código no es correcto. Pídeselo otra vez al pasajero.",
+                "ride_code_locked": "Demasiados intentos con el código. Cancela el viaje y que el pasajero lo pida de nuevo.",
+                "ride_cancel_closed": "Este viaje ya no se puede cancelar.",
+                "driver_offline": "Conéctate para contestar.",
+                "driver_busy": "Ya tienes un viaje en marcha."
+            },
+            "taxi": "Usar mi perfil de taxi",
+            "taxiTitle": "¿Cambiar a taxi?",
+            "taxiText": "Tu vehículo pasa a ser un coche y te pedimos la licencia de taxi. No recibirás encargos hasta que Smayta lo revise.",
+            "taxiYes": "Sí, soy taxi",
+            "back": "Volver"
+        },
+        "help": "Ayuda: {{about}}"
     }
 }

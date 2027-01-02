@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { Button, Input, Spinner, Text, XStack, YStack, useTheme } from 'tamagui';
 import { showActionSheet, resizePhoto } from '../utils';
@@ -130,4 +131,25 @@ export const Chips = <T extends string>({ options, value, onChange }: { options:
             </Button>
         ))}
     </XStack>
+);
+
+/** El «?» al lado de una opción: explica qué hace sin elegirla. */
+export const HelpButton = ({ about, children }: { about: string; children: string }) => (
+    <Text
+        accessibilityRole='button'
+        accessibilityLabel={translate('Smayta.help', { about })}
+        onPress={() => Alert.alert(about, children)}
+        hitSlop={12}
+        width={24}
+        height={24}
+        lineHeight={22}
+        borderRadius={12}
+        borderWidth={1}
+        borderColor='$borderColor'
+        color='$textSecondary'
+        textAlign='center'
+        fontWeight='bold'
+    >
+        ?
+    </Text>
 );

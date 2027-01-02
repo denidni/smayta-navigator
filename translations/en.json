@@ -472,7 +472,8 @@
             "identity": "Verify identity",
             "wallet": "My balance",
             "messages": "Messages from Smayta",
-            "vehicle": "My vehicle"
+            "vehicle": "My vehicle",
+            "rides": "Passengers"
         },
         "errors": {
             "network": "No connection to Smayta. Check your internet and try again.",
@@ -592,7 +593,9 @@
             "upload": "Upload photo",
             "uploadAgain": "Upload another",
             "askExpiry": "When does it expire: {{document}}?",
-            "pdfHint": "If your document is a PDF (like the census certificate), upload it at smayta.es → My account → Driver."
+            "pdfHint": "If your document is a PDF (like the census certificate), upload it at smayta.es → My account → Driver.",
+            "transport_license": "Taxi or transport licence",
+            "transport_licenseHint": "A photo of the licence with its expiry date."
         },
         "identity": {
             "title": "Verify your identity",
@@ -858,6 +861,83 @@
             "hint": "When you accept a cash trip, only the Smayta commission and taxes are deducted from here. You keep the cash.",
             "topup": "Top up my balance",
             "places": "Where to top up in cash"
-        }
+        },
+        "rides": {
+            "from": "Pick-up: {{place}}",
+            "to": "Destination: {{place}}",
+            "trip": "{{km}} km, about {{minutes}} min. People: {{people}}",
+            "note": "Note: {{note}}",
+            "pickup": "{{km}} km from you, about {{minutes}} min",
+            "offers": "Offers {{price}}",
+            "yourPrice": "Your price",
+            "yourPriceHelp": "Accept what the passenger offers or ask for more, up to {{max}}. The passenger chooses among the drivers who answer. Smayta takes its commission from your balance only if you are chosen.",
+            "less": "Lower the price",
+            "more": "Raise the price",
+            "accept": "Accept {{price}}",
+            "offer": "Ask for {{price}}",
+            "sent": "You offered {{price}}. Wait for the passenger to choose.",
+            "changeOffer": "Change my offer",
+            "withdraw": "Withdraw my offer",
+            "cash": "The passenger pays you in cash on arrival. Smayta commission already taken from your balance: {{commission}}",
+            "navigate": "Directions",
+            "call": "Call {{passenger}}",
+            "arrived": "I have arrived",
+            "code": "Passenger code",
+            "codeHelp": "Ask for the 4 digits on their screen, so you both know it is the right ride. After 5 wrong tries you have to cancel.",
+            "codeLabel": "4 digits",
+            "start": "Start the ride",
+            "finish": "Finish and collect {{price}}",
+            "cancel": "Cancel the ride",
+            "cancelTitle": "Cancel this ride?",
+            "cancelText": "We tell the passenger and return your commission.",
+            "cancelYes": "Yes, cancel",
+            "keep": "No, keep it",
+            "retry": "Try again",
+            "closed": "Passenger rides are not open yet.",
+            "missingTitle": "To take passengers you still need:",
+            "openWallet": "Go to my balance",
+            "openDriver": "Go to sign-up and documents",
+            "offlineTitle": "You are offline",
+            "offlineText": "Go online to see nearby passengers.",
+            "onlineTitle": "Nearby passengers",
+            "onlineHelp": "While you are online we use your position to show nearby requests. Keep this screen open: if you close it you stop receiving them after 2 minutes. The passenger who chooses you sees where you are until the ride ends.",
+            "connect": "Go online",
+            "disconnect": "Go offline",
+            "empty": "No passengers nearby right now. Your phone will vibrate when there is one.",
+            "noPosition": "We do not have your position. Turn on location on your phone and try again.",
+            "legal": "You provide the ride, charge for it and are responsible for it. Smayta is the platform that puts you in touch with the passenger.",
+            "status": {
+                "acordado": "{{passenger}} chose you. Go to the pick-up",
+                "llegado": "Waiting for {{passenger}}",
+                "en_curso": "On the way with {{passenger}}"
+            },
+            "missing": {
+                "alta": "Sign up as a driver.",
+                "perfil": "Use the taxi profile. For now only licensed taxis can take passengers.",
+                "cuenta": "Your account to be activated by Smayta.",
+                "documentos": "Your documents approved and in date, including the taxi licence.",
+                "matricula": "Add the car’s number plate.",
+                "saldo": "Enough balance for the commission."
+            },
+            "errors": {
+                "rides_unavailable": "Passenger rides are not open yet.",
+                "ride_taken": "This ride is no longer available.",
+                "ride_not_found": "This ride is gone.",
+                "ride_price_low": "The passenger raised the offer. Check the price.",
+                "ride_price_high": "That price is too high for this ride.",
+                "ride_step": "The ride has changed. Check where it is now.",
+                "ride_code": "The code is wrong. Ask the passenger again.",
+                "ride_code_locked": "Too many tries with the code. Cancel the ride and have the passenger request it again.",
+                "ride_cancel_closed": "This ride can no longer be cancelled.",
+                "driver_offline": "Go online to answer.",
+                "driver_busy": "You already have a ride in progress."
+            },
+            "taxi": "Use my taxi profile",
+            "taxiTitle": "Switch to taxi?",
+            "taxiText": "Your vehicle becomes a car and we ask you for the taxi licence. You will not get jobs until Smayta has checked it.",
+            "taxiYes": "Yes, I drive a taxi",
+            "back": "Back"
+        },
+        "help": "Help: {{about}}"
     }
 }

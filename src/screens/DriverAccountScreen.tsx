@@ -15,7 +15,7 @@ import DeviceInfo from 'react-native-device-info';
 import storage from '../utils/storage';
 
 import { translate } from '../utils/localize';
-import { getSmaytaToken, smayta } from '../utils/smayta-api';
+import { getSmaytaToken, smayta, smaytaWebCountry } from '../utils/smayta-api';
 const DriverAccountScreen = () => {
     const theme = useTheme();
     const navigation = useNavigation();
@@ -268,6 +268,8 @@ const DriverAccountScreen = () => {
             rightComponent: null,
             onPress: () => navigation.navigate('SmaytaWallet'),
         },
+        // Llevar pasajeros solo existe en Argelia (docs/modulos/pasajeros-go.md del repo de Smayta).
+        ...(smaytaWebCountry() === 'dz' ? [{ title: t('Smayta.titles.rides'), rightComponent: null, onPress: () => navigation.navigate('SmaytaRides') }] : []),
         {
             title: t('Smayta.titles.messages'),
             rightComponent: smaytaUnread > 0 ? <Text color='$infoText' fontWeight='bold'>{smaytaUnread}</Text> : null,

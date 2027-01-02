@@ -21,6 +21,7 @@ import { apiForCountry } from './smayta-country';
 import { getString, setString, remove } from './storage';
 import { getLocale } from './localize';
 import type { OfferRoute } from './offer-route';
+import type { DriverRide, DriverRides, RideStep } from './smayta-rides';
 
 const TOKEN_KEY = '_smayta_token';
 
@@ -80,7 +81,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).
 export type VehicleKind = 'bicycle' | 'scooter' | 'motorbike' | 'car' | 'van' | 'truck';
-export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance';
+export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'transport_license';
 export type IdentityState = 'approved' | 'pending' | 'rejected' | 'expired' | 'missing';
 
 export type DriverDocument = {
@@ -142,6 +143,8 @@ export type TransportistaInput = Partial<{
     country: 'ES' | 'DZ';
     vehicle_kind: VehicleKind;
     vehicle_plate: string | null;
+    /** Cómo trabaja; aquí solo se elige el taxi, para llevar pasajeros. */
+    work_profile: 'dz_taxi';
     legal_name: string | null;
     tax_id: string | null;
     address_line: string | null;
@@ -452,6 +455,29 @@ export const smayta = {
     async efectivo(): Promise<MyCash | null> {
         const { efectivo } = await request<{ efectivo: MyCash | null }>('/store/transporte/transportista/efectivo');
         return efectivo;
+    },
+
+    /** Viajes para personas (solo Argelia): si puede conducir, su viaje y las solicitudes cercanas. */
+    async rides(): Promise<DriverRides> {
+        return request<DriverRides>('/store/pasajeros/conductor');
+    },
+
+    /** Conectado con su posición, o desconectado con `null`. Con `refresh` solo actualiza a quien sigue conectado: si llega tarde, no lo vuelve a conectar. */
+    async ridesOnline(position: { lat: number; lng: number } | null, refresh = false): Promise<DriverRides> {
+        const body = position ? { online: true, ...position, ...(refresh ? { refresh } : {}) } : { online: false };
+        return request<DriverRides>('/store/pasajeros/conductor', { method: 'POST', body });
+    },
+
+    async offerRide(id: string, price: number): Promise<DriverRides> {
+        return request<DriverRides>(`/store/pasajeros/conductor/solicitudes/${encodeURIComponent(id)}`, { method: 'POST', body: { price } });
+    },
+
+    async withdrawRideOffer(id: string): Promise<DriverRides> {
+        return request<DriverRides>(`/store/pasajeros/conductor/solicitudes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+
+    async rideStep(id: string, step: RideStep): Promise<DriverRide> {
+        return (await request<{ ride: DriverRide }>(`/store/pasajeros/conductor/viajes/${encodeURIComponent(id)}`, { method: 'POST', body: step })).ride;
     },
 
     async uploadCashReceipt(depositId: string, file: PhotoFile): Promise<void> {
