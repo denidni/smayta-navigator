@@ -7,7 +7,7 @@ import { toast } from '../src/utils/toast';
 import { alertNewRides, positionOf, rideErrorKey, stepRidePrice } from '../src/utils/smayta-rides';
 
 const mockNavigation = { navigate: jest.fn() };
-const mockPlace = { location: { coords: { latitude: 36.75, longitude: 3.06 } }, trackLocation: jest.fn(async () => undefined) };
+const mockPlace = { currentPosition: jest.fn(async () => ({ coords: { latitude: 36.75, longitude: 3.06 } })) };
 jest.mock('@react-navigation/native', () => ({
     useNavigation: () => mockNavigation,
     useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
@@ -30,7 +30,11 @@ jest.mock('../src/utils/smayta-api', () => {
             this.code = code;
         }
     }
-    return { SmaytaApiError, getSmaytaToken: () => 'token', smayta: { rides: jest.fn(), ridesOnline: jest.fn(), offerRide: jest.fn(), withdrawRideOffer: jest.fn(), rideStep: jest.fn() } };
+    return {
+        SmaytaApiError,
+        getSmaytaToken: () => 'token',
+        smayta: { rides: jest.fn(), ridesOnline: jest.fn(), offerRide: jest.fn(), withdrawRideOffer: jest.fn(), rideStep: jest.fn(), saveTransportista: jest.fn(async () => ({})) },
+    };
 });
 jest.mock('../src/components/SmaytaUi', () => {
     const React = require('react');
@@ -53,7 +57,18 @@ jest.mock('tamagui', () => {
 });
 
 const from = { address_1: '12 rue Mohamed Loubad', postal_code: '16016', city: 'Hydra', lat: 36.74, lng: 3.03 };
-const base = { id: 'v1', from, to: { ...from, address_1: 'Aéroport', city: 'Dar El Beida' }, people: 2, note: null, km: 22, minutes: 54, price: 1000, currency_code: 'dzd', passenger: 'Ana' };
+const base = {
+    id: 'v1',
+    from,
+    to: { ...from, address_1: 'Aéroport', city: 'Dar El Beida' },
+    people: 2,
+    note: null,
+    km: 22,
+    minutes: 54,
+    price: 1000,
+    currency_code: 'dzd',
+    passenger: 'Ana',
+};
 const request = { ...base, status: 'buscando', max_price: 1500, pickup_km: 2.1, pickup_minutes: 6, my_offer: null };
 const ride = (status) => ({ ...base, status, phone: '+213550000001', commission: 100 });
 const panel = (x = {}) => ({ enabled: true, missing: [], online: false, ride: null, requests: [], ...x });
@@ -91,12 +106,22 @@ describe('pasajeros', () => {
         expect(text()).not.toContain('missing');
     });
 
+    it('sin perfil de taxi lo elige aquí, después de avisarle', async () => {
+        const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+        await render(panel({ missing: ['perfil', 'documentos'] }));
+        await press('Usar mi perfil de taxi');
+        expect(smayta.saveTransportista).not.toHaveBeenCalled();
+        await ReactTestRenderer.act(async () => alert.mock.calls[0][2][1].onPress());
+        expect(smayta.saveTransportista).toHaveBeenCalledWith({ work_profile: 'dz_taxi' });
+        expect(mockNavigation.navigate).toHaveBeenCalledWith('SmaytaDriver');
+        alert.mockRestore();
+    });
+
     it('se conecta con su posición, pide más y manda la oferta', async () => {
         await render(panel());
         smayta.ridesOnline.mockResolvedValue(panel({ online: true, requests: [request] }));
         smayta.rides.mockResolvedValue(panel({ online: true, requests: [request] }));
         await press('Conectarme');
-        expect(mockPlace.trackLocation).toHaveBeenCalled();
         expect(smayta.ridesOnline).toHaveBeenCalledWith({ lat: 36.75, lng: 3.06 });
         expect(text()).toContain('Recogida: 12 rue Mohamed Loubad, Hydra');
         expect(text()).toContain('Aceptar 1000 DZD');
@@ -109,12 +134,35 @@ describe('pasajeros', () => {
         expect(text()).not.toContain('missing');
     });
 
+    it('conectado, manda la posición cada poco aunque el GPS tarde, y no tras desconectarse', async () => {
+        jest.useFakeTimers();
+        const wait = (ms) => ReactTestRenderer.act(async () => jest.advanceTimersByTimeAsync(ms));
+        let found;
+        mockPlace.currentPosition.mockImplementation(() => new Promise((done) => (found = done)));
+        smayta.ridesOnline.mockResolvedValue(panel({ online: true }));
+        await render(panel({ online: true }));
+        await wait(12000);
+        expect(mockPlace.currentPosition).toHaveBeenCalledTimes(1);
+        expect(mockPlace.currentPosition).not.toHaveBeenCalledWith(true);
+        expect(smayta.ridesOnline).not.toHaveBeenCalled();
+        found({ coords: { latitude: 36.8, longitude: 3.1 } });
+        await wait(5000);
+        expect(smayta.ridesOnline).toHaveBeenCalledWith({ lat: 36.8, lng: 3.1 });
+        smayta.ridesOnline.mockClear();
+        await wait(20000);
+        smayta.rides.mockResolvedValue(panel());
+        await wait(5000);
+        found({ coords: { latitude: 36.9, longitude: 3.2 } });
+        await wait(10000);
+        expect(smayta.ridesOnline).not.toHaveBeenCalled();
+        jest.useRealTimers();
+        mockPlace.currentPosition.mockImplementation(async () => ({ coords: { latitude: 36.75, longitude: 3.06 } }));
+    });
+
     it('sin posición no se conecta y lo dice', async () => {
-        const location = mockPlace.location;
-        mockPlace.location = null;
+        mockPlace.currentPosition.mockResolvedValueOnce(null);
         await render(panel());
         await press('Conectarme');
-        mockPlace.location = location;
         expect(smayta.ridesOnline).not.toHaveBeenCalled();
         expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('No tenemos tu posición'));
     });

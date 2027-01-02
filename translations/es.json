@@ -593,7 +593,9 @@
             "upload": "Subir foto",
             "uploadAgain": "Subir otra",
             "askExpiry": "¿Cuándo caduca: {{document}}?",
-            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista."
+            "pdfHint": "Si tu documento es un PDF (como el certificado censal), súbelo desde smayta.es → Mi cuenta → Transportista.",
+            "transport_license": "Licencia de taxi o de transporte",
+            "transport_licenseHint": "Foto de la licencia con la fecha de caducidad."
         },
         "identity": {
             "title": "Verifica tu identidad",
@@ -911,7 +913,7 @@
             },
             "missing": {
                 "alta": "Darte de alta como transportista.",
-                "perfil": "Elegir el perfil de taxi en tu alta. Por ahora solo pueden llevar pasajeros los taxis con licencia.",
+                "perfil": "Usar el perfil de taxi. Por ahora solo pueden llevar pasajeros los taxis con licencia.",
                 "cuenta": "Que Smayta active tu cuenta.",
                 "documentos": "Tus documentos aprobados y sin caducar, también la licencia de taxi.",
                 "matricula": "Poner la matrícula del coche.",
@@ -929,7 +931,12 @@
                 "ride_cancel_closed": "Este viaje ya no se puede cancelar.",
                 "driver_offline": "Conéctate para contestar.",
                 "driver_busy": "Ya tienes un viaje en marcha."
-            }
+            },
+            "taxi": "Usar mi perfil de taxi",
+            "taxiTitle": "¿Cambiar a taxi?",
+            "taxiText": "Tu vehículo pasa a ser un coche y te pedimos la licencia de taxi. No recibirás encargos hasta que Smayta lo revise.",
+            "taxiYes": "Sí, soy taxi",
+            "back": "Volver"
         },
         "help": "Ayuda: {{about}}"
     }

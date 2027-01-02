@@ -593,7 +593,9 @@
             "upload": "Envoyer une photo",
             "uploadAgain": "En envoyer un autre",
             "askExpiry": "Quand expire : {{document}} ?",
-            "pdfHint": "Si votre document est un PDF (comme le certificat censal), envoyez-le depuis smayta.es → Mon compte → Chauffeur."
+            "pdfHint": "Si votre document est un PDF (comme le certificat censal), envoyez-le depuis smayta.es → Mon compte → Chauffeur.",
+            "transport_license": "Licence de taxi ou de transport",
+            "transport_licenseHint": "Photo de la licence avec la date d’expiration."
         },
         "identity": {
             "title": "Vérifiez votre identité",
@@ -911,7 +913,7 @@
             },
             "missing": {
                 "alta": "Vous inscrire comme transporteur.",
-                "perfil": "Choisir le profil taxi dans votre inscription. Pour l’instant, seuls les taxis titulaires d’une licence peuvent prendre des passagers.",
+                "perfil": "Utiliser le profil taxi. Pour l’instant, seuls les taxis titulaires d’une licence peuvent prendre des passagers.",
                 "cuenta": "Que Smayta active votre compte.",
                 "documentos": "Vos documents approuvés et en cours de validité, licence de taxi comprise.",
                 "matricula": "Indiquer la plaque de la voiture.",
@@ -929,7 +931,12 @@
                 "ride_cancel_closed": "Cette course ne peut plus être annulée.",
                 "driver_offline": "Connectez-vous pour répondre.",
                 "driver_busy": "Vous avez déjà une course en cours."
-            }
+            },
+            "taxi": "Utiliser mon profil taxi",
+            "taxiTitle": "Passer en taxi ?",
+            "taxiText": "Votre véhicule devient une voiture et nous vous demandons la licence de taxi. Vous ne recevrez pas de courses tant que Smayta n’a pas vérifié.",
+            "taxiYes": "Oui, je suis taxi",
+            "back": "Retour"
         },
         "help": "Aide : {{about}}"
     }

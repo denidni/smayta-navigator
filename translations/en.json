@@ -593,7 +593,9 @@
             "upload": "Upload photo",
             "uploadAgain": "Upload another",
             "askExpiry": "When does it expire: {{document}}?",
-            "pdfHint": "If your document is a PDF (like the census certificate), upload it at smayta.es → My account → Driver."
+            "pdfHint": "If your document is a PDF (like the census certificate), upload it at smayta.es → My account → Driver.",
+            "transport_license": "Taxi or transport licence",
+            "transport_licenseHint": "A photo of the licence with its expiry date."
         },
         "identity": {
             "title": "Verify your identity",
@@ -911,7 +913,7 @@
             },
             "missing": {
                 "alta": "Sign up as a driver.",
-                "perfil": "Choose the taxi profile in your sign-up. For now only licensed taxis can take passengers.",
+                "perfil": "Use the taxi profile. For now only licensed taxis can take passengers.",
                 "cuenta": "Your account to be activated by Smayta.",
                 "documentos": "Your documents approved and in date, including the taxi licence.",
                 "matricula": "Add the car’s number plate.",
@@ -929,7 +931,12 @@
                 "ride_cancel_closed": "This ride can no longer be cancelled.",
                 "driver_offline": "Go online to answer.",
                 "driver_busy": "You already have a ride in progress."
-            }
+            },
+            "taxi": "Use my taxi profile",
+            "taxiTitle": "Switch to taxi?",
+            "taxiText": "Your vehicle becomes a car and we ask you for the taxi licence. You will not get jobs until Smayta has checked it.",
+            "taxiYes": "Yes, I drive a taxi",
+            "back": "Back"
         },
         "help": "Help: {{about}}"
     }

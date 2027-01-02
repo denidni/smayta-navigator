@@ -3,8 +3,8 @@ import ReactTestRenderer from 'react-test-renderer';
 import { View } from 'react-native';
 import BackgroundGeolocation from '../src/utils/background-location';
 import BackgroundFetch from 'react-native-background-fetch';
-import { check, RESULTS } from 'react-native-permissions';
-import { LocationProvider, isLocationTrackingAllowed } from '../src/contexts/LocationContext';
+import { check, request, RESULTS } from 'react-native-permissions';
+import { LocationProvider, isLocationTrackingAllowed, useLocation } from '../src/contexts/LocationContext';
 
 let mockAuthState;
 const mockSetLocation = jest.fn();
@@ -12,6 +12,7 @@ const mockAdapter = { host: 'https://api.fleetbase.io', namespace: 'fleet-ops/v1
 
 jest.mock('react-native-permissions', () => ({
     check: jest.fn(),
+    request: jest.fn(),
     PERMISSIONS: {
         ANDROID: { ACCESS_FINE_LOCATION: 'android.permission.ACCESS_FINE_LOCATION' },
         IOS: { LOCATION_WHEN_IN_USE: 'ios.permission.LOCATION_WHEN_IN_USE' },
@@ -26,7 +27,7 @@ jest.mock('../src/utils/background-location', () => ({
         getCurrentPosition: jest.fn(),
         onLocation: jest.fn(() => ({ remove: jest.fn() })),
         onMotionChange: jest.fn(() => ({ remove: jest.fn() })),
-        ready: jest.fn((config, callback) => callback({ enabled: false })),
+        ready: jest.fn((config, callback) => callback?.({ enabled: false })),
         start: jest.fn((callback) => callback()),
         stop: jest.fn((callback) => callback()),
     },
@@ -105,6 +106,29 @@ describe('location tracking lifecycle', () => {
         expect(BackgroundFetch.configure).not.toHaveBeenCalled();
         expect(BackgroundGeolocation.stop).toHaveBeenCalled();
         expect(BackgroundFetch.stop).toHaveBeenCalled();
+    });
+
+    test('gives the current position while offline, without tracking or sending it to Fleetbase', async () => {
+        mockAuthState = { ...mockAuthState, isOnline: false };
+        let value;
+        const Probe = () => {
+            value = useLocation();
+            return null;
+        };
+        await ReactTestRenderer.act(async () => {
+            ReactTestRenderer.create(
+                <LocationProvider>
+                    <Probe />
+                </LocationProvider>
+            );
+        });
+        request.mockResolvedValue(RESULTS.GRANTED);
+        expect(await value.currentPosition(true)).toEqual({ coords: { latitude: 1, longitude: 2 } });
+        expect(BackgroundGeolocation.ready).toHaveBeenCalledTimes(1);
+        expect(BackgroundGeolocation.start).not.toHaveBeenCalled();
+        expect(mockAuthState.trackDriver).not.toHaveBeenCalled();
+        request.mockResolvedValue(RESULTS.DENIED);
+        expect(await value.currentPosition(true)).toBeNull();
     });
 
     test('stops geolocation and background fetch when the driver goes offline or logs out', async () => {

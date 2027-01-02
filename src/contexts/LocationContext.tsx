@@ -3,7 +3,7 @@ import { AppState, Platform } from 'react-native';
 // SmaytaGo: en Android es el GPS propio y libre; en iOS, el plugin de Transistorsoft (gratuito allí).
 import BackgroundGeolocation from '../utils/background-location';
 import BackgroundFetch from 'react-native-background-fetch';
-import { check, PERMISSIONS, RESULTS } from 'react-native-permissions';
+import { check, PERMISSIONS, request, RESULTS } from 'react-native-permissions';
 import { Place, Point } from '@fleetbase/sdk';
 import { isEmpty } from '../utils';
 import { useAuth } from './AuthContext';
@@ -75,6 +75,27 @@ export const LocationProvider = ({ children }) => {
             console.warn('Error attempting to track and update location:', error);
         }
     }, [canTrackLocation, trackDriver, setLocation]);
+
+    // Posición de ahora mismo para «Pasajeros», que se conecta aparte: no mira si
+    // está en línea para envíos ni se la manda a Fleetbase. Con
+    // `ask` pide el permiso si falta; sin posición devuelve null, nunca una vieja.
+    const currentPosition = useCallback(
+        async (ask = false) => {
+            try {
+                if (Platform.OS !== 'web') {
+                    const status = await (ask ? request : check)(getLocationPermission());
+                    if (status !== RESULTS.GRANTED) return null;
+                }
+                // Sin seguimiento en marcha, el plugin todavía no está preparado.
+                if (!canTrackLocation) await BackgroundGeolocation.ready({ desiredAccuracy: BackgroundGeolocation.DESIRED_ACCURACY_HIGH });
+                return await BackgroundGeolocation.getCurrentPosition({ samples: 1 });
+            } catch (error) {
+                console.warn('Error reading the current position:', error);
+                return null;
+            }
+        },
+        [canTrackLocation]
+    );
 
     // Get the drivers location as a Place
     const getDriverLocationAsPlace = useCallback(
@@ -247,8 +268,8 @@ export const LocationProvider = ({ children }) => {
 
     // Memoize the context value to prevent unnecessary re-renders.
     const value = useMemo(
-        () => ({ location, isTracking, startTracking, stopTracking, getDriverLocationAsPlace, trackLocation }),
-        [location, isTracking, startTracking, stopTracking, getDriverLocationAsPlace, trackLocation]
+        () => ({ location, isTracking, startTracking, stopTracking, getDriverLocationAsPlace, trackLocation, currentPosition }),
+        [location, isTracking, startTracking, stopTracking, getDriverLocationAsPlace, trackLocation, currentPosition]
     );
 
     return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;

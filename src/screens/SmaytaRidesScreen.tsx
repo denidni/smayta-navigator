@@ -7,7 +7,19 @@ import { translate } from '../utils/localize';
 import { toast } from '../utils/toast';
 import { smayta, getSmaytaToken, SmaytaApiError } from '../utils/smayta-api';
 import { formatMoney, navigateTo } from '../utils/smayta-order';
-import { alertNewRides, positionOf, rideErrorKey, RIDES_POSITION_MS, RIDES_REFRESH_MS, stepRidePrice, type DriverRides, type MissingForRides, type RidePoint, type RideRequest, type RideStep } from '../utils/smayta-rides';
+import {
+    alertNewRides,
+    positionOf,
+    rideErrorKey,
+    RIDES_POSITION_MS,
+    RIDES_REFRESH_MS,
+    stepRidePrice,
+    type DriverRides,
+    type MissingForRides,
+    type RidePoint,
+    type RideRequest,
+    type RideStep,
+} from '../utils/smayta-rides';
 import { BigButton, Card, Field, HelpButton, smaytaErrorMessage } from '../components/SmaytaUi';
 
 const tr = (key: string, vars?: Record<string, unknown>) => translate(`Smayta.rides.${key}`, vars);
@@ -27,16 +39,15 @@ const fixAt = (missing: MissingForRides) => (missing === 'saldo' ? 'SmaytaWallet
  */
 const SmaytaRidesScreen = () => {
     const navigation = useNavigation<any>();
-    const { location, trackLocation } = useLocation() as { location: unknown; trackLocation: () => Promise<void> };
+    const { currentPosition } = useLocation() as unknown as { currentPosition: (ask?: boolean) => Promise<unknown> };
     const [data, setData] = useState<DriverRides | null>(null);
     const [failed, setFailed] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [prices, setPrices] = useState<Record<string, number>>({});
     const [code, setCode] = useState('');
-    const position = useRef(positionOf(location));
-    position.current = positionOf(location);
     const online = useRef(false);
     const sentAt = useRef(0);
+    const waiting = useRef<ReturnType<typeof positionOf>>(null);
     const seen = useRef<Set<string> | null>(null);
     const flight = useRef(false);
     // Una respuesta vieja no pisa otra más nueva.
@@ -57,15 +68,20 @@ const SmaytaRidesScreen = () => {
             const due = online.current && Date.now() - sentAt.current > RIDES_POSITION_MS;
             if (due) {
                 sentAt.current = Date.now();
-                await trackLocation();
+                // El GPS puede tardar: se busca aparte y sale con la siguiente consulta.
+                currentPosition().then((found) => {
+                    waiting.current = positionOf(found);
+                });
             }
-            const send = due && position.current;
-            const fresh = send ? await smayta.ridesOnline(position.current) : await smayta.rides();
+            // Si entretanto se ha desconectado, no se le vuelve a conectar.
+            const here = online.current ? waiting.current : null;
+            waiting.current = null;
+            const fresh = here ? await smayta.ridesOnline(here) : await smayta.rides();
             if (mine === turn.current) show(fresh);
         } catch (err) {
             if (mine === turn.current) setFailed(message(err));
         }
-    }, [navigation, show, trackLocation]);
+    }, [navigation, show, currentPosition]);
 
     useFocusEffect(
         useCallback(() => {
@@ -100,16 +116,27 @@ const SmaytaRidesScreen = () => {
 
     const connect = () =>
         run(async () => {
-            await trackLocation();
-            // La posición nueva llega con el siguiente dibujado.
-            await new Promise((done) => setTimeout(done, 0));
-            if (!position.current) {
+            const here = positionOf(await currentPosition(true));
+            if (!here) {
                 toast.error(tr('noPosition'));
                 return;
             }
             sentAt.current = Date.now();
-            return smayta.ridesOnline(position.current);
+            return smayta.ridesOnline(here);
         });
+    // Cambiar de perfil lo revisa Smayta y pide la licencia: se avisa antes.
+    const beTaxi = () =>
+        Alert.alert(tr('taxiTitle'), tr('taxiText'), [
+            { text: tr('back'), style: 'cancel' },
+            {
+                text: tr('taxiYes'),
+                onPress: () =>
+                    run(async () => {
+                        await smayta.saveTransportista({ work_profile: 'dz_taxi' });
+                        navigation.navigate('SmaytaDriver');
+                    }),
+            },
+        ]);
     const step = (id: string, next: RideStep) =>
         run(async () => {
             await smayta.rideStep(id, next);
@@ -157,7 +184,21 @@ const SmaytaRidesScreen = () => {
         const price = prices[r.id] ?? r.my_offer?.price ?? r.price;
         const change = (delta: number) => setPrices((all) => ({ ...all, [r.id]: stepRidePrice(price, delta, r) }));
         const key = (label: string, name: string, off: boolean, delta: number) => (
-            <Text accessibilityRole='button' accessibilityLabel={name} onPress={off || busy ? undefined : () => change(delta)} opacity={off || busy ? 0.4 : 1} color='$textPrimary' fontSize='$8' width={48} height={48} lineHeight={46} textAlign='center' borderWidth={1} borderColor='$borderColor' borderRadius={24}>
+            <Text
+                accessibilityRole='button'
+                accessibilityLabel={name}
+                onPress={off || busy ? undefined : () => change(delta)}
+                opacity={off || busy ? 0.4 : 1}
+                color='$textPrimary'
+                fontSize='$8'
+                width={48}
+                height={48}
+                lineHeight={46}
+                textAlign='center'
+                borderWidth={1}
+                borderColor='$borderColor'
+                borderRadius={24}
+            >
                 {label}
             </Text>
         );
@@ -184,7 +225,11 @@ const SmaytaRidesScreen = () => {
                         <BigButton tone='info' title={tr('withdraw')} disabled={busy} onPress={() => run(() => smayta.withdrawRideOffer(r.id))} />
                     </>
                 ) : (
-                    <BigButton title={price === r.price ? tr('accept', { price: money(price, r.currency_code) }) : tr('offer', { price: money(price, r.currency_code) })} loading={busy} onPress={() => run(() => smayta.offerRide(r.id, price))} />
+                    <BigButton
+                        title={price === r.price ? tr('accept', { price: money(price, r.currency_code) }) : tr('offer', { price: money(price, r.currency_code) })}
+                        loading={busy}
+                        onPress={() => run(() => smayta.offerRide(r.id, price))}
+                    />
                 )}
             </Card>
         );
@@ -204,7 +249,13 @@ const SmaytaRidesScreen = () => {
                 </Text>
                 <Text color='$textSecondary'>{tr('cash', { commission: money(ride.commission ?? 0, ride.currency_code) })}</Text>
                 <BigButton tone='info' title={tr('navigate')} onPress={() => navigateTo([target.lat, target.lng])} />
-                {!!ride.phone && <BigButton tone='info' title={tr('call', { passenger: ride.passenger })} onPress={() => Linking.openURL(`tel:${ride.phone!.replace(/[^\d+]/g, '')}`).catch(() => undefined)} />}
+                {!!ride.phone && (
+                    <BigButton
+                        tone='info'
+                        title={tr('call', { passenger: ride.passenger })}
+                        onPress={() => Linking.openURL(`tel:${ride.phone!.replace(/[^\d+]/g, '')}`).catch(() => undefined)}
+                    />
+                )}
                 {ride.status === 'acordado' && <BigButton title={tr('arrived')} loading={busy} onPress={() => step(ride.id, { step: 'arrived' })} />}
                 {ride.status === 'llegado' && (
                     <>
@@ -213,7 +264,9 @@ const SmaytaRidesScreen = () => {
                         <BigButton title={tr('start')} loading={busy} disabled={code.length !== 4} onPress={() => step(ride.id, { step: 'start', code })} />
                     </>
                 )}
-                {ride.status === 'en_curso' && <BigButton title={tr('finish', { price: money(ride.price, ride.currency_code) })} loading={busy} onPress={() => step(ride.id, { step: 'finish' })} />}
+                {ride.status === 'en_curso' && (
+                    <BigButton title={tr('finish', { price: money(ride.price, ride.currency_code) })} loading={busy} onPress={() => step(ride.id, { step: 'finish' })} />
+                )}
                 {ride.status !== 'en_curso' && <BigButton tone='error' title={tr('cancel')} disabled={busy} onPress={() => cancel(ride.id)} />}
             </Card>
         );
@@ -230,7 +283,11 @@ const SmaytaRidesScreen = () => {
                         {tr(`missing.${m}`)}
                     </Text>
                 ))}
-                <BigButton tone='info' title={tr(data.missing[0] === 'saldo' ? 'openWallet' : 'openDriver')} onPress={() => navigation.navigate(fixAt(data.missing[0]))} />
+                {data.missing.includes('perfil') ? (
+                    <BigButton tone='info' title={tr('taxi')} loading={busy} onPress={beTaxi} />
+                ) : (
+                    <BigButton tone='info' title={tr(data.missing[0] === 'saldo' ? 'openWallet' : 'openDriver')} onPress={() => navigation.navigate(fixAt(data.missing[0]))} />
+                )}
             </Card>
         );
     } else if (!data.online) {

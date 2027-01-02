@@ -81,7 +81,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 // Tipos de la API de Smayta (packages/api/src/workflows/transporte/alta.ts, saldo.ts, efectivo.ts e identidad).
 export type VehicleKind = 'bicycle' | 'scooter' | 'motorbike' | 'car' | 'van' | 'truck';
-export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance';
+export type DocumentKind = 'alta_fiscal' | 'driving_license' | 'vehicle_insurance' | 'goods_insurance' | 'transport_license';
 export type IdentityState = 'approved' | 'pending' | 'rejected' | 'expired' | 'missing';
 
 export type DriverDocument = {
@@ -143,6 +143,8 @@ export type TransportistaInput = Partial<{
     country: 'ES' | 'DZ';
     vehicle_kind: VehicleKind;
     vehicle_plate: string | null;
+    /** Cómo trabaja; aquí solo se elige el taxi, para llevar pasajeros. */
+    work_profile: 'dz_taxi';
     legal_name: string | null;
     tax_id: string | null;
     address_line: string | null;
