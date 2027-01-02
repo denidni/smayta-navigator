@@ -21,6 +21,7 @@ import { apiForCountry } from './smayta-country';
 import { getString, setString, remove } from './storage';
 import { getLocale } from './localize';
 import type { OfferRoute } from './offer-route';
+import type { DriverRide, DriverRides, RideStep } from './smayta-rides';
 
 const TOKEN_KEY = '_smayta_token';
 
@@ -452,6 +453,28 @@ export const smayta = {
     async efectivo(): Promise<MyCash | null> {
         const { efectivo } = await request<{ efectivo: MyCash | null }>('/store/transporte/transportista/efectivo');
         return efectivo;
+    },
+
+    /** Viajes para personas (solo Argelia): si puede conducir, su viaje y las solicitudes cercanas. */
+    async rides(): Promise<DriverRides> {
+        return request<DriverRides>('/store/pasajeros/conductor');
+    },
+
+    /** Conectado con su posición, o desconectado con `null`. */
+    async ridesOnline(position: { lat: number; lng: number } | null): Promise<DriverRides> {
+        return request<DriverRides>('/store/pasajeros/conductor', { method: 'POST', body: position ? { online: true, ...position } : { online: false } });
+    },
+
+    async offerRide(id: string, price: number): Promise<DriverRides> {
+        return request<DriverRides>(`/store/pasajeros/conductor/solicitudes/${encodeURIComponent(id)}`, { method: 'POST', body: { price } });
+    },
+
+    async withdrawRideOffer(id: string): Promise<DriverRides> {
+        return request<DriverRides>(`/store/pasajeros/conductor/solicitudes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+
+    async rideStep(id: string, step: RideStep): Promise<DriverRide> {
+        return (await request<{ ride: DriverRide }>(`/store/pasajeros/conductor/viajes/${encodeURIComponent(id)}`, { method: 'POST', body: step })).ride;
     },
 
     async uploadCashReceipt(depositId: string, file: PhotoFile): Promise<void> {

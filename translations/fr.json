@@ -472,7 +472,8 @@
             "identity": "Vérifier l’identité",
             "wallet": "Mon solde",
             "messages": "Messages de Smayta",
-            "vehicle": "Mon véhicule"
+            "vehicle": "Mon véhicule",
+            "rides": "Passagers"
         },
         "errors": {
             "network": "Pas de connexion avec Smayta. Vérifiez internet et réessayez.",
@@ -858,6 +859,78 @@
             "hint": "Quand vous acceptez une course en espèces, seules la commission de Smayta et les taxes sont prélevées ici. Vous gardez les espèces.",
             "topup": "Recharger mon solde",
             "places": "Où recharger en espèces"
-        }
+        },
+        "rides": {
+            "from": "Prise en charge : {{place}}",
+            "to": "Destination : {{place}}",
+            "trip": "{{km}} km, environ {{minutes}} min. Personnes : {{people}}",
+            "note": "Note : {{note}}",
+            "pickup": "À {{km}} km de vous, environ {{minutes}} min",
+            "offers": "Propose {{price}}",
+            "yourPrice": "Votre prix",
+            "yourPriceHelp": "Acceptez l’offre du passager ou demandez plus, jusqu’à {{max}}. Il choisit parmi les chauffeurs qui répondent. Smayta prélève sa commission sur votre solde seulement s’il vous choisit.",
+            "less": "Baisser le prix",
+            "more": "Augmenter le prix",
+            "accept": "Accepter {{price}}",
+            "offer": "Demander {{price}}",
+            "sent": "Vous avez proposé {{price}}. Attendez son choix.",
+            "changeOffer": "Modifier mon offre",
+            "withdraw": "Retirer mon offre",
+            "cash": "Il vous paie en espèces à l’arrivée. Commission de Smayta déjà prélevée sur votre solde : {{commission}}",
+            "navigate": "Itinéraire",
+            "call": "Appeler {{passenger}}",
+            "arrived": "Je suis arrivé",
+            "code": "Code du passager",
+            "codeHelp": "Demandez-lui les 4 chiffres affichés sur son écran. Vous êtes ainsi sûrs tous les deux que c’est la bonne course. Après 5 erreurs, il faut annuler.",
+            "codeLabel": "4 chiffres",
+            "start": "Commencer la course",
+            "finish": "Terminer et encaisser {{price}}",
+            "cancel": "Annuler la course",
+            "cancelTitle": "Annuler cette course ?",
+            "cancelText": "Le passager est prévenu et la commission vous est rendue.",
+            "cancelYes": "Oui, annuler",
+            "keep": "Non, continuer",
+            "retry": "Réessayer",
+            "closed": "Les courses avec passagers ne sont pas encore ouvertes.",
+            "missingTitle": "Pour prendre des passagers, il vous manque :",
+            "openWallet": "Ouvrir mon solde",
+            "openDriver": "Ouvrir inscription et documents",
+            "offlineTitle": "Vous êtes hors ligne",
+            "offlineText": "Connectez-vous pour voir les passagers à proximité.",
+            "onlineTitle": "Passagers à proximité",
+            "onlineHelp": "En ligne, votre position sert à vous montrer les demandes proches. Gardez cet écran ouvert : fermé, vous ne les recevez plus au bout de 2 minutes. Le passager qui vous choisit voit où vous êtes jusqu’à la fin de la course.",
+            "connect": "Me connecter",
+            "disconnect": "Me déconnecter",
+            "empty": "Aucun passager à proximité pour l’instant. Le téléphone vibrera dès qu’il y en aura un.",
+            "noPosition": "Votre position est introuvable. Activez la localisation du téléphone et réessayez.",
+            "legal": "Vous effectuez la course, vous l’encaissez et vous en êtes responsable. Smayta est la plateforme qui vous met en relation avec le passager.",
+            "status": {
+                "acordado": "{{passenger}} vous a choisi. Allez au point de départ",
+                "llegado": "En attente de {{passenger}}",
+                "en_curso": "En course avec {{passenger}}"
+            },
+            "missing": {
+                "alta": "Vous inscrire comme transporteur.",
+                "perfil": "Choisir le profil taxi dans votre inscription. Pour l’instant, seuls les taxis titulaires d’une licence peuvent prendre des passagers.",
+                "cuenta": "Que Smayta active votre compte.",
+                "documentos": "Vos documents approuvés et en cours de validité, licence de taxi comprise.",
+                "matricula": "Indiquer la plaque de la voiture.",
+                "saldo": "Un solde suffisant pour la commission."
+            },
+            "errors": {
+                "rides_unavailable": "Les courses avec passagers ne sont pas encore ouvertes.",
+                "ride_taken": "Cette course n’est plus disponible.",
+                "ride_not_found": "Cette course n’existe plus.",
+                "ride_price_low": "Le passager a augmenté son offre. Vérifiez le prix.",
+                "ride_price_high": "Ce prix est trop élevé pour cette course.",
+                "ride_step": "La course a changé. Regardez où elle en est.",
+                "ride_code": "Le code est incorrect. Redemandez-le au passager.",
+                "ride_code_locked": "Trop d’essais avec le code. Annulez la course et demandez au passager d’en refaire une.",
+                "ride_cancel_closed": "Cette course ne peut plus être annulée.",
+                "driver_offline": "Connectez-vous pour répondre.",
+                "driver_busy": "Vous avez déjà une course en cours."
+            }
+        },
+        "help": "Aide : {{about}}"
     }
 }

@@ -16,7 +16,7 @@ import SmaytaSocialLogin from '../components/SmaytaSocialLogin';
  */
 const SmaytaAccountScreen = ({ route }) => {
     const navigation = useNavigation();
-    const goal = route?.params?.goal as 'signup' | 'wallet' | undefined;
+    const goal = route?.params?.goal as 'signup' | 'wallet' | 'rides' | undefined;
     const [token, setToken] = useState(getSmaytaToken());
     const [loading, setLoading] = useState(false);
     const [me, setMe] = useState<any>(null);
@@ -67,6 +67,7 @@ const SmaytaAccountScreen = ({ route }) => {
 
     const goTo = (g: string | null | undefined) => {
         if (g === 'wallet') navigation.navigate('SmaytaWallet');
+        if (g === 'rides') navigation.navigate('SmaytaRides');
         if (g === 'signup') navigation.navigate('SmaytaDriver');
         if (g === 'messages') navigation.navigate('SmaytaMessages');
     };

@@ -2,6 +2,7 @@ import SmaytaAccountScreen from '../../screens/SmaytaAccountScreen';
 import SmaytaDriverScreen from '../../screens/SmaytaDriverScreen';
 import SmaytaIdentityScreen from '../../screens/SmaytaIdentityScreen';
 import SmaytaMessagesScreen from '../../screens/SmaytaMessagesScreen';
+import SmaytaRidesScreen from '../../screens/SmaytaRidesScreen';
 import SmaytaWalletScreen from '../../screens/SmaytaWalletScreen';
 import SmaytaVehicleScreen from '../../screens/SmaytaVehicleScreen';
 import { translate } from '../../utils/localize';
@@ -29,4 +30,6 @@ export const SmaytaMessages = { screen: SmaytaMessagesScreen, options: options('
 
 export const SmaytaVehicle = { screen: SmaytaVehicleScreen, options: options('Smayta.titles.vehicle') };
 
-export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet, SmaytaMessages, SmaytaVehicle };
+export const SmaytaRides = { screen: SmaytaRidesScreen, options: options('Smayta.titles.rides') };
+
+export default { SmaytaAccount, SmaytaDriver, SmaytaIdentity, SmaytaWallet, SmaytaRides, SmaytaMessages, SmaytaVehicle };
