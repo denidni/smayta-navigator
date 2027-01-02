@@ -12,6 +12,7 @@ import {
     positionOf,
     rideErrorKey,
     RIDES_POSITION_MS,
+    MAX_POSITION_AGE_MS,
     RIDES_GIVE_UP_MS,
     RIDES_REFRESH_MS,
     stepRidePrice,
@@ -48,7 +49,9 @@ const SmaytaRidesScreen = () => {
     const [code, setCode] = useState('');
     const online = useRef(false);
     const sentAt = useRef(0);
-    const waiting = useRef<ReturnType<typeof positionOf>>(null);
+    const waiting = useRef<{ here: ReturnType<typeof positionOf>; at: number } | null>(null);
+    // Cambia al salir de la pantalla: un GPS pedido antes ya no vale.
+    const visit = useRef(0);
     const seen = useRef<Set<string> | null>(null);
     const flight = useRef(false);
     // Una respuesta vieja no pisa otra más nueva.
@@ -73,12 +76,14 @@ const SmaytaRidesScreen = () => {
             if (due) {
                 sentAt.current = Date.now();
                 // El GPS puede tardar: se busca aparte y sale con la siguiente consulta.
-                currentPosition().then((found) => {
-                    waiting.current = positionOf(found);
+                const now = visit.current;
+                currentPosition().then((found: any) => {
+                    if (now === visit.current) waiting.current = { here: positionOf(found), at: Date.parse(found?.timestamp) || Date.now() };
                 });
             }
             // Si entretanto se ha desconectado, no se le vuelve a conectar (el servidor también lo mira).
-            const here = online.current ? waiting.current : null;
+            const last = waiting.current;
+            const here = online.current && last && Date.now() - last.at <= MAX_POSITION_AGE_MS ? last.here : null;
             waiting.current = null;
             const fresh = here ? await smayta.ridesOnline(here, true) : await smayta.rides();
             if (mine === turn.current) show(fresh);
@@ -100,6 +105,9 @@ const SmaytaRidesScreen = () => {
             }, RIDES_REFRESH_MS);
             return () => {
                 turn.current++;
+                visit.current++;
+                sentAt.current = 0;
+                waiting.current = null;
                 clearInterval(timer);
             };
         }, [load])

@@ -175,6 +175,19 @@ describe('pasajeros', () => {
         mockPlace.currentPosition.mockImplementation(async () => ({ coords: { latitude: 36.75, longitude: 3.06 } }));
     });
 
+    it('no manda una posición que se ha quedado vieja esperando', async () => {
+        jest.useFakeTimers();
+        const wait = (ms) => ReactTestRenderer.act(async () => jest.advanceTimersByTimeAsync(ms));
+        smayta.ridesOnline.mockResolvedValue(panel({ online: true }));
+        mockPlace.currentPosition.mockImplementation(async () => ({ timestamp: new Date(Date.now() - 119000).toISOString(), coords: { latitude: 36.8, longitude: 3.1 } }));
+        await render(panel({ online: true }));
+        await wait(12000);
+        expect(mockPlace.currentPosition).toHaveBeenCalled();
+        expect(smayta.ridesOnline).not.toHaveBeenCalled();
+        jest.useRealTimers();
+        mockPlace.currentPosition.mockImplementation(async () => ({ coords: { latitude: 36.75, longitude: 3.06 } }));
+    });
+
     it('sin posición no se conecta y lo dice', async () => {
         mockPlace.currentPosition.mockResolvedValueOnce(null);
         await render(panel());

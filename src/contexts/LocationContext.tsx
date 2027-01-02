@@ -11,15 +11,13 @@ import useStorage from '../hooks/use-storage';
 import useFleetbase from '../hooks/use-fleetbase';
 
 import { translate } from '../utils/localize';
+import { MAX_POSITION_AGE_MS } from '../utils/smayta-rides';
 const LocationContext = createContext({
     location: null,
     isTracking: false,
     startTracking: () => {},
     stopTracking: () => {},
 });
-
-// Más vieja que esto, una posición no dice dónde está el taxi. Deja margen a un reloj algo desajustado.
-const MAX_POSITION_AGE_MS = 2 * 60 * 1000;
 
 const getLocationPermission = () => (Platform.OS === 'ios' ? PERMISSIONS.IOS.LOCATION_WHEN_IN_USE : PERMISSIONS.ANDROID.ACCESS_FINE_LOCATION);
 

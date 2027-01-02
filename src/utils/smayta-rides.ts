@@ -16,6 +16,8 @@ export type RideStep = { step: 'arrived' } | { step: 'start'; code: string } | {
 
 /** Cada cuánto se miran las solicitudes, y cada cuánto se manda la posición (el servidor la da por vieja a los 2 minutos). */
 export const RIDES_REFRESH_MS = 5000;
+// Más vieja que esto, una posición no dice dónde está el taxi. Deja margen a un reloj algo desajustado.
+export const MAX_POSITION_AGE_MS = 2 * 60 * 1000;
 export const RIDES_GIVE_UP_MS = 30_000;
 export const RIDES_POSITION_MS = 20000;
 /** Lo que sube o baja el precio cada toque, en dinares. */
