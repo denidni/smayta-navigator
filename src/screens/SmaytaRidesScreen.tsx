@@ -12,6 +12,7 @@ import {
     positionOf,
     rideErrorKey,
     RIDES_POSITION_MS,
+    RIDES_GIVE_UP_MS,
     RIDES_REFRESH_MS,
     stepRidePrice,
     type DriverRides,
@@ -52,6 +53,8 @@ const SmaytaRidesScreen = () => {
     const flight = useRef(false);
     // Una respuesta vieja no pisa otra más nueva.
     const turn = useRef(0);
+    // Con la red lenta, la consulta de cada poco espera a que acabe la anterior.
+    const polling = useRef({ turn: 0, at: 0 });
 
     const show = useCallback((fresh: DriverRides) => {
         online.current = fresh.online;
@@ -63,6 +66,7 @@ const SmaytaRidesScreen = () => {
     const load = useCallback(async () => {
         if (!getSmaytaToken()) return navigation.navigate('SmaytaAccount', { goal: 'rides' });
         const mine = ++turn.current;
+        polling.current = { turn: mine, at: Date.now() };
         try {
             // Conectado, la posición se manda cada poco: con ella se sabe qué pasajeros están cerca.
             const due = online.current && Date.now() - sentAt.current > RIDES_POSITION_MS;
@@ -80,6 +84,8 @@ const SmaytaRidesScreen = () => {
             if (mine === turn.current) show(fresh);
         } catch (err) {
             if (mine === turn.current) setFailed(message(err));
+        } finally {
+            if (polling.current.turn === mine) polling.current.turn = 0;
         }
     }, [navigation, show, currentPosition]);
 
@@ -87,7 +93,10 @@ const SmaytaRidesScreen = () => {
         useCallback(() => {
             load();
             const timer = setInterval(() => {
-                if (!flight.current) load();
+                if (flight.current) return;
+                // Una consulta que no vuelve nunca no deja la pantalla parada.
+                if (polling.current.turn && Date.now() - polling.current.at < RIDES_GIVE_UP_MS) return;
+                load();
             }, RIDES_REFRESH_MS);
             return () => {
                 turn.current++;

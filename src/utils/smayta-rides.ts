@@ -16,6 +16,7 @@ export type RideStep = { step: 'arrived' } | { step: 'start'; code: string } | {
 
 /** Cada cuánto se miran las solicitudes, y cada cuánto se manda la posición (el servidor la da por vieja a los 2 minutos). */
 export const RIDES_REFRESH_MS = 5000;
+export const RIDES_GIVE_UP_MS = 30_000;
 export const RIDES_POSITION_MS = 20000;
 /** Lo que sube o baja el precio cada toque, en dinares. */
 export const RIDE_STEP = 50;

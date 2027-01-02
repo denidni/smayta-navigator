@@ -134,6 +134,22 @@ describe('pasajeros', () => {
         expect(text()).not.toContain('missing');
     });
 
+    it('con la red más lenta que la consulta de cada poco, enseña la respuesta y no las acumula', async () => {
+        jest.useFakeTimers();
+        const wait = (ms) => ReactTestRenderer.act(async () => jest.advanceTimersByTimeAsync(ms));
+        smayta.rides.mockImplementation(() => new Promise((done) => setTimeout(() => done(panel({ enabled: false })), 12000)));
+        await ReactTestRenderer.act(async () => {
+            tree = ReactTestRenderer.create(<SmaytaRidesScreen />);
+        });
+        await wait(11000);
+        expect(smayta.rides).toHaveBeenCalledTimes(1);
+        await wait(2000);
+        expect(text()).toContain('todavía no están abiertos');
+        await wait(5000);
+        expect(smayta.rides).toHaveBeenCalledTimes(2);
+        jest.useRealTimers();
+    });
+
     it('conectado, manda la posición cada poco aunque el GPS tarde, y no tras desconectarse', async () => {
         jest.useFakeTimers();
         const wait = (ms) => ReactTestRenderer.act(async () => jest.advanceTimersByTimeAsync(ms));

@@ -18,6 +18,9 @@ const LocationContext = createContext({
     stopTracking: () => {},
 });
 
+// Más vieja que esto, una posición no dice dónde está el taxi. Deja margen a un reloj algo desajustado.
+const MAX_POSITION_AGE_MS = 2 * 60 * 1000;
+
 const getLocationPermission = () => (Platform.OS === 'ios' ? PERMISSIONS.IOS.LOCATION_WHEN_IN_USE : PERMISSIONS.ANDROID.ACCESS_FINE_LOCATION);
 
 export const isLocationTrackingAllowed = ({ driver, isOnline, permissionStatus }) => Boolean(driver && isOnline && permissionStatus === RESULTS.GRANTED);
@@ -88,7 +91,9 @@ export const LocationProvider = ({ children }) => {
                 }
                 // Sin seguimiento en marcha, el plugin todavía no está preparado.
                 if (!canTrackLocation) await BackgroundGeolocation.ready({ desiredAccuracy: BackgroundGeolocation.DESIRED_ACCURACY_HIGH });
-                return await BackgroundGeolocation.getCurrentPosition({ samples: 1 });
+                const found = await BackgroundGeolocation.getCurrentPosition({ samples: 1 });
+                // Sin señal, Android responde con la última conocida, tenga la edad que tenga.
+                return Date.now() - Date.parse(found?.timestamp) <= MAX_POSITION_AGE_MS ? found : null;
             } catch (error) {
                 console.warn('Error reading the current position:', error);
                 return null;

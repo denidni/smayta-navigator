@@ -123,7 +123,14 @@ describe('location tracking lifecycle', () => {
             );
         });
         request.mockResolvedValue(RESULTS.GRANTED);
-        expect(await value.currentPosition(true)).toEqual({ coords: { latitude: 1, longitude: 2 } });
+        // Sin señal, Android devuelve la última conocida: si es vieja, no vale.
+        const at = (ms) => ({ coords: { latitude: 1, longitude: 2 }, timestamp: new Date(Date.now() - ms).toISOString() });
+        BackgroundGeolocation.getCurrentPosition.mockResolvedValueOnce(at(5 * 60 * 1000));
+        expect(await value.currentPosition(true)).toBeNull();
+        const fresh = at(5000);
+        BackgroundGeolocation.ready.mockClear();
+        BackgroundGeolocation.getCurrentPosition.mockResolvedValueOnce(fresh);
+        expect(await value.currentPosition(true)).toEqual(fresh);
         expect(BackgroundGeolocation.ready).toHaveBeenCalledTimes(1);
         expect(BackgroundGeolocation.start).not.toHaveBeenCalled();
         expect(mockAuthState.trackDriver).not.toHaveBeenCalled();
