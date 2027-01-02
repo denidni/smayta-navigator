@@ -77,10 +77,10 @@ const SmaytaRidesScreen = () => {
                     waiting.current = positionOf(found);
                 });
             }
-            // Si entretanto se ha desconectado, no se le vuelve a conectar.
+            // Si entretanto se ha desconectado, no se le vuelve a conectar (el servidor también lo mira).
             const here = online.current ? waiting.current : null;
             waiting.current = null;
-            const fresh = here ? await smayta.ridesOnline(here) : await smayta.rides();
+            const fresh = here ? await smayta.ridesOnline(here, true) : await smayta.rides();
             if (mine === turn.current) show(fresh);
         } catch (err) {
             if (mine === turn.current) setFailed(message(err));

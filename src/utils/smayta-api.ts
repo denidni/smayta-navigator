@@ -462,9 +462,10 @@ export const smayta = {
         return request<DriverRides>('/store/pasajeros/conductor');
     },
 
-    /** Conectado con su posición, o desconectado con `null`. */
-    async ridesOnline(position: { lat: number; lng: number } | null): Promise<DriverRides> {
-        return request<DriverRides>('/store/pasajeros/conductor', { method: 'POST', body: position ? { online: true, ...position } : { online: false } });
+    /** Conectado con su posición, o desconectado con `null`. Con `refresh` solo actualiza a quien sigue conectado: si llega tarde, no lo vuelve a conectar. */
+    async ridesOnline(position: { lat: number; lng: number } | null, refresh = false): Promise<DriverRides> {
+        const body = position ? { online: true, ...position, ...(refresh ? { refresh } : {}) } : { online: false };
+        return request<DriverRides>('/store/pasajeros/conductor', { method: 'POST', body });
     },
 
     async offerRide(id: string, price: number): Promise<DriverRides> {

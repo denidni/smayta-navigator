@@ -163,7 +163,7 @@ describe('pasajeros', () => {
         expect(smayta.ridesOnline).not.toHaveBeenCalled();
         found({ coords: { latitude: 36.8, longitude: 3.1 } });
         await wait(5000);
-        expect(smayta.ridesOnline).toHaveBeenCalledWith({ lat: 36.8, lng: 3.1 });
+        expect(smayta.ridesOnline).toHaveBeenCalledWith({ lat: 36.8, lng: 3.1 }, true);
         smayta.ridesOnline.mockClear();
         await wait(20000);
         smayta.rides.mockResolvedValue(panel());
